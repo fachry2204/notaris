@@ -40,6 +40,7 @@ class AttendanceController extends Controller
             ->where('s.attendance_enabled', true)
             ->select('a.*', 'u.fullName as staffName')
             ->selectRaw('COALESCE(ot.accepted_minutes, 0) as overtimeMinutes')
+            ->selectRaw('CASE WHEN TIME_TO_SEC(TIME(a.checkIn)) > ? THEN 1 ELSE 0 END as isLate', [$lateThreshold])
             ->orderByDesc('a.date')
             ->orderByDesc('a.checkIn')
             ->orderByDesc('a.createdAt');
@@ -86,7 +87,13 @@ class AttendanceController extends Controller
 
         return Inertia::render('Attendance/Index', [
             'activeOvertime' => DB::table('overtime_requests')->where('user_id', $user['id'])->where('status', 'ACTIVE')->first(),
-            'records' => $query->paginate(30)->withQueryString()->through(function ($row) { $row->overtimeMinutes = (int)$row->overtimeMinutes; return $row; }),
+            'records' => $query->paginate(30)->withQueryString()->through(function ($row) {
+                $row->overtimeMinutes = (int)$row->overtimeMinutes;
+                $row->isLate = (bool)$row->isLate;
+                $row->displayStatus = in_array($row->status ?? 'Hadir', ['Hadir', 'Hadir Terlambat'], true)
+                    ? ($row->isLate ? 'Hadir Terlambat' : 'Hadir') : $row->status;
+                return $row;
+            }),
             'attendanceFilter' => $attendanceFilter,
             'today' => $today,
             'hasStaff' => (bool) $staff,

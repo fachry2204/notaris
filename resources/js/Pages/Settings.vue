@@ -802,7 +802,7 @@ const save = () =>
                 </div>
                 <div
                     v-else-if="tab === 'whatsapp'"
-                    class="grid gap-6 lg:grid-cols-2"
+                    class="grid grid-cols-1 gap-6"
                 >
                     <section class="space-y-4 rounded-3xl border bg-white p-6">
                         <div class="flex items-start justify-between gap-4">

@@ -142,7 +142,7 @@ class SettingsController extends Controller
                 'created_at' => now(),
             ],
         );
-        Cache::forget('app.global-branding');
+        Cache::forget(\App\Services\BrandingCache::key());
 
         return back()->with('success', 'Pengaturan disimpan.');
     }

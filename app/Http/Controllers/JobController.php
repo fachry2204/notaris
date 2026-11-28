@@ -67,6 +67,7 @@ class JobController extends Controller
                 ))
                 ->selectRaw('? as category, ? as jobType', [$category, $table])
                 ->selectSub(fn ($q) => $q->from('signed_deeds')->select('signed_date')->whereColumn('job_id', 'j.id')->where('job_type', $table)->limit(1), 'deedSignedDate')
+                ->selectRaw('NULL as registerKind, NULL as registerNames, NULL as letterNumber')
                 ->when($search, fn ($query) => $query->where(fn ($query) => $query
                     ->where('j.title', 'like', "%{$search}%")
                     ->orWhere('j.trackingCode', 'like', "%{$search}%")
@@ -83,6 +84,25 @@ class JobController extends Controller
         foreach ($parts as $part) {
             $query->unionAll($part);
         }
+        $registers = DB::table('notarial_registers as r')
+            ->selectRaw("r.id, r.tracking_code as trackingCode,
+                CASE r.kind WHEN 'legalisasi' THEN 'Legalisasi' WHEN 'waarmerking' THEN 'Waarmerking' WHEN 'pekerjaan_lainnya' THEN r.work_type ELSE 'Keterangan Mengenai Hak Waris' END as title,
+                'TERCATAT' as status, NULL as priority, NULL as deadline, r.created_at as createdAt, NULL as clientName")
+            ->when($canViewFee, fn ($q) => $q->selectRaw('0 as feeTaskCount, 0 as filledFeeTaskCount'))
+            ->selectRaw("CASE WHEN r.kind = 'pekerjaan_lainnya' THEN 'Pekerjaan Lainnya' ELSE 'Surat Notaris' END as category, 'notarial_register' as jobType, NULL as deedSignedDate,
+                r.kind as registerKind, CASE WHEN r.kind = 'keterangan_hak_waris' THEN r.decedent_names WHEN r.kind = 'pekerjaan_lainnya' THEN JSON_ARRAY(r.applicant_name) ELSE r.appearing_parties END as registerNames,
+                r.letter_number as letterNumber")
+            ->when($status !== '' && $status !== 'TERCATAT', fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($search !== '', function ($q) use ($search) {
+                $term = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+                $q->where(function ($q) use ($term) {
+                    foreach (['r.tracking_code', 'r.letter_number', 'r.letter_nature', 'r.appearing_parties', 'r.decedent_names', 'r.work_type', 'r.applicant_name', 'r.notes'] as $column) {
+                        $q->orWhereRaw("{$column} LIKE ? ESCAPE '!'", [$term]);
+                    }
+                    $q->orWhereRaw("CASE r.kind WHEN 'legalisasi' THEN 'Legalisasi' WHEN 'waarmerking' THEN 'Waarmerking' WHEN 'pekerjaan_lainnya' THEN 'Pekerjaan Lainnya' ELSE 'Keterangan Mengenai Hak Waris' END LIKE ? ESCAPE '!'", [$term]);
+                });
+            });
+        $query->unionAll($registers);
         $stats = ['all' => 0, 'PENDING' => 0, 'PROSES' => 0, 'SELESAI' => 0, 'TERLAMBAT' => 0, 'SIGNED' => 0, 'UNSIGNED' => 0];
         foreach (array_keys(self::TABLES) as $table) {
             $stats['all'] += DB::table($table)->count();
@@ -94,8 +114,18 @@ class JobController extends Controller
                 $stats[$key] += DB::table($table)->where('status', $key)->count();
             }
         }
+        $stats['TERCATAT'] = DB::table('notarial_registers')->count();
+        $stats['all'] += $stats['TERCATAT'];
+        $jobs = $query->orderByDesc('createdAt')->orderBy('id')->paginate(20)->withQueryString()->through(function ($job) {
+            if ($job->registerKind) {
+                $job->clientName = implode(', ', json_decode($job->registerNames ?: '[]', true) ?: []);
+            }
+            unset($job->registerNames);
 
-        return Inertia::render('Jobs/Index', ['canViewFee' => $canViewFee, 'jobs' => $query->orderByDesc('createdAt')->paginate(20)->withQueryString(), 'search' => $search, 'status' => $status, 'stats' => $stats, 'pageTitle' => $pageTitle, 'pageDescription' => $pageDescription, 'lockedStatus' => $request->routeIs('jobs.completed', 'jobs.processing')]);
+            return $job;
+        });
+
+        return Inertia::render('Jobs/Index', ['canViewFee' => $canViewFee, 'jobs' => $jobs, 'search' => $search, 'status' => $status, 'stats' => $stats, 'pageTitle' => $pageTitle, 'pageDescription' => $pageDescription, 'lockedStatus' => $request->routeIs('jobs.completed', 'jobs.processing')]);
     }
 
     public function create(Request $request)
@@ -728,6 +758,9 @@ class JobController extends Controller
 
     private function trackingCodeExists(string $number, ?string $type = null, ?string $id = null): bool
     {
+        if (DB::table('notarial_registers')->where('tracking_code', $number)->exists()) {
+            return true;
+        }
         foreach (array_keys(self::TABLES) as $table) {
             $query = DB::table($table)->where('trackingCode', $number);
             if ($table === $type && $id !== null) {

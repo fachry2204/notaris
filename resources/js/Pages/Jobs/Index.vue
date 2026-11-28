@@ -32,6 +32,9 @@ const p = defineProps<{
 
 const q = ref(p.search);
 const st = ref(p.status);
+const detailUrl = (job: any) => job.registerKind
+    ? `/dashboard/jobs/registers/${job.registerKind}/${job.id}`
+    : `/dashboard/jobs/${job.jobType}/${job.id}`;
 
 const filter = (status?: string) => {
     if (status !== undefined) st.value = status;
@@ -99,6 +102,8 @@ const deadlineInfo = (deadline: any, status: string) => {
 
 const statusCardStyle = (s: string) => {
     switch (s) {
+        case "TERCATAT":
+            return "bg-stone-50 border-stone-200 text-stone-900 shadow-sm";
         case "SELESAI":
             return "bg-emerald-50/90 border-emerald-200 text-emerald-950 shadow-sm";
         case "PROSES":
@@ -115,6 +120,8 @@ const statusCardStyle = (s: string) => {
 
 const badgeStyle = (s: string) => {
     switch (s) {
+        case "TERCATAT":
+            return "bg-stone-100 text-stone-700 border border-stone-300";
         case "SELESAI":
             return "bg-emerald-100 text-emerald-800 border border-emerald-300";
         case "PROSES":
@@ -191,7 +198,8 @@ const feeStatusInfo = (job: any) => {
                     <input
                         v-model="q"
                         class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
-                        placeholder="Cari kode, pekerjaan, atau client..."
+                        placeholder="Cari nomor, pekerjaan, atau nama..."
+                        aria-label="Cari berkas"
                     />
                 </form>
                 <select
@@ -205,6 +213,7 @@ const feeStatusInfo = (job: any) => {
                     <option value="AKTIF">Aktif</option>
                     <option value="SIGNED">Sudah Ditandatangani</option>
                     <option value="UNSIGNED">Belum Ditandatangani</option>
+                    <option value="TERCATAT">Surat Tercatat ({{stats.TERCATAT}})</option>
                     <option v-for="s in ['PENDING', 'PROSES', 'REVISI', 'VERIFIKASI', 'SELESAI', 'CANCELLED']" :key="s">
                         {{ s }}
                     </option>
@@ -218,7 +227,7 @@ const feeStatusInfo = (job: any) => {
                 </div>
                 <div
                     v-for="j in jobs.data"
-                    :key="j.id"
+                    :key="`${j.jobType}:${j.id}`"
                     class="rounded-2xl border p-4 transition-all"
                     :class="statusCardStyle(j.status)"
                 >
@@ -234,7 +243,7 @@ const feeStatusInfo = (job: any) => {
                                 {{ j.status }}
                             </span>
                             <span
-                                v-if="canViewFee"
+                                v-if="canViewFee && !j.registerKind"
                                 class="rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase"
                                 :class="feeStatusInfo(j).style"
                                 :title="feeStatusInfo(j).hint"
@@ -245,7 +254,7 @@ const feeStatusInfo = (job: any) => {
                     </div>
                     <div class="mt-3">
                         <h3 class="font-bold text-sm leading-snug line-clamp-2">{{ j.title }}</h3>
-                        <p class="mt-1 text-xs font-semibold">{{ j.deedSignedDate ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</p>
+                        <p class="mt-1 break-words text-xs font-semibold">{{ j.registerKind ? `Nomor surat: ${j.letterNumber}` : j.deedSignedDate ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</p>
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2 text-xs opacity-90 border-t border-black/5 pt-3">
                         <div class="flex items-center gap-1.5 truncate">
@@ -258,7 +267,7 @@ const feeStatusInfo = (job: any) => {
                         </div>
                     </div>
                     <div class="mt-3 flex items-center justify-between pt-2 border-t border-black/5">
-                        <div class="text-[11px] font-medium">
+                        <div v-if="!j.registerKind" class="text-[11px] font-medium">
                             <div class="flex items-center gap-1 opacity-80">
                                 <Calendar class="h-3.5 w-3.5" />
                                 <span>Deadline: {{ date(j.deadline) }}</span>
@@ -270,9 +279,10 @@ const feeStatusInfo = (job: any) => {
                                 {{ deadlineInfo(j.deadline, j.status).label }}
                             </p>
                         </div>
+                        <p v-else class="text-xs text-stone-600">Surat telah dicatat</p>
                         <Link
-                            :href="`/dashboard/jobs/${j.jobType}/${j.id}`"
-                            class="inline-flex items-center gap-1 text-xs font-black text-slate-900 bg-white/80 hover:bg-white px-3 py-1.5 rounded-lg shadow-sm border border-black/10 transition-all"
+                            :href="detailUrl(j)"
+                            class="inline-flex min-h-11 items-center gap-1 text-xs font-black text-slate-900 bg-white/80 hover:bg-white px-3 py-1.5 rounded-lg shadow-sm border border-black/10 transition-all"
                         >
                             <span>Detail</span>
                             <ChevronRight class="h-3 w-3" />
@@ -284,12 +294,12 @@ const feeStatusInfo = (job: any) => {
             <!-- DESKTOP TABLE VIEW (Visible on md screens and larger) -->
             <div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="w-full min-w-[960px] text-left text-sm [&_th]:px-3 [&_td]:px-3">
                         <thead>
                             <tr class="border-b bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
                                 <th class="p-4 pl-6">Kode / Tanggal</th>
                                 <th>Pekerjaan</th>
-                                <th>Client</th>
+                                <th>Client / Pihak</th>
                                 <th>Kategori</th>
                                 <th>Deadline</th>
                                 <th>Status</th>
@@ -302,7 +312,7 @@ const feeStatusInfo = (job: any) => {
                             </tr>
                             <tr
                                 v-for="j in jobs.data"
-                                :key="j.id"
+                                :key="`${j.jobType}:${j.id}`"
                                 class="hover:bg-slate-50/80 transition-colors"
                             >
                                 <td class="p-4 pl-6">
@@ -313,9 +323,9 @@ const feeStatusInfo = (job: any) => {
                                 </td>
                                 <td class="max-w-[280px] font-bold text-slate-800">
                                     <span class="line-clamp-2">{{ j.title }}</span>
-                                    <span class="mt-1 block text-xs font-semibold" :class="j.deedSignedDate ? 'text-emerald-600' : 'text-amber-600'">{{ j.deedSignedDate ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</span>
+                                    <span class="mt-1 block break-words text-xs font-semibold" :class="j.registerKind ? 'text-stone-500' : j.deedSignedDate ? 'text-emerald-600' : 'text-amber-600'">{{ j.registerKind ? `Nomor surat: ${j.letterNumber}` : j.deedSignedDate ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</span>
                                 </td>
-                                <td class="font-medium text-slate-700">{{ j.clientName || '-' }}</td>
+                                <td class="max-w-60 break-words font-medium text-slate-700">{{ j.clientName || '-' }}</td>
                                 <td>
                                     <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                                         {{ j.category }}
@@ -324,7 +334,7 @@ const feeStatusInfo = (job: any) => {
                                 <td class="font-medium text-slate-600">
                                     <p>{{ date(j.deadline) }}</p>
                                     <p
-                                        class="mt-1 text-[11px] font-black"
+                                        v-if="!j.registerKind" class="mt-1 text-[11px] font-black"
                                         :class="deadlineInfo(j.deadline, j.status).color"
                                     >
                                         {{ deadlineInfo(j.deadline, j.status).label }}
@@ -335,7 +345,7 @@ const feeStatusInfo = (job: any) => {
                                         {{ j.status }}
                                     </span>
                                     <p
-                                        v-if="canViewFee"
+                                        v-if="canViewFee && !j.registerKind"
                                         class="mt-2 w-fit rounded-full border px-2.5 py-1 text-[9px] font-black uppercase"
                                         :class="feeStatusInfo(j).style"
                                         :title="feeStatusInfo(j).hint"
@@ -345,8 +355,8 @@ const feeStatusInfo = (job: any) => {
                                 </td>
                                 <td class="pr-6 text-right">
                                     <Link
-                                        :href="`/dashboard/jobs/${j.jobType}/${j.id}`"
-                                        class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all hover:bg-slate-50"
+                                        :href="detailUrl(j)"
+                                        class="inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all hover:bg-slate-50"
                                         :style="{ borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)', color: 'var(--primary)' }"
                                     >
                                         <span>Detail</span>
@@ -358,6 +368,13 @@ const feeStatusInfo = (job: any) => {
                     </table>
                 </div>
             </div>
+            <footer class="flex flex-wrap items-center justify-between gap-3 text-sm text-stone-600">
+                <p>{{jobs.total}} berkas · Halaman {{jobs.current_page}} dari {{jobs.last_page}}</p>
+                <div class="flex gap-3">
+                    <Link v-if="jobs.prev_page_url" :href="jobs.prev_page_url" class="inline-flex min-h-11 items-center rounded-xl border bg-white px-4">Sebelumnya</Link>
+                    <Link v-if="jobs.next_page_url" :href="jobs.next_page_url" class="inline-flex min-h-11 items-center rounded-xl border bg-white px-4">Berikutnya</Link>
+                </div>
+            </footer>
         </main>
     </AppLayout>
 </template>

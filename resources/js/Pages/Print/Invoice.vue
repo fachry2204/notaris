@@ -2,6 +2,10 @@
 import { Head, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
+import DocumentTextBox from "@/Components/DocumentTextBox.vue";
+import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
+import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
+import { invoiceTerms } from "@/Utils/documentTerms";
 
 const page = usePage();
 const branding = computed(() => (page.props.branding || {}) as {
@@ -10,7 +14,7 @@ const branding = computed(() => (page.props.branding || {}) as {
     logoUrl?: string | null;
 });
 
-defineProps<{
+const props = defineProps<{
     verificationUrl: string;
     invoice: any;
     job: any;
@@ -23,6 +27,14 @@ defineProps<{
         accountName?: string;
     };
 }>();
+const paymentHistory = computed(() => props.payments
+    .filter((payment) => payment.type === "INCOME")
+    .slice()
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))
+        || String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
+        || String(a.id).localeCompare(String(b.id))));
+const totalPaid = computed(() => paymentHistory.value.reduce((sum, payment) => sum + Number(payment.amount || 0), 0));
+const remainingPayment = computed(() => Math.max(0, Number(props.invoice.amount || 0) - totalPaid.value));
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -38,13 +50,13 @@ const date = (value: any) => {
 
 <template>
     <Head :title="invoice.invoiceNumber" />
-    <main class="mx-auto max-w-4xl bg-white p-10 text-slate-900">
-        <div class="flex flex-wrap justify-between gap-4 border-b pb-6">
-            <div class="min-w-0 flex-1">
+    <main class="repeated-print-document mx-auto max-w-4xl bg-white p-10 text-slate-900">
+        <header data-pdf-header data-print-columns="minmax(0, 1fr) auto" class="grid grid-cols-[auto_1fr] items-start gap-4 border-b-2 pb-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div class="col-span-2 min-w-0 sm:col-span-1">
                 <div class="flex items-start gap-4">
                     <img v-if="branding.logoUrl" :src="branding.logoUrl" :alt="`Logo ${branding.officeName || 'kantor'}`" class="h-16 w-16 shrink-0 object-contain" />
                     <div class="min-w-0">
-                        <p class="text-lg font-black leading-tight text-slate-900 sm:text-xl">
+                        <p class="text-xs font-black uppercase tracking-[0.2em] text-pink-600">
                             {{ branding.officeName || "Kantor Notaris" }}
                         </p>
                         <p v-if="branding.officeAddress" class="mt-2 max-w-md whitespace-pre-line text-sm text-slate-600">
@@ -52,28 +64,31 @@ const date = (value: any) => {
                         </p>
                     </div>
                 </div>
-                <h1 class="mt-2 text-3xl font-black">INVOICE</h1>
             </div>
-            <div class="text-right">
-                <p class="font-mono font-bold">{{ invoice.invoiceNumber }}</p>
-                <p class="text-sm text-slate-500">
-                    {{ date(invoice.date) }}
-                </p>
+            <div class="shrink-0 text-right" data-invoice-source>
+                <p class="text-xs text-slate-500">{{ invoice.quotationId ? 'Berkas Quotation' : 'Berkas' }}</p>
+                <p class="mt-1 font-mono font-bold">{{ job?.trackingCode || '-' }}</p>
             </div>
-        </div>
-        <div class="mt-8 grid grid-cols-2 gap-8">
-            <div>
+        </header>
+        <PrintBodyFrame>
+        <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
+                <h1 class="text-3xl font-black">INVOICE</h1>
+                <p class="mt-1 text-sm text-slate-500">Tagihan Pembayaran</p>
+            </div>
+            <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1">
                 <p class="text-xs text-slate-500">Ditagihkan kepada</p>
                 <p class="mt-1 font-black">{{ job?.clientName || "-" }}</p>
-                <p class="text-sm">{{ job?.clientAddress }}</p>
+                <p class="whitespace-pre-line text-sm">{{ job?.clientAddress }}</p>
             </div>
-            <div class="text-right">
-                <p class="text-xs text-slate-500">Berkas</p>
-                <p class="mt-1 font-bold">{{ job?.trackingCode }}</p>
-                <p>{{ job?.title }}</p>
+            <div class="min-w-0 break-words text-right sm:col-start-3 sm:row-start-1" data-invoice-number-date>
+                <p class="font-mono font-bold">{{ invoice.invoiceNumber }}</p>
+                <p class="mt-1 text-sm text-slate-500">{{ date(invoice.date) }}</p>
             </div>
-        </div>
-        <table class="mt-10 w-full text-left text-sm">
+        </section>
+        <h2 v-if="job?.title" class="mt-8 text-xl font-black">{{ job.title }}</h2>
+        <div class="mt-5 overflow-x-auto">
+        <table class="document-items-table w-full text-left text-sm">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="px-3 py-3">No.</th>
@@ -103,24 +118,20 @@ const date = (value: any) => {
                 </tr>
             </tbody>
         </table>
-        <div
-            class="mt-6 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8"
-        >
-            <section class="text-sm">
-                <h3 class="font-black">Syarat dan Ketentuan</h3>
-                <p v-if="terms" class="mt-2 whitespace-pre-line text-slate-600">
-                    {{ terms }}
-                </p>
-                <div
+        </div>
+        <section class="invoice-closing mt-3">
+        <div class="invoice-conditions space-y-3">
+        <DocumentTextBox v-if="invoiceTerms(invoice.description)" title="Syarat dan Ketentuan" :value="invoiceTerms(invoice.description)" compact />
+                <section
                     v-if="
                         finance.bankName ||
                         finance.accountNumber ||
                         finance.accountName
                     "
-                    class="mt-4"
+                    class="invoice-bank break-words rounded-xl border p-3 text-xs"
                 >
                     <h4 class="font-black">Rekening Pembayaran</h4>
-                    <dl class="mt-2 grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1">
+                    <dl class="mt-2 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1">
                         <dt class="text-slate-500">Bank</dt>
                         <dd class="font-bold">{{ finance.bankName || "-" }}</dd>
                         <dt class="text-slate-500">Nomor Rekening</dt>
@@ -132,25 +143,48 @@ const date = (value: any) => {
                             {{ finance.accountName || "-" }}
                         </dd>
                     </dl>
-                </div>
-            </section>
-            <dl class="w-full space-y-3 rounded-xl border p-6">
-                <div class="flex justify-between">
-                    <dt>Total tagihan</dt>
-                    <dd class="text-xl font-bold">
-                        {{ money(invoice.amount) }}
-                    </dd>
+                </section>
+        </div>
+        <div class="invoice-summary-column space-y-5">
+            <section class="invoice-payment-summary rounded-xl border p-3 text-xs" aria-label="Ringkasan pembayaran">
+            <dl>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <dt>Total Invoice</dt>
+                    <dd class="text-base font-bold">{{ money(invoice.amount) }}</dd>
                 </div>
             </dl>
-        </div>
-        <div class="mt-16 flex justify-end">
-            <div class="w-56 text-center">
+            <h3 class="mt-3 border-t pt-2 font-bold">Riwayat Pembayaran</h3>
+            <ol v-if="paymentHistory.length" class="mt-2 space-y-2">
+                <li v-for="payment in paymentHistory" :key="payment.id" class="invoice-payment-entry text-[10px] leading-relaxed">
+                    <div class="flex flex-wrap justify-between gap-x-2">
+                        <span>{{ date(payment.date) }}</span>
+                        <strong>{{ money(payment.amount) }}</strong>
+                    </div>
+                    <p class="break-words text-slate-500">{{ payment.paymentMethod || 'Metode tidak tercatat' }}<span v-if="payment.description"> · {{ payment.description }}</span></p>
+                </li>
+            </ol>
+            <p v-else class="mt-2 text-[10px] text-slate-500">Belum ada pembayaran.</p>
+            <dl class="mt-3 space-y-2 border-t pt-2">
+                <div class="flex flex-wrap justify-between gap-2">
+                    <dt>Total Dibayar</dt><dd class="font-bold">{{ money(totalPaid) }}</dd>
+                </div>
+                <div class="flex flex-wrap justify-between gap-2 border-t pt-2 font-bold" data-invoice-remaining>
+                    <dt>Sisa Pembayaran</dt><dd>{{ money(remainingPayment) }}</dd>
+                </div>
+            </dl>
+            </section>
+        <div class="document-signoff flex justify-end">
+            <div class="w-full max-w-60 text-center text-xs">
+                <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
                 <p>Hormat kami,</p>
-                <div class="h-20"></div>
+                <div class="h-16" aria-hidden="true"></div>
                 <p class="border-t pt-2 font-bold">Salfa Novia Roza, S.H., M.Kn.</p>
             </div>
         </div>
-        <PrintFooter :verification-url="verificationUrl" />
+        </div>
+        </section>
+        </PrintBodyFrame>
+        <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
         <button
             onclick="window.print()"
             class="fixed right-6 bottom-6 rounded-xl bg-pink-600 px-5 py-3 font-bold text-white print:hidden"
@@ -159,3 +193,18 @@ const date = (value: any) => {
         </button>
     </main>
 </template>
+
+<style scoped>
+.document-footer { margin-top: 24px; }
+.document-signoff { break-inside: avoid; }
+.invoice-bank { break-inside: avoid; }
+.invoice-payment-entry { break-inside: avoid; }
+.signature-qr { margin: 0 auto 8px; }
+.invoice-closing { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; break-inside: avoid; }
+.invoice-conditions, .invoice-summary-column { min-width: 0; width: 100%; }
+@media (min-width: 640px), print {
+    .invoice-closing { flex-direction: row; }
+    .invoice-conditions { flex: 1 1 0; }
+    .invoice-summary-column { flex: 0 0 190px; }
+}
+</style>

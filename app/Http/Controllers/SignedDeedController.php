@@ -13,7 +13,7 @@ class SignedDeedController extends Controller
     public function save(Request $request, string $type, string $id)
     {
         abort_unless(in_array($type, ['badan_hukum', 'non_badan_hukum', 'ppat'], true), 404);
-        $data = $request->validate(['signed_date' => 'required|date', 'deed_number' => 'nullable|string|max:191', 'notes' => 'nullable|string|max:5000', 'photos' => 'nullable|array|max:10', 'photos.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120']);
+        $data = $request->validate(['signed_date' => 'required|date', 'repertorium_number' => 'nullable|string|max:191', 'deed_number' => 'nullable|string|max:191', 'notes' => 'nullable|string|max:5000', 'photos' => 'nullable|array|max:10', 'photos.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120']);
         $paths = [];
         try {
             DB::transaction(function () use ($request, $type, $id, $data, &$paths) {
@@ -21,6 +21,7 @@ class SignedDeedController extends Controller
                 abort_unless($job, 404);
                 $existing = DB::table('signed_deeds')->where('job_type', $type)->where('job_id', $id)->first();
                 $payload = ['signed_date' => $data['signed_date'], 'deed_number' => $data['deed_number'] ?? null, 'notes' => $data['notes'] ?? null, 'recorded_by' => $request->session()->get('auth_user.fullName') ?: $request->session()->get('auth_user.username'), 'updated_at' => now()];
+                if (array_key_exists('repertorium_number', $data)) $payload['repertorium_number'] = $data['repertorium_number'];
                 if ($existing) { DB::table('signed_deeds')->where('id', $existing->id)->update($payload); $deedId = $existing->id; }
                 else { $deedId = DB::table('signed_deeds')->insertGetId([...$payload, 'job_type' => $type, 'job_id' => $id, 'created_at' => now()]); }
                 $existingCount = DB::table('signed_deed_photos')->where('deed_id', $deedId)->count();

@@ -36,9 +36,9 @@ class ApplicationTest extends TestCase
         $settings = json_decode($stored?->settings_value ?: '{}', true) ?: [];
         $settings['general']['appName'] = 'Kantor Uji Notaris';
         DB::table('app_settings')->updateOrInsert(['settings_key' => $key], ['id' => $stored?->id ?: 'test-brand-settings', 'settings_value' => json_encode($settings), 'updated_at' => now()]);
-        \Illuminate\Support\Facades\Cache::forget('app.global-branding');
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\BrandingCache::key());
         $this->get('/login')->assertOk()->assertSee('<title inertia>Kantor Uji Notaris</title>', false);
-        \Illuminate\Support\Facades\Cache::forget('app.global-branding');
+        \Illuminate\Support\Facades\Cache::forget(\App\Services\BrandingCache::key());
     }
 
     public function test_required_routes_are_registered(): void

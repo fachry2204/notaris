@@ -103,7 +103,7 @@ const remove = () => {
 
 const cardStatusStyle = (x: any) => {
     if (!x.checkOut) return "bg-sky-50/90 border-sky-200 text-sky-950 shadow-sm";
-    if (x.status?.toLowerCase().includes("terlambat")) return "bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm";
+    if (x.displayStatus?.toLowerCase().includes("terlambat")) return "bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm";
     return "bg-emerald-50/90 border-emerald-200 text-emerald-950 shadow-sm";
 };
 </script>
@@ -203,7 +203,7 @@ const cardStatusStyle = (x: any) => {
                             <span class="text-[11px] font-semibold opacity-75">{{ date(x.date) }}</span>
                         </div>
                         <span class="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-black uppercase shadow-sm">
-                            {{ x.status || 'Hadir' }}
+                            {{ x.displayStatus || x.status || 'Hadir' }}
                         </span>
                     </div>
                     <div class="mt-3 grid grid-cols-3 gap-2 text-xs border-t border-black/5 pt-3">
@@ -308,8 +308,9 @@ const cardStatusStyle = (x: any) => {
                                 <td class="text-xs font-bold text-emerald-800">{{ attendanceDuration(Number(x.overtimeMinutes || 0)) }}</td>
                                 <td>
                                     <span
-                                        class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700 border border-slate-200"
-                                        >{{ x.status || 'Hadir' }}</span
+                                        class="inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold border"
+                                        :class="x.displayStatus === 'Hadir Terlambat' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200'"
+                                        >{{ x.displayStatus || x.status || 'Hadir' }}</span
                                     >
                                 </td>
                                 <td class="pr-6">

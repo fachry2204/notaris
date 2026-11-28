@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import { usePage } from "@inertiajs/vue3";
-import QRCode from "qrcode";
+import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 
-const props = defineProps<{ verificationUrl: string }>();
-const qr = ref("");
-watch(() => props.verificationUrl, async (url) => {
-    qr.value = url ? await QRCode.toDataURL(url, { margin: 2, width: 240, errorCorrectionLevel: "M" }) : "";
-}, { immediate: true });
+const props = withDefaults(defineProps<{
+    verificationUrl: string;
+    showVerification?: boolean;
+    officeName?: string;
+    appName?: string;
+}>(), { showVerification: true });
 const page = usePage();
 const branding = computed(() => (page.props.branding || {}) as { appName?: string; officeName?: string });
+const officeName = computed(() => props.officeName?.trim() || branding.value.officeName?.trim() || "Kantor Notaris");
+const appName = computed(() => props.appName?.trim() || branding.value.appName?.trim() || "Notaris Digital");
 </script>
 
 <template>
     <footer class="mt-10 flex items-end justify-between gap-4 border-t border-slate-300 pt-3 text-xs text-slate-500">
-        <span class="text-left">Dicetak Melalui : {{ branding.appName || "Notaris Digital" }} | {{ branding.officeName || "Kantor Notaris" }}</span>
-        <div v-if="qr" class="flex shrink-0 flex-col items-center gap-1 text-center">
-            <img :src="qr" class="h-24 w-24" alt="QR verifikasi dokumen" />
-            <span>Pindai untuk verifikasi dokumen</span>
-        </div>
+        <span class="min-w-0 break-words text-left">Dicetak Melalui : {{ appName }} | {{ officeName }}</span>
+        <DocumentVerificationQr v-if="showVerification && verificationUrl" :verification-url="verificationUrl" />
     </footer>
 </template>

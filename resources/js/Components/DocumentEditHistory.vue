@@ -11,6 +11,14 @@ const date = (input: string) => {
     const parsed = new Date(input.replace(' ', 'T'));
     return Number.isNaN(parsed.getTime()) ? input : new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeStyle: 'short' }).format(parsed);
 };
+const isPayment = (entry: { changes: Array<{ field: string; before: any }> }) =>
+    entry.changes?.some(change => change.field === 'paymentAmount')
+    && entry.changes.every(change => change.before === null || change.before === undefined || change.before === '');
+const paymentValue = (change: { field: string; after: any }) => {
+    if (change.field === 'paymentAmount') return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(change.after || 0));
+    if (change.field === 'paymentDate') return String(change.after || '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3-$2-$1') || '—';
+    return value(change.after);
+};
 </script>
 
 <template>
@@ -23,11 +31,22 @@ const date = (input: string) => {
             <div class="document-history-entry mt-2 rounded-xl p-4 text-sm" :class="index === 0 ? 'bg-orange-50' : 'border-b border-slate-100'">
             <div class="flex flex-wrap items-center justify-between gap-2"><strong class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-xl border border-orange-200 bg-white"><Pencil class="h-4 w-4 text-orange-600" /></span>{{ entry.actor_name }}</strong><time class="flex items-center gap-1 text-slate-500"><CalendarDays class="h-4 w-4" />{{ date(entry.created_at) }}</time></div>
             <p v-if="!entry.changes?.length" class="mt-2 whitespace-pre-wrap"><strong>Aktivitas:</strong> {{ entry.reason }}</p>
+            <div v-if="isPayment(entry)" class="document-history-payment mt-3 border-t pt-3">
+                <h3 class="font-bold">Pembayaran</h3>
+                <dl class="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
+                    <template v-for="change in entry.changes" :key="change.field">
+                        <dt class="text-slate-500">{{ labels[change.field] || change.field }}</dt>
+                        <dd class="whitespace-pre-wrap break-words" :class="{ 'font-bold': change.field === 'paymentAmount' }">{{ paymentValue(change) }}</dd>
+                    </template>
+                </dl>
+            </div>
+            <template v-else>
             <div v-for="(change, index) in entry.changes" :key="index" class="mt-3 border-t pt-3">
                 <p class="font-bold">{{ labels[change.field] || change.field }}</p>
                 <div class="mt-1 grid gap-2 sm:grid-cols-2"><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sebelumnya: </span>{{ value(change.before) }}</p><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sesudah: </span>{{ value(change.after) }}</p></div>
-                <p class="mt-2 whitespace-pre-wrap break-words"><strong>Alasan perubahan:</strong> {{ entry.reason || 'Tidak dicatat' }}</p>
             </div>
+            </template>
+            <p v-if="entry.changes?.length" class="mt-3 whitespace-pre-wrap break-words"><strong>Alasan perubahan:</strong> {{ entry.reason || 'Tidak dicatat' }}</p>
             </div>
         </div>
     </section>

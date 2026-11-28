@@ -185,6 +185,54 @@ button, a, [role="button"] {
     body { background: white !important; }
 }
 
+/* Shared item grid for printed quotations and invoices, including PDF exports. */
+.document-items-table {
+    border-collapse: collapse;
+    border: 1px solid var(--border);
+}
+.document-items-table > thead > tr > th,
+.document-items-table > tbody > tr > td {
+    border: 1px solid var(--border);
+    padding: 12px;
+}
+
+/* Reserve separate page margins for the browser's native Print action too. */
+@page notarial-document {
+    size: A4;
+    margin: 12mm 0;
+}
+@media print {
+    .repeated-print-document {
+        page: notarial-document;
+        max-width: none;
+        min-height: 0;
+        padding: 0 15mm !important;
+    }
+    .repeated-print-document [data-pdf-header] {
+        position: fixed;
+        top: 0;
+        transform: none;
+        left: 15mm;
+        right: 15mm;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        margin: 0;
+    }
+    .repeated-print-document [data-pdf-header] > div:first-child { grid-column: auto; }
+    .repeated-print-document [data-pdf-header][data-print-columns] { grid-template-columns: minmax(0, 1fr) auto; }
+    .repeated-print-document [data-pdf-footer] {
+        position: fixed;
+        bottom: 8mm;
+        z-index: 10;
+        background: var(--card);
+        transform: none;
+        left: 15mm;
+        right: 15mm;
+        margin: 0 !important;
+    }
+    .repeated-print-document tr { break-inside: avoid; }
+}
+
 
 /* Desktop CMS: tema luxury notaris warm ivory dan gold, konsisten dengan mobile dan cetak */
 @media screen and (min-width: 1024px) {

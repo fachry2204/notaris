@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3";
-import { ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import {
     BadgeCheck,
     CircleDollarSign,
@@ -29,12 +29,27 @@ const query = ref(props.search);
 const selectedStatus = ref(props.status);
 const selectedGroup = ref(props.group || "");
 
-const filter = () =>
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let cancelSearch: (() => void) | undefined;
+let lastRequestedSearch = props.search || '';
+const filter = () => {
+    clearTimeout(searchTimer);
+    const search = query.value.trim();
+    lastRequestedSearch = search.length >= 2 ? search : '';
     router.get(
         "/dashboard/quotation",
-        { search: query.value, status: selectedStatus.value, group: selectedGroup.value },
-        { preserveState: true, replace: true }
+        { search: lastRequestedSearch, status: selectedStatus.value, group: selectedGroup.value },
+        { preserveState: true, preserveScroll: true, replace: true, onCancelToken: token => { cancelSearch = () => token.cancel(); } }
     );
+};
+watch(query, value => {
+    clearTimeout(searchTimer);
+    cancelSearch?.();
+    const search = value.trim();
+    if (search.length < 2 && !lastRequestedSearch && !props.search) return;
+    searchTimer = setTimeout(filter, 300);
+});
+onBeforeUnmount(() => { clearTimeout(searchTimer); cancelSearch?.(); });
 
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {

@@ -13,6 +13,8 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import RegisterClientModal from "@/Components/RegisterClientModal.vue";
+import { DEFAULT_INVOICE_TERMS, invoiceTerms } from "@/Utils/documentTerms";
+import DocumentTermsField from "@/Components/DocumentTermsField.vue";
 
 const props = defineProps<{
     invoice: any | null;
@@ -42,8 +44,9 @@ const form = useForm({
     dpAmount: 0,
     paymentMethod: "",
     status: props.invoice?.status || "Belum Bayar",
-    description:
-        props.invoice?.description || props.sourceQuotation?.terms || "",
+    description: props.invoice
+        ? invoiceTerms(props.invoice.description)
+        : "",
     date:
         props.invoice?.date?.slice(0, 10) ||
         new Date().toISOString().slice(0, 10),
@@ -386,15 +389,7 @@ const backUrl = computed(() => {
                     <section
                         class="rounded-3xl border border-slate-200 bg-white p-6"
                     >
-                        <label>
-                            <span class="label">Syarat dan Ketentuan</span>
-                            <textarea
-                                v-model="form.description"
-                                rows="4"
-                                class="field h-auto py-3"
-                                placeholder="Syarat pembayaran dan ketentuan Invoice"
-                            />
-                        </label>
+                        <DocumentTermsField id="invoice-terms" v-model="form.description" :default-text="DEFAULT_INVOICE_TERMS" />
                     </section>
                     <section
                         class="rounded-3xl border border-slate-200 bg-white p-6"
@@ -493,6 +488,14 @@ const backUrl = computed(() => {
     background: #fff;
     padding: 0 1rem;
     font-weight: 700;
+}
+.field.document-terms {
+    display: block;
+    min-height: 140px;
+    height: 140px;
+    padding: 12px 16px;
+    line-height: 1.75;
+    resize: vertical;
 }
 .error {
     color: #e11d48;

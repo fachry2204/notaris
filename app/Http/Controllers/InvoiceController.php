@@ -359,7 +359,7 @@ class InvoiceController extends Controller
         if ($type === 'quotation') {
             $quotation = DB::table('quotation as q')
                 ->leftJoin('client as c', 'c.id', '=', 'q.clientId')
-                ->select('q.id', 'q.clientId', 'q.subject as title', 'q.quotationNumber as trackingCode', 'q.clientName', 'q.clientPhone', 'q.clientEmail', 'q.clientAddress', 'c.name as legacyClientName', 'c.phone as legacyClientPhone', 'c.email as legacyClientEmail', 'c.address as legacyClientAddress')
+                ->select('q.id', 'q.clientId', 'q.subject as title', 'q.quotationNumber as trackingCode', 'q.clientName', 'q.clientPhone', 'q.clientEmail', 'q.clientAddress', 'q.notes', 'q.terms', 'c.name as legacyClientName', 'c.phone as legacyClientPhone', 'c.email as legacyClientEmail', 'c.address as legacyClientAddress')
                 ->where('q.id', $id)
                 ->first();
             if ($quotation) {

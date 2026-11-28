@@ -2,6 +2,9 @@
 import { Head, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
+import DocumentTextBox from "@/Components/DocumentTextBox.vue";
+import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
+import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 
 defineProps<{ quotation: any; items: any[]; verificationUrl: string }>();
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
@@ -20,9 +23,9 @@ const date = (value: any) =>
 
 <template>
     <Head :title="quotation.quotationNumber" />
-    <main class="mx-auto min-h-screen max-w-4xl bg-white p-10 text-slate-900">
-        <header class="flex justify-between border-b-2 border-pink-500 pb-6">
-            <div class="flex min-w-0 items-start gap-4 pr-4">
+    <main class="quotation-print-document repeated-print-document mx-auto min-h-screen max-w-4xl bg-white p-10 text-slate-900">
+        <header data-pdf-header data-print-columns="minmax(0, 1fr) auto" class="grid grid-cols-[auto_1fr] items-start gap-4 border-b-2 border-pink-500 pb-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div class="col-span-2 flex min-w-0 items-start gap-4 sm:col-span-1">
                 <img v-if="branding.logoUrl" :src="branding.logoUrl" :alt="`Logo ${branding.officeName || 'kantor'}`" class="h-16 w-16 shrink-0 object-contain" />
                 <div>
                 <p
@@ -31,19 +34,22 @@ const date = (value: any) =>
                     {{ branding.officeName || "Kantor Notaris" }}
                 </p>
                 <p v-if="branding.officeAddress" class="mt-2 max-w-md whitespace-pre-line text-sm text-slate-600">{{ branding.officeAddress }}</p>
-                <h1 class="mt-2 text-3xl font-black">QUOTATION</h1>
-                <p class="mt-1 text-sm text-slate-500">Penawaran Harga</p>
                 </div>
             </div>
-            <div class="text-right">
+            <div class="shrink-0 text-right">
                 <p class="font-mono font-black text-pink-600">
                     {{ quotation.quotationNumber }}
                 </p>
                 <p class="mt-1 text-sm">{{ date(quotation.quotationDate) }}</p>
             </div>
         </header>
-        <section class="mt-8 grid grid-cols-2 gap-10">
-            <div>
+        <PrintBodyFrame>
+        <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1" data-quotation-title>
+            <h1 class="text-3xl font-black">QUOTATION</h1>
+            <p class="mt-1 text-sm text-slate-500">Penawaran Harga</p>
+        </div>
+            <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1" data-quotation-recipient>
                 <p
                     class="text-xs font-black uppercase tracking-wider text-slate-400"
                 >
@@ -56,7 +62,7 @@ const date = (value: any) =>
                     {{ quotation.clientAddress }}
                 </p>
             </div>
-            <div class="text-right">
+            <div class="min-w-0 break-words text-right sm:col-start-3 sm:row-start-1" data-quotation-pic>
                 <p
                     class="text-xs font-black uppercase tracking-wider text-slate-400"
                 >
@@ -69,7 +75,8 @@ const date = (value: any) =>
             </div>
         </section>
         <h2 class="mt-8 text-xl font-black">{{ quotation.subject }}</h2>
-        <table class="mt-5 w-full text-left text-sm">
+        <div class="mt-5 overflow-x-auto">
+        <table class="document-items-table w-full text-left text-sm">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="p-3">No.</th>
@@ -95,15 +102,11 @@ const date = (value: any) =>
                 </tr>
             </tbody>
         </table>
+        </div>
         <div
-            class="mt-6 grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-8"
+            class="mt-6 grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]"
         >
-            <section v-if="quotation.terms" class="text-sm">
-                <h3 class="font-black">Syarat dan Ketentuan</h3>
-                <p class="mt-2 whitespace-pre-line text-slate-600">
-                    {{ quotation.terms }}
-                </p>
-            </section>
+            <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
             <dl class="w-full space-y-2 text-sm">
                 <div class="flex justify-between">
                     <dt>Subtotal</dt>
@@ -125,21 +128,21 @@ const date = (value: any) =>
                 </div>
             </dl>
         </div>
-        <section v-if="quotation.notes" class="mt-8 text-sm">
-            <h3 class="font-black">Catatan</h3>
-            <p class="mt-2 whitespace-pre-line text-slate-600">
-                {{ quotation.notes }}
-            </p>
-        </section>
-        <div class="mt-16 flex justify-end">
-            <div class="w-60 text-center">
+        <section class="quotation-closing mt-5">
+        <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" compact />
+        <div v-else></div>
+        <div class="document-signoff flex justify-end">
+            <div class="w-full max-w-60 text-center text-xs">
+                <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
                 <p>Hormat kami,</p>
-                <div class="h-20"></div>
+                <div class="h-8" aria-hidden="true"></div>
                 <p class="border-t pt-2 font-black">{{ quotation.picName }}</p>
                 <p class="text-xs text-slate-500">PIC Quotation</p>
             </div>
         </div>
-        <PrintFooter :verification-url="verificationUrl" />
+        </section>
+        </PrintBodyFrame>
+        <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
         <button
             onclick="window.print()"
             class="fixed bottom-6 right-6 rounded-xl bg-pink-600 px-5 py-3 font-bold text-white print:hidden"
@@ -148,3 +151,16 @@ const date = (value: any) =>
         </button>
     </main>
 </template>
+
+<style scoped>
+.document-footer { margin-top: 24px; }
+.document-signoff { break-inside: avoid; }
+.signature-qr { margin: 0 auto 8px; }
+.quotation-closing { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 20px; break-inside: avoid; }
+@media (min-width: 640px), print { .quotation-closing { grid-template-columns: minmax(0, 1fr) 190px; } }
+@media screen {
+    .quotation-print-document { display: flex; flex-direction: column; min-height: 297mm; }
+    .quotation-print-document .print-body-frame { margin-bottom: 24px; }
+    .quotation-print-document .document-footer { margin-top: auto; }
+}
+</style>

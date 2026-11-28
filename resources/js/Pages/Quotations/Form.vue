@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import {
     ArrowLeft,
@@ -12,6 +12,10 @@ import {
     UserRound,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import { DEFAULT_DOCUMENT_TERMS } from "@/Utils/documentTerms";
+import TaxEstimate from "@/Components/TaxEstimate.vue";
+import DocumentTermsField from "@/Components/DocumentTermsField.vue";
+import { readTaxEstimate, updateTaxEstimate } from "@/Utils/taxEstimate";
 
 const props = defineProps<{
     quotation: any | null;
@@ -20,6 +24,19 @@ const props = defineProps<{
     staff: any[];
 }>();
 const today = new Date();
+const showTaxEstimate = ref(false);
+const taxEstimateVersion = ref(0);
+const notesInput = ref<HTMLTextAreaElement | null>(null);
+function addTaxEstimate() {
+    form.notes = updateTaxEstimate(form.notes, readTaxEstimate(form.notes));
+    taxEstimateVersion.value++;
+    showTaxEstimate.value = true;
+}
+function clearNotes() {
+    form.notes = "";
+    showTaxEstimate.value = false;
+    notesInput.value?.focus();
+}
 const dateValue = (date: Date) => date.toISOString().slice(0, 10);
 const form = useForm({
     editReason: "",
@@ -37,10 +54,10 @@ const form = useForm({
     status: props.quotation?.status || "Draft",
     discount: Number(props.quotation?.discount || 0),
     taxPercent: Number(props.quotation?.taxPercent || 0),
-    notes: props.quotation?.notes || "",
-    terms:
-        props.quotation?.terms ||
-        "Pembayaran dilakukan sesuai kesepakatan.",
+    notes: props.quotation?.notes ?? "",
+    terms: props.quotation
+        ? props.quotation.terms ?? ""
+        : "",
     items: props.items.length
         ? props.items.map((item) => ({
               description: item.description,
@@ -446,23 +463,27 @@ const save = () =>
                     <section
                         class="space-y-5 rounded-3xl border border-slate-200 bg-white p-6"
                     >
-                        <label>
-                            <span class="label">Catatan Penawaran</span>
+                        <DocumentTermsField id="quotation-terms" v-model="form.terms" :default-text="DEFAULT_DOCUMENT_TERMS" />
+                        <div class="quotation-notes space-y-3">
+                            <div class="notes-toolbar">
+                                <label for="quotation-notes" class="label">Catatan Tambahan</label>
+                                <div class="notes-actions">
+                                    <button type="button" aria-label="Clear Catatan Tambahan" @click="clearNotes">Clear</button>
+                                    <button type="button" :aria-expanded="showTaxEstimate" aria-controls="quotation-tax-estimate" @click="addTaxEstimate">Tambah Pajak</button>
+                                </div>
+                            </div>
+                            <div v-if="showTaxEstimate" id="quotation-tax-estimate">
+                                <TaxEstimate :key="taxEstimateVersion" v-model="form.notes" />
+                            </div>
                             <textarea
+                                id="quotation-notes"
+                                ref="notesInput"
                                 v-model="form.notes"
-                                rows="3"
-                                class="field h-auto py-3"
+                                rows="5"
+                                class="field document-notes"
                                 placeholder="Catatan tambahan untuk client"
                             ></textarea>
-                        </label>
-                        <label>
-                            <span class="label">Syarat dan Ketentuan</span>
-                            <textarea
-                                v-model="form.terms"
-                                rows="4"
-                                class="field h-auto py-3"
-                            ></textarea>
-                        </label>
+                        </div>
                     </section>
                     <section
                         class="rounded-3xl border border-slate-200 bg-white p-6"
@@ -544,6 +565,12 @@ const save = () =>
 </template>
 
 <style scoped>
+.notes-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.notes-toolbar .label { margin-bottom: 0; }
+.notes-actions { display: flex; gap: 8px; }
+.notes-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border, #c8ad7f); border-radius: 10px; background: var(--card, #fffcf6); color: var(--foreground, #292c2d); font-size: 12px; font-weight: 700; cursor: pointer; }
+.notes-actions button:hover { background: var(--muted, #f6f1e7); }
+.notes-actions button:focus-visible { outline: 2px solid var(--primary, #806329); outline-offset: 2px; }
 .label {
     display: block;
     margin-bottom: 0.5rem;
@@ -563,6 +590,19 @@ const save = () =>
     padding-right: 1rem;
     font-size: 0.875rem;
     font-weight: 700;
+}
+.field.document-terms,
+.field.document-notes {
+    display: block;
+    min-height: 140px;
+    height: 140px;
+    padding: 12px 16px;
+    line-height: 1.75;
+    resize: vertical;
+}
+.field.document-notes {
+    min-height: 180px;
+    height: 180px;
 }
 .field-with-icon {
     padding-left: 2.75rem;

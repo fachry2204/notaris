@@ -17,6 +17,10 @@ class DocumentNumberService
         'badan_hukum' => ['prefix' => 'BHM', 'sequence' => 'Badan Hukum/Usaha'],
         'non_badan_hukum' => ['prefix' => 'NBH', 'sequence' => 'Non Badan Hukum'],
         'ppat' => ['prefix' => 'PPAT', 'sequence' => 'PPAT'],
+        'legalisasi' => ['prefix' => 'LEG', 'sequence' => 'Registrasi Legalisasi'],
+        'waarmerking' => ['prefix' => 'WRM', 'sequence' => 'Registrasi Waarmerking'],
+        'keterangan_hak_waris' => ['prefix' => 'KHW', 'sequence' => 'Registrasi Keterangan Hak Waris'],
+        'pekerjaan_lainnya' => ['prefix' => 'PKL', 'sequence' => 'Registrasi Pekerjaan Lainnya'],
     ];
 
     public function next(string $type, CarbonInterface|string|null $documentDate = null): string
@@ -28,27 +32,39 @@ class DocumentNumberService
             : Carbon::parse($documentDate ?: now());
         $definition = self::TYPES[$type];
         $year = (int) $date->format('Y');
-        $sequence = DB::table('sequence')
-            ->where(['category' => $definition['sequence'], 'year' => $year])
-            ->lockForUpdate()
-            ->first();
-        $number = $sequence ? (int) $sequence->lastNum + 1 : 1;
 
-        if ($sequence) {
+        return DB::transaction(function () use ($definition, $year, $type, $date) {
+            DB::table('sequence')->insertOrIgnore([
+                'id' => 'seq-'.Str::lower(Str::random(12)),
+                'category' => $definition['sequence'],
+                'year' => $year,
+                'lastNum' => 0,
+                'updatedAt' => now(),
+            ]);
+            $sequence = DB::table('sequence')
+                ->where(['category' => $definition['sequence'], 'year' => $year])
+                ->lockForUpdate()->first();
+            $number = (int) $sequence->lastNum + 1;
             DB::table('sequence')->where('id', $sequence->id)->update([
                 'lastNum' => $number,
                 'updatedAt' => now(),
             ]);
-        } else {
-            DB::table('sequence')->insert([
-                'id' => 'seq-'.Str::lower(Str::random(12)),
-                'category' => $definition['sequence'],
-                'year' => $year,
-                'lastNum' => 1,
-                'updatedAt' => now(),
-            ]);
-        }
 
+            return $this->format($number, $type, $date);
+        }, 3);
+    }
+
+    public function preview(string $type, CarbonInterface|string|null $documentDate = null): string
+    {
+        abort_unless(isset(self::TYPES[$type]), 500, 'Jenis nomor dokumen tidak dikenal.');
+        $date = $documentDate instanceof CarbonInterface ? $documentDate : Carbon::parse($documentDate ?: now());
+        $last = DB::table('sequence')->where(['category' => self::TYPES[$type]['sequence'], 'year' => (int) $date->format('Y')])->value('lastNum');
+
+        return $this->format((int) $last + 1, $type, $date);
+    }
+
+    private function format(int $number, string $type, CarbonInterface $date): string
+    {
         $months = [1 => 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
         return sprintf('%04d/%s/%s/%s', $number, $this->prefixes()[$type], $months[(int) $date->format('n')], $date->format('Y'));

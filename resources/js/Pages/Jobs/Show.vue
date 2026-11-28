@@ -24,6 +24,7 @@ import {
     X,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import AttachmentThumbnail from "@/Components/AttachmentThumbnail.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 const props = defineProps<{
@@ -36,7 +37,7 @@ const props = defineProps<{
     progress: any[];
     invoiceHistory: any[];
     uploadedReceipts: Array<{ id: number; fileName: string; documentDate: string; receiver: string; submitter: string; uploadedBy: string | null; url: string }>;
-    signedDeed: { signed_date: string; deed_number: string | null; notes: string | null; photos: any[] } | null;
+    signedDeed: { signed_date: string; repertorium_number: string | null; deed_number: string | null; notes: string | null; photos: any[] } | null;
     availableInvoices: Array<{ id: string; invoiceNumber: string; clientName?: string | null; amount: number | string; status: string }>;
 }>();
 const progressForm = useForm({
@@ -61,8 +62,8 @@ const progressDialog = ref(false);
 const deedDialog = ref(false);
 const deedInput = ref<HTMLInputElement | null>(null);
 const deedError = ref('');
-const deedForm = useForm({ signed_date: '', deed_number: '', notes: '', photos: [] as File[] });
-const openDeed = () => { deedForm.signed_date = props.signedDeed?.signed_date || ''; deedForm.deed_number = props.signedDeed?.deed_number || ''; deedForm.notes = props.signedDeed?.notes || ''; deedForm.photos = []; deedForm.clearErrors(); deedError.value = ''; deedDialog.value = true; };
+const deedForm = useForm({ signed_date: '', repertorium_number: '', deed_number: '', notes: '', photos: [] as File[] });
+const openDeed = () => { deedForm.signed_date = props.signedDeed?.signed_date || ''; deedForm.repertorium_number = props.signedDeed?.repertorium_number || ''; deedForm.deed_number = props.signedDeed?.deed_number || ''; deedForm.notes = props.signedDeed?.notes || ''; deedForm.photos = []; deedForm.clearErrors(); deedError.value = ''; deedDialog.value = true; };
 const addDeedPhotos = (event: Event) => {
     const input = event.target as HTMLInputElement; const files = Array.from(input.files || []); input.value = ''; deedError.value = '';
     if ((props.signedDeed?.photos.length || 0) + deedForm.photos.length + files.length > 10) { deedError.value = 'Maksimal 10 foto per akta.'; return; }
@@ -325,7 +326,7 @@ const address =
                 {{ notificationForm.errors.notification }}
             </div>
 
-            <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold">{{ signedDeed ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</p><p v-if="signedDeed" class="mt-1 text-slate-600">Tanggal: {{ signedDeed.signed_date }} · Nomor akta: {{ signedDeed.deed_number || 'Belum diisi' }}</p></div><button type="button" @click="openDeed" class="font-bold text-teal-700 underline">{{ signedDeed ? 'Lihat / edit' : 'Catat tanda tangan' }}</button></div></section>
+            <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold">{{ signedDeed ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</p><p v-if="signedDeed" class="mt-1 text-slate-600">Tanggal: {{ signedDeed.signed_date }} · No Reportorium: {{ signedDeed.repertorium_number || 'Belum diisi' }} · Nomor akta: {{ signedDeed.deed_number || 'Belum diisi' }}</p></div><button type="button" @click="openDeed" class="font-bold text-teal-700 underline">{{ signedDeed ? 'Lihat / edit' : 'Catat tanda tangan' }}</button></div></section>
             <section class="grid gap-6 lg:grid-cols-3">
                 <article
                     class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -525,6 +526,7 @@ const address =
                                     </td>
                                     <td class="px-4 py-3 font-black">
                                         {{ file.fileName || "-" }}
+                                        <AttachmentThumbnail :attachment="file" />
                                     </td>
                                     <td class="px-4 py-3">
                                         <span
@@ -927,6 +929,7 @@ const address =
                 <form @submit.prevent="saveDeed" class="max-h-[90vh] w-full max-w-lg space-y-4 overflow-auto rounded-2xl bg-white p-6 shadow-xl">
                     <div class="flex items-center justify-between"><h2 class="text-lg font-black">{{ signedDeed ? 'Edit Tanda Tangan Akta' : 'Tanda Tangan Akta' }}</h2><button type="button" @click="deedDialog = false" aria-label="Tutup"><X class="h-5 w-5" /></button></div>
                     <label class="block text-sm font-bold">Tanggal ditandatangani<input v-model="deedForm.signed_date" required type="date" class="mt-1 w-full rounded-xl border-slate-200" /><span v-if="deedForm.errors.signed_date" class="text-xs text-red-600">{{ deedForm.errors.signed_date }}</span></label>
+                    <label class="block text-sm font-bold">No Reportorium (opsional)<input v-model="deedForm.repertorium_number" maxlength="191" placeholder="Masukkan nomor reportorium" class="mt-1 w-full rounded-xl border-slate-200" /><span v-if="deedForm.errors.repertorium_number" class="text-xs text-red-600">{{ deedForm.errors.repertorium_number }}</span></label>
                     <label class="block text-sm font-bold">Nomor akta (opsional)<input v-model="deedForm.deed_number" maxlength="191" class="mt-1 w-full rounded-xl border-slate-200" /><span v-if="deedForm.errors.deed_number" class="text-xs text-red-600">{{ deedForm.errors.deed_number }}</span></label>
                     <label class="block text-sm font-bold">Keterangan (opsional)<textarea v-model="deedForm.notes" maxlength="5000" rows="3" class="mt-1 w-full rounded-xl border-slate-200"></textarea></label>
                     <div class="text-sm font-bold">Foto akta (opsional)

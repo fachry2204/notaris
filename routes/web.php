@@ -60,6 +60,12 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/jobs/completed', [JobController::class, 'index'])->name('jobs.completed');
     Route::get('/dashboard/jobs/processing', [JobController::class, 'index'])->name('jobs.processing');
     Route::get('/dashboard/jobs/new', [JobController::class, 'create'])->name('jobs.create');
+    Route::get('/dashboard/jobs/registers/{kind}', [\App\Http\Controllers\NotarialRegisterController::class, 'index'])->where('kind','legalisasi|waarmerking|keterangan_hak_waris|pekerjaan_lainnya')->name('notarial-registers.index');
+    Route::get('/dashboard/jobs/registers/{kind}/new', [\App\Http\Controllers\NotarialRegisterController::class, 'create'])->where('kind','legalisasi|waarmerking|keterangan_hak_waris|pekerjaan_lainnya')->name('notarial-registers.create');
+    Route::post('/dashboard/jobs/registers/{kind}', [\App\Http\Controllers\NotarialRegisterController::class, 'store'])->where('kind','legalisasi|waarmerking|keterangan_hak_waris|pekerjaan_lainnya')->name('notarial-registers.store');
+    Route::get('/dashboard/jobs/registers/{kind}/{id}/edit', [\App\Http\Controllers\NotarialRegisterController::class, 'edit'])->whereUuid('id')->name('notarial-registers.edit');
+    Route::get('/dashboard/jobs/registers/{kind}/{id}', [\App\Http\Controllers\NotarialRegisterController::class, 'show'])->whereUuid('id')->name('notarial-registers.show');
+    Route::put('/dashboard/jobs/registers/{kind}/{id}', [\App\Http\Controllers\NotarialRegisterController::class, 'update'])->whereUuid('id')->name('notarial-registers.update');
     Route::redirect('/dashboard/jobs/new/badan-hukum', '/dashboard/jobs/new?type=badan_hukum');
     Route::redirect('/dashboard/jobs/new/non-badan-hukum', '/dashboard/jobs/new?type=non_badan_hukum');
     Route::redirect('/dashboard/jobs/new/ppat', '/dashboard/jobs/new?type=ppat');

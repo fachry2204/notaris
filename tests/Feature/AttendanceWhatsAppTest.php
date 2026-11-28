@@ -59,6 +59,8 @@ class AttendanceWhatsAppTest extends TestCase
         $this->configure([],false); $this->record('checkout')->assertSessionHasNoErrors(); Http::assertNothingSent();
         $this->configure(); DB::table('user')->where('id','wa-att-employee')->update(['phone'=>null]);
         $this->record('overtime-start')->assertSessionHasNoErrors(); Http::assertNothingSent();
+        $this->assertDatabaseHas('message_logs', ['category'=>'attendance','channel'=>'whatsapp','recipient_name'=>'wa-att-employee','recipient_position'=>'STAFFADMIN','status'=>'FAILED','destination'=>'','status_note'=>'Nomor HP penerima belum diisi atau tidak valid. Lengkapi nomor WhatsApp Indonesia pada profil penerima.']);
+        $this->assertStringContainsString('Absen mulai lembur', DB::table('message_logs')->where('recipient_name','wa-att-employee')->value('body'));
         DB::table('user')->where('id','wa-att-employee')->update(['phone'=>'081234567890']);
         Http::fake(['*'=>Http::response(['status'=>false,'reason'=>'Gateway unavailable'],500)]);
         $this->record('overtime-finish')->assertSessionHasNoErrors();

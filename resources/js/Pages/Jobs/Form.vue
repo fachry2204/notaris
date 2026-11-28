@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import AttachmentThumbnail from "@/Components/AttachmentThumbnail.vue";
 import { computed, ref, watch } from "vue";
 import {
     ClipboardList,
@@ -48,7 +49,15 @@ const types: Record<string, string[]> = {
         "Akta Sewa Menyewa",
         "Akta Perjanjian Kawin",
         "Akta Pembagian Hak Waris",
-        "Akta Surat Keterangan Waris",
+        "Akta Pernyataan Waris",
+        "Akta Pembagian Harta Bersama / Gono-gini",
+        "Akta Kesepakatan Bersama",
+        "Surat Persetujuan Dan Kuasa",
+        "Akta Pelepasan Hak",
+        "Akta Pernyataan Donor Ginjal",
+        "Akta Kesepakatan mengakhiri Kawin Sirih",
+        "Akta Hibah Uang",
+        "Akta Pernyataan Pengangkatan Anak",
         "Akta Kuasa",
         "Akta Pernyataan",
         "Akta Wasiat",
@@ -60,9 +69,6 @@ const types: Record<string, string[]> = {
         "Akta Perdamaian",
         "Akta Cessie",
         "Akta Subrogasi",
-        "Waarmerking",
-        "Legalisasi",
-        "Legalisir",
         "Dan Lain-Lain",
     ],
     ppat: [
@@ -715,6 +721,7 @@ const deleteSavedAttachment = (id: string) => {
                                                         attachment.fileName ||
                                                         "-"
                                                     }}
+                                                    <AttachmentThumbnail :attachment="attachment" />
                                                 </td>
                                                 <td class="px-4 py-3">
                                                     <span
@@ -894,6 +901,7 @@ const deleteSavedAttachment = (id: string) => {
                                             "File Dokumen Belum Di Upload"
                                         }}
                                     </p>
+                                    <AttachmentThumbnail v-if="row.file" :file="row.file" />
                                 </div>
                                 <div>
                                     <p class="text-xs font-black text-slate-600">

@@ -6,7 +6,6 @@ import {
     ArrowLeft,
     Ban,
     CalendarDays,
-    Download,
     Edit3,
     LockKeyhole,
     Mail,
@@ -19,7 +18,8 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
-import { downloadPrintPdf } from "@/Utils/downloadPrintPdf";
+import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
+import MultilineText from "@/Components/MultilineText.vue";
 
 const props = defineProps<{
     editHistory: any[];
@@ -47,17 +47,7 @@ const date = (value: any) =>
               { day: "2-digit", month: "long", year: "numeric" },
           )
         : "-";
-const downloadingPdf = ref(false);
-const downloadPdf = async () => {
-    if (downloadingPdf.value) return;
-    downloadingPdf.value = true;
-    try {
-        await downloadPrintPdf(`/print/quotation/${encodeURIComponent(props.quotation.id)}`, `Quotation-${String(props.quotation.quotationNumber).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`);
-    } catch (error) {
-        console.error("Gagal membuat PDF quotation", error);
-        alert("PDF belum dapat dibuat. Silakan gunakan tombol Cetak dan pilih Simpan sebagai PDF.");
-    } finally { downloadingPdf.value = false; }
-};
+
 const remove = () =>
     confirm("Hapus quotation ini?") &&
     router.delete(`/dashboard/quotation/${props.quotation.id}`);
@@ -188,15 +178,7 @@ const publish = () => {
                     >
                         <Printer class="h-3.5 w-3.5" /> Cetak
                     </a>
-                    <button
-                        type="button"
-                        :disabled="downloadingPdf"
-                        @click="downloadPdf"
-                        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold disabled:opacity-50"
-                    >
-                        <Download class="h-3.5 w-3.5" />
-                        {{ downloadingPdf ? "Menyiapkan PDF..." : "Download PDF" }}
-                    </button>
+                    <PdfDownloadButton :print-url="`/print/quotation/${encodeURIComponent(quotation.id)}`" :default-filename="`Quotation-${String(quotation.quotationNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <Link
                         v-if="
                             quotation.status !== 'Dibatalkan' &&
@@ -406,13 +388,9 @@ const publish = () => {
                 <div
                     class="grid items-start gap-8 border-t border-slate-200 p-6 lg:grid-cols-[minmax(0,1fr)_24rem]"
                 >
-                    <article v-if="quotation.terms">
-                        <h2 class="font-black">Syarat dan Ketentuan</h2>
-                        <p
-                            class="mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-slate-600"
-                        >
-                            {{ quotation.terms }}
-                        </p>
+                    <article v-if="quotation.notes">
+                        <h2 class="font-black">Catatan</h2>
+                        <MultilineText :value="quotation.notes" class="mt-3 max-w-2xl text-sm leading-6 text-slate-600" />
                     </article>
                     <div v-else></div>
                     <dl class="w-full space-y-3 text-sm">
@@ -448,17 +426,13 @@ const publish = () => {
                 </div>
             </section>
 
-            <section v-if="quotation.notes" class="grid gap-5 md:grid-cols-2">
+            <section v-if="quotation.terms" class="grid gap-5">
                 <article
-                    v-if="quotation.notes"
+                    v-if="quotation.terms"
                     class="rounded-3xl border border-slate-200 bg-white p-6"
                 >
-                    <h2 class="font-black">Catatan</h2>
-                    <p
-                        class="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600"
-                    >
-                        {{ quotation.notes }}
-                    </p>
+                    <h2 class="font-black">Syarat dan Ketentuan</h2>
+                    <MultilineText :value="quotation.terms" class="mt-3 text-sm leading-6 text-slate-600" />
                 </article>
             </section>
 

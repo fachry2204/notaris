@@ -34,7 +34,9 @@ class MessageLogService
             // Never persist raw gateway errors: they may contain credentials or request headers.
             DB::table('message_logs')->where('id', $id)->update([
                 'status' => 'FAILED',
-                'status_note' => 'Pengiriman gagal. Periksa tujuan, konfigurasi kanal, atau koneksi layanan.',
+                'status_note' => $channel === 'whatsapp' && !$phone
+                    ? 'Nomor HP penerima belum diisi atau tidak valid. Lengkapi nomor WhatsApp Indonesia pada profil penerima.'
+                    : 'Pengiriman gagal. Periksa tujuan, konfigurasi kanal, atau koneksi layanan.',
                 'updated_at' => now(),
             ]);
             throw $exception;

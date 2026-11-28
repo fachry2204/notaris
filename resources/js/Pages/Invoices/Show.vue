@@ -4,7 +4,6 @@ import { ref } from "vue";
 import {
     ArrowLeft,
     Edit3,
-    Download,
     FilePlus2,
     FileText,
     Mail,
@@ -20,7 +19,9 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import RegisterClientModal from "@/Components/RegisterClientModal.vue";
-import { downloadPrintPdf } from "@/Utils/downloadPrintPdf";
+import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
+import MultilineText from "@/Components/MultilineText.vue";
+import { invoiceTerms } from "@/Utils/documentTerms";
 
 const props = defineProps<{
     invoice: any;
@@ -40,17 +41,7 @@ const form = useForm({
 });
 const proofInput = ref<HTMLInputElement | null>(null);
 const showPaymentModal = ref(false);
-const downloadingPdf = ref(false);
-const downloadInvoice = async () => {
-    if (downloadingPdf.value) return;
-    downloadingPdf.value = true;
-    try {
-        await downloadPrintPdf(`/print/invoice/${encodeURIComponent(props.invoice.id)}`, `Invoice-${String(props.invoice.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`);
-    } catch (error) {
-        console.error('Gagal membuat PDF invoice', error);
-        alert('PDF belum dapat dibuat. Silakan gunakan tombol Cetak dan pilih Simpan sebagai PDF.');
-    } finally { downloadingPdf.value = false; }
-};
+
 const showClientModal = ref(false);
 const previewProof = ref<{ url: string; name: string } | null>(null);
 const proofError = ref("");
@@ -162,7 +153,7 @@ const remove = () =>
                         target="_blank"
                         class="flex h-10 items-center gap-2 rounded-xl border bg-white px-4 font-bold"
                         ><Printer class="h-4 w-4" />Cetak</a>
-                    <button type="button" @click="downloadInvoice" :disabled="downloadingPdf" class="flex h-10 items-center gap-2 rounded-xl border bg-white px-4 text-sm font-bold disabled:opacity-50"><Download class="h-4 w-4" />{{ downloadingPdf ? 'Menyiapkan PDF...' : 'Download PDF' }}</button>
+                    <PdfDownloadButton :print-url="`/print/invoice/${encodeURIComponent(invoice.id)}`" :default-filename="`Invoice-${String(invoice.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <a
                         v-if="invoice.status === 'Lunas'"
                         :href="`/dashboard/invoice/${invoice.id}/kwitansi`"
@@ -310,23 +301,19 @@ const remove = () =>
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot>
-                            <tr class="border-t border-slate-200">
-                                <td
-                                    colspan="4"
-                                    class="px-6 py-5 text-right font-black"
-                                >
-                                    Total Invoice
-                                </td>
-                                <td
-                                    class="px-6 py-5 text-right text-lg font-black text-pink-600"
-                                >
-                                    {{ money(invoice.amount) }}
-                                </td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
+                <div class="grid items-start gap-8 border-t border-slate-200 p-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+                    <div></div>
+                    <dl class="flex flex-wrap justify-between gap-3 text-lg font-black">
+                        <dt>Total Invoice</dt>
+                        <dd class="text-pink-600">{{ money(invoice.amount) }}</dd>
+                    </dl>
+                </div>
+            </section>
+            <section v-if="invoiceTerms(invoice.description)" class="rounded-3xl border border-slate-200 bg-white p-6">
+                <h2 class="font-black">Syarat dan Ketentuan</h2>
+                <MultilineText :value="invoiceTerms(invoice.description)" class="mt-3 text-sm leading-6 text-slate-600" />
             </section>
             <div class="flex flex-col gap-6">
                 <section
@@ -349,7 +336,7 @@ const remove = () =>
                     >
                         <span class="absolute -left-[7px] top-5 h-3 w-3 rounded-full border-2 border-white bg-emerald-600" />
                         <div class="mt-2 flex flex-wrap items-start justify-between gap-3 rounded-xl p-4" :class="index === 0 ? 'bg-emerald-50' : 'border-b border-slate-100'"><div class="flex min-w-0 gap-3"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-700"><Receipt class="h-5 w-5" /></span><div>
-                            <p class="font-bold">{{ item.description || 'Pembayaran invoice' }}</p>
+                            <MultilineText :value="item.description || 'Pembayaran invoice'" class="font-bold" />
                             <p class="text-xs text-slate-500">
                                 {{ paymentDate(item.date) }}
                                 · {{ item.paymentMethod || "Cara pembayaran tidak tercatat" }}

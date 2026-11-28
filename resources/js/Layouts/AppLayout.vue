@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import MobileHeader from "@/Components/MobileHeader.vue";
 import {
     LayoutDashboard,
     PieChart,
@@ -268,7 +269,6 @@ watch([() => page.url, appName, faviconUrl], queueBrowserBrandingSync);
 watch(primaryColor, (newColor) => applyPrimaryColor(newColor));
 
 const mobile = computed(() => [
-    { label: "Profil", href: "/dashboard/profile", icon: UserCog, color: 'text-amber-700' },
     { label: "Data Berkas", href: "/dashboard/jobs/inbound", icon: FolderOpen, color: 'text-amber-600', hideForOb: true },
     { label: "Data Akta", href: "/dashboard/akta", icon: FileText, color: 'text-emerald-600', hideForOb: true },
     { label: "Absensi", href: "/dashboard/pegawai/absensi/absenku", icon: Fingerprint, color: 'text-white' },
@@ -355,29 +355,7 @@ const mobile = computed(() => [
         <!-- Main Body Area -->
         <div class="relative flex min-w-0 flex-1 flex-col overflow-hidden">
             <!-- Mobile Top Header Bar -->
-            <header v-if="!hideMobileHeader" class="flex h-16 items-center justify-between border-b border-[#2c251b] bg-[#12110e] px-4 shadow-sm md:hidden">
-                <Link href="/dashboard" class="flex items-center gap-2">
-                    <img v-if="logoUrl" :src="logoUrl" :alt="appName" class="h-8 w-8 rounded-full bg-white object-contain" />
-                    <img v-else src="/images/dashboard/nr-gold-logo.png" :alt="appName" class="h-8 w-8 object-contain" />
-                    <span class="font-serif truncate text-base font-black text-[#f2e8d5]">{{ appName }}</span>
-                </Link>
-                <div class="flex items-center gap-2">
-                    <Link href="/dashboard/profile" aria-label="Buka profil saya" title="Profil Saya" class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-[#fef3c7] text-xs font-black text-amber-800 border border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#12110e]">
-                        <img v-if="profilePhoto" :src="profilePhoto" alt="" class="h-full w-full object-cover" />
-                        <span v-else>{{ user?.fullName ? user.fullName.slice(0, 2).toUpperCase() : 'NR' }}</span>
-                    </Link>
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        aria-label="Logout"
-                        title="Logout"
-                        class="grid h-9 w-9 place-items-center rounded-full border border-[#5b4825] text-[#d8d0c0] transition hover:border-rose-500/60 hover:bg-rose-500/10 hover:text-rose-400"
-                    >
-                        <LogOut class="h-4 w-4" />
-                    </Link>
-                </div>
-            </header>
+            <MobileHeader v-if="!hideMobileHeader" />
 
             <!-- Desktop Luxury Top Header Bar -->
             <header
@@ -479,8 +457,8 @@ const mobile = computed(() => [
 
         <!-- Mobile Bottom Nav -->
         <nav aria-label="Navigasi mobile" class="fixed inset-x-0 bottom-0 z-40 flex items-end justify-around rounded-t-3xl border-t border-[#e7e2da] bg-[#fffefa] px-1 pt-2 shadow-[0_-4px_20px_rgba(0,0,0,.08)] md:hidden" style="padding-bottom:max(.5rem,env(safe-area-inset-bottom))">
-            <Link v-for="(item, index) in mobile" :key="index" :href="item.href" class="flex min-h-14 w-1/5 flex-col items-center justify-center gap-1 text-center text-[10px] font-semibold leading-tight text-slate-700" :class="active(item.href) ? 'text-emerald-700' : ''">
-                <span :class="index === 2 ? '-mt-7 grid h-14 w-14 place-items-center rounded-full border-4 border-[#fffefa] bg-gradient-to-b from-emerald-400 to-emerald-900 text-white shadow-md' : ''"><component :is="item.icon" aria-hidden="true" :class="[item.color, index === 2 ? 'h-8 w-8' : 'h-7 w-7']" /></span><span>{{ item.label }}</span>
+            <Link v-for="item in mobile" :key="item.href" :href="item.href" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-center text-[10px] font-semibold leading-tight text-slate-700" :class="active(item.href) ? 'text-emerald-700' : ''">
+                <span :class="item.label === 'Absensi' ? '-mt-7 grid h-14 w-14 place-items-center rounded-full border-4 border-[#fffefa] bg-gradient-to-b from-emerald-400 to-emerald-900 text-white shadow-md' : ''"><component :is="item.icon" aria-hidden="true" :class="[item.color, item.label === 'Absensi' ? 'h-8 w-8' : 'h-7 w-7']" /></span><span>{{ item.label }}</span>
             </Link>
         </nav>
     </div>

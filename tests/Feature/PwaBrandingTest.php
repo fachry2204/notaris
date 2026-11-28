@@ -13,7 +13,7 @@ class PwaBrandingTest extends TestCase
     private function settings(array $data): void
     {
         DB::table('app_settings')->updateOrInsert(['settings_key'=>'GLOBAL_APP_SETTINGS'], ['id'=>'pwa-test-settings', 'settings_value'=>json_encode($data), 'updated_at'=>now()]);
-        Cache::forget('app.global-branding');
+        Cache::forget(\App\Services\BrandingCache::key());
     }
 
     public function test_install_manifest_and_apple_metadata_follow_saved_name_and_uploaded_favicon(): void
@@ -37,7 +37,7 @@ class PwaBrandingTest extends TestCase
             $this->get('/manifest.webmanifest')->assertJsonPath('short_name','Nama Diperbarui');
             $this->assertNotSame($oldIcon,$this->get('/manifest.webmanifest')->json('icons.0.src'));
             $this->get('/pwa/brand-icon-999.png')->assertNotFound();
-        } finally { @unlink($path); Cache::forget('app.global-branding'); }
+        } finally { @unlink($path); Cache::forget(\App\Services\BrandingCache::key()); }
     }
 
     public function test_invalid_missing_and_remote_icons_use_local_logo_or_default_without_fetching_remote_urls(): void

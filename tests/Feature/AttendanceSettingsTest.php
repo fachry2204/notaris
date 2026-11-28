@@ -58,6 +58,25 @@ class AttendanceSettingsTest extends TestCase
         $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(1,'checkin','WFH'))->assertSessionHasNoErrors();
     }
 
+    public function test_attendance_status_uses_shared_grace_without_changing_original_records(): void
+    {
+        DB::table('user')->insert(['id'=>'status-clock-user','username'=>'status-clock-user','email'=>'status-clock@example.invalid','fullName'=>'Status Clock Test','passwordHash'=>'unused','role'=>'STAFFADMIN','isActive'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
+        DB::table('staff')->insert(['id'=>'status-clock-staff','userId'=>'status-clock-user','attendance_enabled'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
+        foreach (['01'=>['09:00:00','Hadir'], '02'=>['09:15:00','Hadir'], '03'=>['09:15:01','Hadir'], '04'=>['09:30:00','Izin']] as $day=>[$time,$status]) {
+            DB::table('attendance')->insert(['id'=>'status-clock-'.$day,'staffId'=>'status-clock-staff','date'=>'2020-01-'.$day,'checkIn'=>'2020-01-'.$day.' '.$time,'status'=>$status,'createdAt'=>now(),'updatedAt'=>now()]);
+        }
+        $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',$this->policy())->assertSessionHasNoErrors();
+        $owner=['auth_user'=>['id'=>'status-clock-user','role'=>'STAFFADMIN','source'=>'user']];
+        $this->withSession($owner)->get('/dashboard/pegawai/absensi')->assertInertia(fn($page)=>$page
+            ->where('records.data.0.displayStatus','Izin')
+            ->where('records.data.1.displayStatus','Hadir Terlambat')
+            ->where('records.data.2.displayStatus','Hadir')
+            ->where('records.data.3.displayStatus','Hadir'));
+        $this->assertDatabaseHas('attendance',['id'=>'status-clock-03','status'=>'Hadir']);
+        $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',[...$this->policy(),'grace_minutes'=>30])->assertSessionHasNoErrors();
+        $this->withSession($owner)->get('/dashboard/pegawai/absensi')->assertInertia(fn($page)=>$page->where('records.data.1.displayStatus','Hadir'));
+    }
+
     public function test_kpi_and_attendance_report_use_shared_start_time_and_grace(): void
     {
         DB::table('user')->insert(['id'=>'attendance-clock-user','username'=>'attendance-clock-user','email'=>'clock@example.invalid','fullName'=>'Clock Test','passwordHash'=>'unused','role'=>'STAFFADMIN','isActive'=>true,'createdAt'=>'2020-01-01','updatedAt'=>now()]);

@@ -37,7 +37,7 @@ class HandleInertiaRequests extends Middleware
             'csrfToken' => fn () => csrf_token(),
             'pwa' => fn () => app(\App\Services\PwaBrandingService::class)->metadata(),
             'branding' => fn () => Cache::remember(
-                'app.global-branding',
+                \App\Services\BrandingCache::key(),
                 now()->addMinutes(10),
                 function (): array {
                     $stored = [];

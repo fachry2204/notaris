@@ -17,7 +17,7 @@ class PrintController extends Controller
         $settings = $storedSettings ? json_decode($storedSettings, true) ?: [] : [];
         $job = null;
         if ($invoice->quotationId) {
-            $job = DB::table('quotation as q')->leftJoin('client as c', 'c.id', '=', 'q.clientId')->select('q.id', 'q.subject as title', 'q.quotationNumber as trackingCode', 'q.clientName', 'q.clientAddress', 'q.terms', 'c.name as legacyClientName', 'c.address as legacyClientAddress')->where('q.id', $invoice->quotationId)->first();
+            $job = DB::table('quotation as q')->leftJoin('client as c', 'c.id', '=', 'q.clientId')->select('q.id', 'q.subject as title', 'q.quotationNumber as trackingCode', 'q.clientName', 'q.clientAddress', 'q.terms', 'q.notes', 'c.name as legacyClientName', 'c.address as legacyClientAddress')->where('q.id', $invoice->quotationId)->first();
             if ($job) {
                 $job->clientName = $job->clientName ?: $job->legacyClientName;
                 $job->clientAddress = $job->clientAddress ?: $job->legacyClientAddress;

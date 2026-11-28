@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../resources/js/Utils/taxEstimate.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } });
+const { emptyTaxEstimate, taxEstimateTotals, taxEstimateText, readTaxEstimate, updateTaxEstimate } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+assert.deepEqual(taxEstimateTotals(emptyTaxEstimate()), { pph: 0, bphtb: 0, total: 0 });
+const estimate = { pphBase: 1000000000, pphRate: 2.5, bphtbBase: 750000000, bphtbRate: 5 };
+assert.deepEqual(taxEstimateTotals(estimate), { pph: 25000000, bphtb: 37500000, total: 62500000 });
+assert.deepEqual(readTaxEstimate(taxEstimateText(estimate)), estimate);
+assert.deepEqual(readTaxEstimate(taxEstimateText(estimate).replace(/\n/g, '\r\n')), estimate);
+assert.deepEqual(taxEstimateTotals({ pphBase: 123456, pphRate: 2.55, bphtbBase: 100, bphtbRate: 100 }), { pph: 3148.13, bphtb: 100, total: 3248.13 });
+const notes = updateTaxEstimate('Catatan khusus\nTetap disimpan.', estimate);
+const updated = updateTaxEstimate(notes, { ...estimate, pphRate: 3 });
+assert.equal(updated.split('Estimasi Pajak-pajak').length - 1, 1);
+assert.ok(updated.endsWith('Catatan khusus\nTetap disimpan.'));
+assert.equal(readTaxEstimate(updated).pphRate, 3);
+assert.deepEqual(readTaxEstimate('Catatan lama tanpa estimasi'), emptyTaxEstimate());
+console.log('Tax estimate checks passed.');
