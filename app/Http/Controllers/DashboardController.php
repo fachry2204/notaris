@@ -116,6 +116,7 @@ class DashboardController extends Controller
         $staffLanding = in_array($user['role'] ?? '', ['STAFFADMIN', 'OB'], true)
             && $request->query('view') !== 'overview';
         $todayAttendance = null;
+        $attendanceState = 'checkin';
         $staffPhoto = null;
         $attendanceEnabled = false;
         $staffWork = null;
@@ -127,6 +128,16 @@ class DashboardController extends Controller
             if ($staffId) {
                 $todayAttendance = DB::table('attendance')->where('staffId', $staffId)->whereDate('date', today())->first();
             }
+            // Status berikutnya dihitung dari data hari ini: masuk → pulang → lembur → pulang lembur → selesai.
+            $activeOvertime = DB::table('overtime_requests')->where('user_id', $user['id'] ?? '')->where('status', 'ACTIVE')->exists();
+            $finishedOvertimeToday = DB::table('overtime_requests')->where('user_id', $user['id'] ?? '')->whereDate('date', today())->whereNotNull('end_at')->exists();
+            $attendanceState = match (true) {
+                ! $todayAttendance || ! $todayAttendance->checkIn => 'checkin',
+                ! $todayAttendance->checkOut => 'checkout',
+                $activeOvertime => 'overtime-finish',
+                $finishedOvertimeToday => 'done',
+                default => 'overtime-start',
+            };
             $userId = (string) ($user['id'] ?? '');
             $myJobs = collect();
             foreach ($tables as $table) {
@@ -251,6 +262,7 @@ class DashboardController extends Controller
             'staffPhoto' => $staffPhoto,
             'attendanceEnabled' => $attendanceEnabled,
             'todayAttendance' => $todayAttendance,
+            'attendanceState' => $attendanceState,
             'user' => $user,
         ]);
     }

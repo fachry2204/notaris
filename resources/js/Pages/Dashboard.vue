@@ -59,6 +59,7 @@ const props = defineProps<{
     staffPhoto: string | null;
     attendanceEnabled: boolean;
     todayAttendance: any | null;
+    attendanceState?: 'checkin' | 'checkout' | 'overtime-start' | 'overtime-finish' | 'done';
     user: any;
     staffWork: any | null;
 }>();
@@ -152,6 +153,7 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
             :photo="staffPhoto"
             :attendance-enabled="attendanceEnabled"
             :today-attendance="todayAttendance"
+            :attendance-state="attendanceState"
             :staff-work="staffWork"
         />
 

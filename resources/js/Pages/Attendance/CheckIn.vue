@@ -17,6 +17,8 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import OvertimeAction from '@/Components/OvertimeAction.vue';
 import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
 import { distanceMeters } from '@/Utils/geofence';
+import { acquireAccurateFix, GPS_MAX_ACCURACY_M } from '@/Utils/gpsFix';
+const gpsProgress = ref('');
 
 const props = defineProps<{ today: any; hasStaff: boolean; checkoutRequested: boolean; attendanceSettings: any; activeOvertime?: any; overtimeAction?: string | null }>();
 const attendancePage = usePage<any>();
@@ -120,7 +122,7 @@ const locate = () => {
         return;
     }
 
-    navigator.geolocation.getCurrentPosition(async (position) => {
+    acquireAccurateFix({ onProgress: (n, acc) => { gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; } }).then(async (position) => {
         gpsPermission.value = 'granted';
         f.latitude = position.coords.latitude;
         f.longitude = position.coords.longitude;
@@ -149,18 +151,19 @@ const locate = () => {
         } finally {
             locating.value = false;
         }
-    }, (error) => {
-        if (error.code === error.PERMISSION_DENIED) { gpsPermission.value = 'denied'; permissionDialog.value = true; }
-        locationError.value = error.code === error.PERMISSION_DENIED
+    }).catch((error) => {
+        if (error.code === 1) { gpsPermission.value = 'denied'; permissionDialog.value = true; }
+        locationError.value = error.code === 1
             ? "Izin lokasi ditolak. Izinkan akses lokasi pada browser, lalu coba kembali."
-            : error.code === error.TIMEOUT
-              ? "Pencarian GPS terlalu lama. Aktifkan lokasi akurat, pindah ke area terbuka, lalu coba lagi."
-              : "Lokasi GPS tidak dapat diperoleh. Aktifkan GPS dan coba kembali.";
+            : error.code === 3 && error.message && !(error instanceof GeolocationPositionError)
+              ? error.message
+              : error.code === 2
+                ? "Lokasi GPS tidak dapat diperoleh. Aktifkan GPS dan coba kembali."
+                : error.message && !(error instanceof GeolocationPositionError)
+                  ? error.message
+                  : "Pencarian GPS terlalu lama. Aktifkan lokasi akurat, pindah ke area terbuka, lalu coba lagi.";
+        gpsProgress.value = "";
         locating.value = false;
-    }, {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 0,
     });
 };
 
@@ -495,6 +498,7 @@ onMounted(async () => {
                     <button type="button" :disabled="locating" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e0c58f] bg-[#f5ead1] font-black text-[#8a611c] transition hover:border-[#c99a3d] hover:bg-[#efe0c0] disabled:opacity-50" @click="locate">
                         <Navigation class="h-4 w-4" :class="locating ? 'animate-pulse' : ''" />
                         {{ locating ? "Mendeteksi Lokasi..." : locationResolved ? "Perbarui Lokasi GPS" : "Coba Deteksi Lokasi" }}
+                    <p v-if="locating && gpsProgress" class="mt-2 text-center text-xs font-bold text-[#8a611c]">{{ gpsProgress }}</p>
                     </button>
                     <button type="button" @click="permissionDialog = true" class="w-full text-center text-xs font-bold text-teal-700 underline">Bantuan izin kamera dan lokasi</button>
                     <p v-if="f.errors.locationLabel || f.errors.latitude || f.errors.longitude" class="text-sm font-bold text-rose-600">

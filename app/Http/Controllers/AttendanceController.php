@@ -15,6 +15,8 @@ use Inertia\Inertia;
 
 class AttendanceController extends Controller
 {
+    private const MAX_GPS_ACCURACY_METERS = 25;
+
     public function index(Request $request)
     {
         $lateThreshold = app(\App\Services\AttendanceSettingsService::class)->lateThresholdSeconds();
@@ -215,6 +217,10 @@ class AttendanceController extends Controller
             $distance = $settingsService->officeDistance($settings, (float)$data['latitude'], (float)$data['longitude']);
             if ($distance === null) throw ValidationException::withMessages(['workLocationType'=>'Lokasi kantor belum diatur. Hubungi pimpinan atau admin.']);
             if ($distance > $settings['office_radius_meters']) throw ValidationException::withMessages(['workLocationType'=>'Anda tidak berada di sekitar kantor. Jarak '.round($distance,1).' meter; radius kantor '.$settings['office_radius_meters'].' meter.']);
+            // Absen di kantor hanya diterima jika GPS presisi; sinyal kasar bisa mencatat lokasi yang keliru.
+            if (! isset($data['locationAccuracy']) || (float) $data['locationAccuracy'] > self::MAX_GPS_ACCURACY_METERS) {
+                throw ValidationException::withMessages(['locationAccuracy' => 'Akurasi GPS belum memenuhi syarat (maksimal '.self::MAX_GPS_ACCURACY_METERS.' m). Pindah ke area terbuka lalu coba lagi.']);
+            }
         }
         $notificationEvidence = DB::transaction(function () use ($staff, $request, $data, $distance, $settings) {
             if (str_starts_with($data['attendanceAction'], 'overtime-')) DB::table('user')->where('id', $staff->userId)->lockForUpdate()->firstOrFail();
