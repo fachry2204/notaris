@@ -6,7 +6,14 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Deployment server produksi
 
-Sebelum setiap build atau deployment ke https://cms.salfanoviaroza.com/ dan setiap pembaruan database server tersebut, jelaskan perubahan yang akan diterapkan dan minta persetujuan eksplisit pengguna. Jangan jalankan tindakan tersebut sebelum disetujui.
+Deployment ke https://cms.salfanoviaroza.com/ dilakukan dengan push ke branch `production`, lalu Plesk menarik kode dan menjalankan post-deploy actions (npm build, migrate --force, optimize).
+
+Persetujuan standing: ketika pengguna menulis "deploy" (atau setara), Claude langsung melakukan push ke branch `production` tanpa konfirmasi tambahan. Persetujuan ini sudah mencakup migrasi database yang ikut dalam deploy. Sebelum push, Claude tetap menuliskan ringkasan singkat perubahan yang ikut, dan setelah push melaporkan hasil pemeriksaannya.
+
+Batasan yang tetap berlaku:
+- Jangan jalankan `migrate:fresh`, `db:wipe`, atau perintah lain yang menghapus tabel atau data produksi.
+- Jangan mengubah konfigurasi `.env` atau kredensial server dari sandbox.
+- Jika ada perubahan yang belum di-commit atau branch `production` tidak sama dengan `master`, berhenti dan tanyakan dulu.
 
 <!-- BEGIN:notaris-premium-design -->
 ## Desain Notaris Digital
