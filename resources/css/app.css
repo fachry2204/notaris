@@ -351,3 +351,8 @@ button.save-action svg { color: inherit; }
   main button[class~="h-11"], main a[class~="h-11"] { height: 2.5rem; font-size: 0.8rem; padding-left: 0.85rem; padding-right: 0.85rem; }
   main button[class~="min-h-11"], main a[class~="min-h-11"] { min-height: 2.5rem; }
 }
+
+/* Tombol Download PDF dan sejenisnya di mobile. */
+@media (max-width: 767px) {
+  main button[class~="min-h-10"], main a[class~="min-h-10"] { min-height: 2.25rem; font-size: 0.8rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+}
