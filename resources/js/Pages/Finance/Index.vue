@@ -17,6 +17,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 const props = defineProps<{
     income: number;
@@ -176,42 +177,10 @@ const getRowNumber = (index: number | string) => {
             </div>
 
             <!-- Stat Summary Cards -->
-            <section class="grid gap-4 md:grid-cols-3">
-                <button type="button" @click="filterType('INCOME')" :aria-pressed="dateFilter.entryType === 'INCOME'" class="finance-income text-left flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-sm">
-                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700">
-                        <TrendingUp class="h-6 w-6" />
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Uang Masuk (Pemasukan)</p>
-                        <p class="mt-1 text-2xl font-black text-emerald-700">
-                            {{ money(income) }}
-                        </p>
-                    </div>
-                </button>
-
-                <button type="button" @click="filterType('EXPENSE')" :aria-pressed="dateFilter.entryType === 'EXPENSE'" class="finance-expense text-left flex items-center gap-4 rounded-2xl border border-rose-200 bg-rose-50/50 p-5 shadow-sm">
-                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-rose-100 text-rose-700">
-                        <TrendingDown class="h-6 w-6" />
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Uang Keluar (Pengeluaran)</p>
-                        <p class="mt-1 text-2xl font-black text-rose-700">
-                            {{ money(expense) }}
-                        </p>
-                    </div>
-                </button>
-
-                <button type="button" @click="filterType('ALL')" :aria-pressed="dateFilter.entryType === 'ALL'" class="finance-balance text-left flex items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50/50 p-5 shadow-sm">
-                    <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sky-100 text-sky-700">
-                        <Wallet class="h-6 w-6" />
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-sky-700">Saldo Kas (Netto)</p>
-                        <p class="mt-1 text-2xl font-black" :class="balance >= 0 ? 'text-sky-700' : 'text-rose-600'">
-                            {{ money(balance) }}
-                        </p>
-                    </div>
-                </button>
+            <section class="grid gap-3 md:grid-cols-3">
+                <StatCard label="Uang Masuk" note="Pemasukan pada periode" :value="money(income)" :icon="TrendingUp" tone="success" interactive :selected="dateFilter.entryType === 'INCOME'" @activate="filterType('INCOME')" />
+                <StatCard label="Uang Keluar" note="Pengeluaran pada periode" :value="money(expense)" :icon="TrendingDown" tone="danger" interactive :selected="dateFilter.entryType === 'EXPENSE'" @activate="filterType('EXPENSE')" />
+                <StatCard label="Saldo Kas (Netto)" :note="balance >= 0 ? 'Pemasukan dikurangi pengeluaran' : 'Pengeluaran melebihi pemasukan'" :value="money(balance)" :icon="Wallet" :tone="balance >= 0 ? 'gold' : 'danger'" interactive :selected="dateFilter.entryType === 'ALL'" @activate="filterType('ALL')" />
             </section>
 
             <!-- Arus Kas Chart Section -->
@@ -233,14 +202,14 @@ const getRowNumber = (index: number | string) => {
                         <div
                             class="w-5 rounded-t-md bg-emerald-500 transition-all hover:bg-emerald-600"
                             :style="{
-                                height: `${Math.max(4, (Number(month.income) / maxValue) * 90)}%`,
+                                height: `${Number(month.income) > 0 ? Math.max(2, (Number(month.income) / maxValue) * 90) : 0}%`,
                             }"
                             :title="`Uang Masuk: ${money(month.income)}`"
                         />
                         <div
                             class="w-5 rounded-t-md bg-rose-500 transition-all hover:bg-rose-600"
                             :style="{
-                                height: `${Math.max(4, (Number(month.expense) / maxValue) * 90)}%`,
+                                height: `${Number(month.expense) > 0 ? Math.max(2, (Number(month.expense) / maxValue) * 90) : 0}%`,
                             }"
                             :title="`Uang Keluar: ${money(month.expense)}`"
                         />

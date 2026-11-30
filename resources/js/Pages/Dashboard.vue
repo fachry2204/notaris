@@ -1,30 +1,30 @@
 <script setup lang="ts">
+/**
+ * Dashboard = pusat kerja HARIAN: apa yang perlu ditindaklanjuti hari ini
+ * (deadline, keterlambatan, kehadiran, penagihan). Analitik periode (tren,
+ * komposisi, kinerja kategori) sengaja hanya ada di halaman Statistik.
+ */
 import { computed, ref, onMounted, onUnmounted, watch } from "vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import {
     AlertTriangle,
     ArrowRight,
+    BarChart3,
+    CalendarClock,
     CalendarDays,
+    Check,
     CheckCircle2,
-    Clock,
-    Clock3,
     Coins,
     Eye,
-    FileCode,
-    Folder,
     FolderOpen,
-    HelpCircle,
     Hourglass,
-    Mail,
-    RefreshCw,
-    Star,
-    TrendingUp,
-    ChevronDown,
-    Check,
+    Receipt,
+    UserCheck,
+    Users,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileDashboard from "@/Components/MobileDashboard.vue";
-import AutoFitMetric from "@/Components/AutoFitMetric.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 type DashboardJob = {
     id: string;
@@ -43,6 +43,7 @@ const props = defineProps<{
     stats: Record<string, number>;
     categoryCounts: Record<string, number>;
     deadlines: DashboardJob[];
+    dueSoonCount?: number;
     overdueJobs: DashboardJob[];
     recentJobs: DashboardJob[];
     alerts: { overdueJobs: number; incompleteFees?: number };
@@ -50,182 +51,101 @@ const props = defineProps<{
     staffCount: number;
     months: Array<{ key: string; label: string; incoming: number; completed: number }>;
     attendanceNotifications: { missing: string[]; wfh: string[]; wfc: string[]; dinas: string[] } | null;
-    attendanceToday: {
-        present: number;
-        late: number;
-        notCheckedOut: number;
-        totalStaff: number;
-    };
+    attendanceToday: { present: number; late: number; notCheckedOut: number; totalStaff: number };
     canViewFinance: boolean;
-    invoiceSummary: {
-        outstandingCount: number;
-        outstandingAmount: number;
-        overdueCount: number;
-        paidThisMonth: number;
-    } | null;
-    recentPayments: Array<{
-        id: string;
-        amount: number;
-        date: string;
-        description?: string | null;
-        invoiceId?: string | null;
-        invoiceNumber?: string | null;
-    }>;
+    invoiceSummary: { outstandingCount: number; outstandingAmount: number; overdueCount: number; paidThisMonth: number } | null;
+    recentPayments: Array<{ id: string; amount: number; date: string; description?: string | null; invoiceId?: string | null; invoiceNumber?: string | null }>;
     staffLanding: boolean;
     staffPhoto: string | null;
     attendanceEnabled: boolean;
     todayAttendance: any | null;
     user: any;
-    staffWork: {
-        assigned: number;
-        active: number;
-        completed: number;
-        overdue: number;
-        upcoming: Array<{
-            id: string;
-            jobType: string;
-            title: string;
-            trackingCode: string;
-            status: string;
-            deadline: string | null;
-        }>;
-    } | null;
+    staffWork: any | null;
 }>();
+
 const dashboardPage = usePage<any>();
-const welcomePhoto = computed(() => dashboardPage.props.auth?.photoUrl || props.staffPhoto || '');
+const welcomePhoto = computed(() => dashboardPage.props.auth?.photoUrl || props.staffPhoto || "");
 const welcomePhotoFailed = ref(false);
 watch(welcomePhoto, () => { welcomePhotoFailed.value = false; });
-const welcomeInitials = computed(() => String(props.user?.fullName || props.user?.username || 'P').trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase());
+const welcomeInitials = computed(() => String(props.user?.fullName || props.user?.username || "P").trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase());
+const isManager = computed(() => ["ADMINISTRATOR", "PIMPINAN"].includes(props.user?.role));
 
-// Live clock WIB
+// Jam WIB
 const currentTime = ref("");
 const currentDateLabel = ref("");
+const greeting = ref("Selamat datang");
 const updateClock = () => {
     const now = new Date();
     currentTime.value = `${now.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB`;
-    currentDateLabel.value = now.toLocaleDateString("id-ID", {
-        timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric",
-    });
+    currentDateLabel.value = now.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const hour = Number(now.toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", hour12: false }));
+    greeting.value = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
 };
-let timer: any = null;
-onMounted(() => {
-    updateClock();
-    timer = setInterval(updateClock, 30000);
-});
+let timer: ReturnType<typeof setInterval> | null = null;
+onMounted(() => { updateClock(); timer = setInterval(updateClock, 30000); });
 onUnmounted(() => { if (timer) clearInterval(timer); });
 
-// Format currency
-const formatCurrency = (val: number | string | null | undefined) => {
-    return new Intl.NumberFormat("id-ID", {
-        style: "currency", currency: "IDR", maximumFractionDigits: 0,
-    }).format(Number(val ?? 0));
+const money = (value: number | string | null | undefined) =>
+    new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value ?? 0));
+const fmtDate = (value: string | null | undefined) =>
+    value ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-";
+const daysFromToday = (value?: string | null) => {
+    if (!value) return 0;
+    const target = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 };
+const jobUrl = (job: DashboardJob) => `/dashboard/jobs/${job.jobType}/${job.id}`;
 
-// Format date string to Indonesian locale
-const fmtDate = (d: string | null | undefined) => {
-    if (!d) return "-";
-    return new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-};
+// Kartu fokus hari ini
+const activeJobs = computed(() => (props.stats?.pending ?? 0) + (props.stats?.processing ?? 0));
+const dueSoon = computed(() => props.dueSoonCount ?? props.deadlines?.length ?? 0);
+const overdue = computed(() => props.alerts?.overdueJobs ?? 0);
+const presentLabel = computed(() => `${props.attendanceToday?.present ?? 0}/${props.attendanceToday?.totalStaff ?? 0}`);
 
-// Summary metrics — real data from props
-const totalBerkas = computed(() => props.stats?.total ?? 0);
-const pekerjaanAktif = computed(() => (props.stats?.pending ?? 0) + (props.stats?.processing ?? 0));
-const dalamProses = computed(() => props.stats?.processing ?? 0);
-const selesai = computed(() => props.stats?.completed ?? 0);
-const deadlineTerlewat = computed(() => props.alerts?.overdueJobs ?? 0);
-const piutangInvoice = computed(() =>
-    props.invoiceSummary?.outstandingAmount
-        ? formatCurrency(props.invoiceSummary.outstandingAmount)
-        : (props.canViewFinance ? "Rp 0" : "-")
-);
+// Daftar tindakan: terlambat dulu, lalu deadline terdekat.
+const actionItems = computed(() => [
+    ...(props.overdueJobs ?? []).map((job) => ({ job, kind: "late" as const, days: daysFromToday(job.deadline) })),
+    ...(props.deadlines ?? []).map((job) => ({ job, kind: "soon" as const, days: daysFromToday(job.deadline) })),
+].slice(0, 7));
+const actionLabel = (item: { kind: "late" | "soon"; days: number }) =>
+    item.kind === "late" ? `${Math.abs(item.days)} hari terlambat` : item.days === 0 ? "Hari ini" : item.days === 1 ? "Besok" : `${item.days} hari lagi`;
 
-// Monthly chart — real data from props.months
-const monthlyChartData = computed(() =>
-    (props.months ?? []).map((m) => ({
-        key: m.key,
-        month: m.label,
-        masuk: m.incoming,
-        selesai: m.completed,
-    }))
-);
-
-const hoveredMonth = ref<any>(null);
-const chartMax = computed(() => Math.max(1, ...monthlyChartData.value.flatMap(m => [m.masuk, m.selesai])));
-
-// Donut — computed from real stats
-const donutStatus = computed(() => {
-    const total = props.stats?.total ?? 1;
-    const pending = props.stats?.pending ?? 0;
-    const proses = props.stats?.processing ?? 0;
-    const done = props.stats?.completed ?? 0;
-    const lainnya = Math.max(0, total - pending - proses - done);
-    const pct = (n: number) => total > 0 ? Math.round((n / total) * 100) + "%" : "0%";
-    const segments = [
-        { label: "Pending", count: pending, pct: pct(pending), color: "#F59E0B" },
-        { label: "Dalam Proses", count: proses, pct: pct(proses), color: "#3B82F6" },
-        { label: "Selesai", count: done, pct: pct(done), color: "#10B981" },
-        { label: "Lainnya", count: lainnya, pct: pct(lainnya), color: "#94A3B8" },
-    ];
-    let offset = 0;
-    return segments.map(segment => {
-        const size = total > 0 ? segment.count / total * 100 : 0;
-        const result = { ...segment, size, offset };
-        offset += size;
-        return result;
-    });
+// Kehadiran
+const attendanceRate = computed(() => {
+    const total = props.attendanceToday?.totalStaff ?? 0;
+    return total ? Math.round(((props.attendanceToday?.present ?? 0) / total) * 100) : 0;
+});
+const attendanceGroups = computed(() => {
+    const n = props.attendanceNotifications;
+    if (!n) return [];
+    return [
+        { label: "Belum absen", names: n.missing, tone: "text-rose-700 bg-rose-50 border-rose-100" },
+        { label: "WFH", names: n.wfh, tone: "text-sky-800 bg-sky-50 border-sky-100" },
+        { label: "WFC", names: n.wfc, tone: "text-sky-800 bg-sky-50 border-sky-100" },
+        { label: "Dinas luar", names: n.dinas, tone: "text-[#8A6420] bg-[#FBF6EA] border-[#EFE2C2]" },
+    ].filter((group) => group.names?.length);
 });
 
-// Recent Jobs table — real data from props.recentJobs
+// Berkas terbaru
 const tableTab = ref("Semua");
-const statusMap: Record<string, { label: string; color: string }> = {
-    PENDING: { label: "Pending", color: "yellow" },
-    PROSES: { label: "Dalam Proses", color: "blue" },
-    REVISI: { label: "Revisi", color: "purple" },
-    REVISI_PROSES: { label: "Revisi Proses", color: "purple" },
-    VERIFIKASI: { label: "Verifikasi", color: "blue" },
-    SELESAI: { label: "Selesai", color: "green" },
-    CANCELLED: { label: "Batal", color: "red" },
+const statusMeta: Record<string, { label: string; group: string; badge: string }> = {
+    PENDING: { label: "Pending", group: "Pending", badge: "bg-amber-50 text-amber-800 border-amber-200" },
+    PROSES: { label: "Dalam Proses", group: "Proses", badge: "bg-sky-50 text-sky-800 border-sky-200" },
+    REVISI: { label: "Revisi", group: "Proses", badge: "bg-violet-50 text-violet-800 border-violet-200" },
+    REVISI_PROSES: { label: "Revisi Proses", group: "Proses", badge: "bg-violet-50 text-violet-800 border-violet-200" },
+    VERIFIKASI: { label: "Verifikasi", group: "Proses", badge: "bg-sky-50 text-sky-800 border-sky-200" },
+    SELESAI: { label: "Selesai", group: "Selesai", badge: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+    CANCELLED: { label: "Batal", group: "Batal", badge: "bg-stone-100 text-stone-600 border-stone-200" },
 };
-const mappedRecentJobs = computed(() =>
-    (props.recentJobs ?? []).map((j) => {
-        const s = statusMap[j.status] ?? { label: j.status, color: "gray" };
-        return {
-            id: j.trackingCode ?? j.id,
-            client: j.clientName ?? "-",
-            jenis: j.title,
-            status: s.label,
-            statusColor: s.color,
-            tanggal: fmtDate(j.createdAt),
-            deadline: fmtDate(j.deadline),
-            url: `/dashboard/jobs/${j.jobType}/${j.id}`,
-        };
-    })
-);
-const filteredJobs = computed(() => {
-    const rows = mappedRecentJobs.value;
-    if (tableTab.value === "Semua") return rows;
-    if (tableTab.value === "Pending") return rows.filter((r) => r.statusColor === "yellow");
-    if (tableTab.value === "Proses") return rows.filter((r) => r.statusColor === "blue" || r.statusColor === "purple");
-    if (tableTab.value === "Selesai") return rows.filter((r) => r.statusColor === "green");
-    return rows;
-});
-
-const summaryCards = computed(() => [
-    {label:'Total Berkas', value:totalBerkas.value, note:'Seluruh berkas terdaftar', href:'/dashboard/jobs', icon:Folder, background:'#EFF6FF', border:'#BFDBFE', iconBackground:'#DBEAFE', color:'#1D4ED8'},
-    {label:'Pekerjaan Aktif', value:pekerjaanAktif.value, note:'Menunggu dan sedang dikerjakan', href:'/dashboard/jobs?status=AKTIF', icon:Hourglass, background:'#FFFBEB', border:'#FDE68A', iconBackground:'#FEF3C7', color:'#B45309'},
-    {label:'Dalam Proses', value:dalamProses.value, note:'Termasuk revisi dan verifikasi', href:'/dashboard/jobs', icon:RefreshCw, background:'#F5F3FF', border:'#DDD6FE', iconBackground:'#EDE9FE', color:'#6D28D9'},
-    {label:'Selesai', value:selesai.value, note:'Berkas telah selesai', href:'/dashboard/jobs?status=SELESAI', icon:CheckCircle2, background:'#ECFDF5', border:'#A7F3D0', iconBackground:'#D1FAE5', color:'#047857'},
-    {label:'Deadline Terlewat', value:deadlineTerlewat.value, note:'Berkas aktif melewati deadline', href:'/dashboard/jobs?status=TERLAMBAT', icon:AlertTriangle, background:'#FFF1F2', border:'#FECDD3', iconBackground:'#FFE4E6', color:'#BE123C'},
-    ...(props.canViewFinance ? [{label:'Piutang Invoice', value:piutangInvoice.value, note:`${props.invoiceSummary?.outstandingCount ?? 0} invoice belum lunas`, href:'/dashboard/invoice', icon:Coins, background:'#ECFEFF', border:'#A5F3FC', iconBackground:'#CFFAFE', color:'#0E7490'}] : []),
-]);
-// Deadlines are scheduled dates, not recorded activities.
-const upcomingDeadlines = computed(() => (props.deadlines ?? []).slice(0, 4));
+const meta = (status: string) => statusMeta[status] ?? { label: status, group: "Lainnya", badge: "bg-stone-100 text-stone-700 border-stone-200" };
+const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tableTab.value === "Semua" || meta(job.status).group === tableTab.value));
 </script>
 
 <template>
     <Head title="Dashboard Operasional" />
     <AppLayout :hide-mobile-header="staffLanding">
-        <!-- Mobile view for staff landing if active -->
         <MobileDashboard
             v-if="staffLanding"
             :user="user"
@@ -235,335 +155,171 @@ const upcomingDeadlines = computed(() => (props.deadlines ?? []).slice(0, 4));
             :staff-work="staffWork"
         />
 
-        <!-- Desktop Luxury Notary Dashboard Layout -->
-        <div class="space-y-4 max-w-[1600px] mx-auto select-none" :class="{ 'hidden md:block': staffLanding }">
-            <!-- 1. Hero Welcome Banner -->
-            <section
-                class="relative overflow-hidden rounded-2xl border border-[#E8DFC9] bg-gradient-to-r from-[#FFFDF9] via-[#FAF4E6] to-[#F1E4C3] p-5 sm:p-6 shadow-xs"
-            >
-                <!-- Law books and scales of justice graphic on the right -->
-                <div class="pointer-events-none absolute inset-y-0 right-0 w-2/3 md:w-1/2 flex items-center justify-end overflow-hidden">
+        <div class="mx-auto max-w-[1600px] space-y-4" :class="{ 'hidden md:block': staffLanding }">
+            <!-- 1. Sapaan & tanggal -->
+            <section class="relative overflow-hidden rounded-2xl border border-[#E8DFC9] bg-gradient-to-r from-[#FFFDF9] via-[#FAF4E6] to-[#F1E4C3] p-5 shadow-xs sm:p-6">
+                <div class="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end overflow-hidden lg:flex">
                     <img
                         src="/images/dashboard/law-scale-books.jpg"
-                        alt="Neraca Hukum & Buku Hukum"
+                        alt=""
                         class="h-full w-full object-cover object-left opacity-90 mix-blend-multiply"
-                        style="mask-image: linear-gradient(to right, transparent 0%, black 40%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 40%);"
+                        style="mask-image: linear-gradient(to right, transparent 0%, black 45%); -webkit-mask-image: linear-gradient(to right, transparent 0%, black 45%);"
                     />
                 </div>
-
-                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <!-- Left: Welcome text & Verified badge -->
+                <div class="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                     <div class="flex min-w-0 items-center gap-4 sm:gap-5">
                         <Link href="/dashboard/profile" aria-label="Buka profil saya" class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-amber-100 text-xl font-black text-amber-900 shadow-sm ring-1 ring-amber-200 sm:h-20 sm:w-20 sm:text-2xl">
-                            <img v-if="welcomePhoto && !welcomePhotoFailed" :src="welcomePhoto" :alt="`Foto profil ${user?.fullName || user?.username || 'pengguna'}`" class="h-full w-full object-cover" @error="welcomePhotoFailed=true"/>
+                            <img v-if="welcomePhoto && !welcomePhotoFailed" :src="welcomePhoto" :alt="`Foto profil ${user?.fullName || user?.username || 'pengguna'}`" class="h-full w-full object-cover" @error="welcomePhotoFailed = true" />
                             <span v-else>{{ welcomeInitials }}</span>
                         </Link>
                         <div class="min-w-0">
-                        <p class="text-xs sm:text-sm font-medium text-stone-600">Selamat Datang,</p>
-                        <h1 class="mt-0.5 text-xl sm:text-2xl lg:text-3xl font-black text-stone-900 tracking-tight flex items-center gap-2">
-                            <span class="min-w-0 break-words">{{ user?.fullName || user?.username || 'Pengguna' }}</span>
-                            <!-- Golden Verified Badge -->
-                            <span
-                                class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F5C344] to-[#C99A3D] text-white shadow-xs"
-                                title="Terverifikasi"
-                            >
-                                <Check class="h-3.5 w-3.5 stroke-[3]" />
-                            </span>
-                        </h1>
-                        <p class="mt-1 text-xs sm:text-sm font-medium text-stone-600">
-                            Dashboard Operasional Kantor Notaris
-                        </p>
+                            <p class="text-xs font-medium text-stone-600 sm:text-sm">{{ greeting }},</p>
+                            <h1 class="mt-0.5 flex items-center gap-2 text-xl font-black tracking-tight text-stone-900 sm:text-2xl lg:text-3xl">
+                                <span class="min-w-0 break-words">{{ user?.fullName || user?.username || "Pengguna" }}</span>
+                                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#F5C344] to-[#C99A3D] text-white shadow-xs" title="Terverifikasi"><Check class="h-3.5 w-3.5 stroke-[3]" /></span>
+                            </h1>
+                            <p class="mt-1 text-xs font-medium text-stone-600 sm:text-sm">Pusat kerja harian kantor — prioritas dan tindak lanjut hari ini.</p>
                         </div>
                     </div>
-
-                    <!-- Right: Date and Time Widget Card -->
-                    <div
-                        class="flex items-center gap-3.5 rounded-2xl border border-amber-200/90 bg-white/95 px-5 py-3 shadow-xs backdrop-blur-md shrink-0"
-                    >
-                        <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600">
-                            <CalendarDays class="h-5 w-5" />
-                        </div>
+                    <div class="flex w-fit shrink-0 items-center gap-3.5 rounded-2xl border border-amber-200/90 bg-white/95 px-5 py-3 shadow-xs backdrop-blur-md">
+                        <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600"><CalendarDays class="h-5 w-5" /></div>
                         <div>
                             <p class="text-xs font-semibold text-stone-600">{{ currentDateLabel }}</p>
-                            <p class="text-lg font-black text-stone-900 tracking-tight leading-tight">
-                                {{ currentTime }}
-                            </p>
+                            <p class="text-lg font-black leading-tight tracking-tight text-stone-900">{{ currentTime }}</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <section aria-label="Ringkasan pekerjaan" class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="canViewFinance ? 'xl:grid-cols-6' : 'xl:grid-cols-5'">
-                <Link v-for="card in summaryCards" :key="card.label" :href="card.href" :class="!canViewFinance && card.label === 'Deadline Terlewat' ? 'sm:col-span-2 xl:col-span-1' : ''" class="summary-card grid min-w-0 content-start gap-0.5 rounded-2xl border p-2.5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md" :style="{ backgroundColor:card.background, borderColor:card.border }">
-                    <div class="flex min-w-0 items-center gap-2">
-                        <span class="grid h-5 w-5 shrink-0 place-items-center rounded-md" :style="{ backgroundColor:card.iconBackground, color:card.color }"><component :is="card.icon" class="h-3.5 w-3.5" aria-hidden="true"/></span>
-                        <p class="text-xs font-semibold leading-snug text-stone-700">{{ card.label }}</p>
-                    </div>
-                    <AutoFitMetric :value="card.value" :max-size="card.label==='Piutang Invoice' ? 16 : 20" class="text-stone-900" />
-                    <p class="text-[11px] leading-snug text-stone-600">{{ card.note }}</p>
-                </Link>
-            </section>
-            <!-- 3. Grafik dan distribusi pekerjaan -->
-            <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <!-- LEFT COLUMN (col-span-12 xl:col-span-6) -->
-                <div class="lg:col-span-12 xl:col-span-6 space-y-4">
-                    <!-- Tren Pekerjaan Bulanan Card -->
-                    <div class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                            <div>
-                                <h2 class="text-sm font-bold text-stone-900 flex items-center gap-2">
-                                    <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                                    Tren Pekerjaan Bulanan
-                                </h2>
-                                <p class="text-[11px] text-stone-500 mt-0.5">
-                                    Berkas masuk dan berstatus selesai; bulan selesai berdasarkan pembaruan terakhir.
-                                </p>
-                            </div>
-                            <span class="text-[11px] text-stone-500">Periode sesuai data yang ditampilkan</span>
-                        </div>
-
-                        <!-- Bar & Line Combo Chart -->
-                        <div class="mt-4">
-                            <!-- Y-axis and chart area -->
-                            <div class="relative h-48 w-full flex items-end">
-                                <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-stone-400">
-                                    <div v-for="step in [5, 4, 3, 2, 1, 0]" :key="step" class="border-b border-stone-100 flex items-center justify-between">
-                                        <span class="w-6">{{ Math.round(chartMax * step / 5) }}</span><div class="w-full h-px bg-stone-100"></div>
-                                    </div>
-                                </div>
-
-                                <!-- Bars for 12 months -->
-                                <div class="relative z-10 w-full h-full flex items-end pl-7 pr-3 gap-1.5 sm:gap-2">
-                                    <div
-                                        v-for="item in monthlyChartData"
-                                        :key="item.key"
-                                        class="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
-                                        @mouseenter="hoveredMonth = item"
-                                        @mouseleave="hoveredMonth = null"
-                                    >
-                                        <div class="w-full flex items-end justify-center gap-1 sm:gap-1.5 h-full">
-                                            <!-- Yellow Bar: Berkas Masuk -->
-                                            <div
-                                                class="w-1/2 max-w-[12px] bg-[#F3BA2F] rounded-t-sm transition-all group-hover:brightness-110"
-                                                :style="{ height: `${(item.masuk / chartMax) * 100}%` }"
-                                                :title="`${item.month}: Masuk ${item.masuk}`"
-                                            ></div>
-                                            <!-- Dark Bar: Berkas Selesai -->
-                                            <div
-                                                class="w-1/2 max-w-[12px] bg-[#221F1B] rounded-t-sm transition-all group-hover:brightness-125"
-                                                :style="{ height: `${(item.selesai / chartMax) * 100}%` }"
-                                                :title="`${item.month}: Selesai ${item.selesai}`"
-                                            ></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- X-Axis Months -->
-                            <div class="flex text-center text-[10px] font-semibold text-stone-500 pl-7 pr-3 mt-2">
-                                <span v-for="item in monthlyChartData" :key="item.key" class="flex-1">
-                                    {{ item.month }}
-                                </span>
-                            </div>
-
-                            <!-- Legend -->
-                            <div class="mt-4 flex items-center justify-center gap-6 text-[11px] font-semibold text-stone-600 border-t border-stone-100 pt-3">
-                                <span class="flex items-center gap-1.5">
-                                    <span class="h-2.5 w-2.5 rounded-xs bg-[#F3BA2F]"></span>
-                                    Berkas Masuk
-                                </span>
-                                <span class="flex items-center gap-1.5">
-                                    <span class="h-2.5 w-2.5 rounded-xs bg-[#221F1B]"></span>
-                                    Berkas Selesai
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Distribusi mengisi ruang yang sebelumnya digunakan kalender -->
-                <div class="lg:col-span-12 xl:col-span-6">
-                    <!-- Distribusi Status Pekerjaan Card -->
-                    <div class="flex h-full flex-col rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs">
-                        <h2 class="text-sm font-bold text-stone-900 flex items-center gap-2 mb-4">
-                            <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                            Distribusi Status Pekerjaan
-                        </h2>
-
-                        <div class="flex flex-1 flex-wrap items-center justify-evenly gap-6 py-5">
-                            <!-- SVG Donut Chart -->
-                            <div class="relative h-44 w-44 shrink-0 xl:h-52 xl:w-52">
-                                <svg class="h-full w-full transform -rotate-90" viewBox="0 0 36 36">
-                                    <!-- Background circle -->
-                                    <path
-                                        class="text-stone-100"
-                                        stroke-width="5"
-                                        stroke="currentColor"
-                                        fill="none"
-                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                    />
-                                    <path v-for="segment in donutStatus" :key="segment.label"
-                                        :stroke="segment.color" stroke-width="5" :stroke-dasharray="`${segment.size} ${100 - segment.size}`"
-                                        :stroke-dashoffset="-segment.offset" fill="none"
-                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                </svg>
-                                <!-- Center text -->
-                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                                    <span class="text-3xl font-black text-stone-900 leading-none">{{ totalBerkas }}</span>
-                                    <span class="text-[10px] font-semibold text-stone-400 mt-0.5">Berkas</span>
-                                </div>
-                            </div>
-
-                            <!-- Legend List -->
-                            <div class="w-full max-w-xs space-y-3 text-sm sm:w-auto sm:min-w-48 sm:flex-1">
-                                <div
-                                    v-for="st in donutStatus"
-                                    :key="st.label"
-                                    class="flex items-center justify-between gap-4 text-sm"
-                                >
-                                    <span class="flex items-center gap-1.5 text-stone-700">
-                                        <span class="h-2 w-2 rounded-full shrink-0" :style="{ backgroundColor: st.color }"></span>
-                                        <span class="truncate">{{ st.label }}</span>
-                                    </span>
-                                    <span class="font-bold text-stone-900 shrink-0">
-                                        {{ st.count }} <span class="font-normal text-stone-400">({{ st.pct }})</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
+            <!-- 2. Fokus hari ini -->
+            <section aria-label="Fokus hari ini" class="grid grid-cols-2 gap-3" :class="canViewFinance ? 'lg:grid-cols-5' : 'lg:grid-cols-4'">
+                <StatCard label="Berkas Aktif" :value="activeJobs" :note="`${stats?.pending ?? 0} menunggu · ${stats?.processing ?? 0} diproses`" :icon="Hourglass" tone="gold" href="/dashboard/jobs?status=AKTIF" />
+                <StatCard label="Deadline 7 Hari" :value="dueSoon" :note="dueSoon ? 'Siapkan penyelesaian' : 'Tidak ada deadline dekat'" :icon="CalendarClock" tone="warning" href="/dashboard/jobs?status=AKTIF" />
+                <StatCard label="Terlambat" :value="overdue" :note="overdue ? 'Perlu segera ditangani' : 'Semua sesuai jadwal'" :icon="AlertTriangle" :tone="overdue ? 'danger' : 'success'" href="/dashboard/jobs?status=TERLAMBAT" />
+                <StatCard label="Hadir Hari Ini" :value="presentLabel" :note="`${attendanceToday?.late ?? 0} terlambat datang`" :icon="UserCheck" tone="info" href="/dashboard/pegawai/absensi" />
+                <StatCard v-if="canViewFinance" class="col-span-2 lg:col-span-1" label="Piutang Invoice" :value="money(invoiceSummary?.outstandingAmount)" :note="`${invoiceSummary?.outstandingCount ?? 0} invoice belum lunas`" :icon="Coins" tone="neutral" :max-size="22" href="/dashboard/invoice" />
             </section>
 
-            <!-- Pekerjaan terbaru dan deadline mendatang -->
-            <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <!-- Pekerjaan Terbaru -->
-                <div class="lg:col-span-8 rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
-                        <div class="flex items-center gap-2">
-                            <FolderOpen class="h-4 w-4 text-amber-600" />
-                            <h2 class="text-xs font-bold text-stone-900">Pekerjaan Terbaru</h2>
+            <!-- 3. Perlu tindakan + kehadiran -->
+            <section class="grid gap-4 lg:grid-cols-12">
+                <article class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs lg:col-span-7">
+                    <header class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <div>
+                            <h2 class="flex items-center gap-2 text-sm font-bold text-stone-900"><AlertTriangle class="h-4 w-4 text-amber-600" /> Perlu Tindakan</h2>
+                            <p class="mt-0.5 text-[11px] text-stone-500">Berkas terlambat dan deadline 7 hari ke depan.</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <!-- Filter pills -->
-                            <div class="flex items-center gap-1 bg-stone-100/70 p-1 rounded-xl">
-                                <button
-                                    v-for="tab in ['Semua', 'Pending', 'Proses', 'Selesai']"
-                                    :key="tab"
-                                    type="button"
-                                    class="px-2.5 py-0.5 text-[11px] font-semibold rounded-lg transition"
-                                    :class="
-                                        tableTab === tab
-                                            ? 'bg-[#F5BA31] text-stone-950 shadow-xs'
-                                            : 'text-stone-600 hover:text-stone-900'
-                                    "
-                                    @click="tableTab = tab"
-                                >
-                                    {{ tab }}
-                                </button>
-                            </div>
-                            <Link href="/dashboard/jobs" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800 ml-1">
-                                Lihat Semua →
+                        <Link href="/dashboard/jobs?status=AKTIF" class="shrink-0 text-[11px] font-semibold text-amber-700 hover:text-amber-800">Semua berkas aktif →</Link>
+                    </header>
+                    <ul v-if="actionItems.length" class="divide-y divide-stone-100">
+                        <li v-for="item in actionItems" :key="`${item.kind}-${item.job.jobType}-${item.job.id}`">
+                            <Link :href="jobUrl(item.job)" class="flex items-center gap-3 py-3 transition hover:bg-[#FBF7EE] sm:px-2">
+                                <span class="h-9 w-1 shrink-0 rounded-full" :class="item.kind === 'late' ? 'bg-rose-500' : 'bg-amber-400'" aria-hidden="true" />
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-stone-800">{{ item.job.title }}</span>
+                                    <span class="block truncate text-xs text-stone-500">{{ item.job.trackingCode }} · {{ item.job.clientName || "Tanpa client" }}</span>
+                                </span>
+                                <span class="shrink-0 text-right">
+                                    <span class="block text-xs font-black" :class="item.kind === 'late' ? 'text-rose-700' : 'text-amber-700'">{{ actionLabel(item) }}</span>
+                                    <span class="block text-[11px] text-stone-400">{{ fmtDate(item.job.deadline) }}</span>
+                                </span>
                             </Link>
+                        </li>
+                    </ul>
+                    <div v-else class="grid place-items-center py-10 text-center">
+                        <CheckCircle2 class="h-9 w-9 text-emerald-500" />
+                        <p class="mt-2 text-sm font-bold text-stone-700">Tidak ada berkas mendesak</p>
+                        <p class="text-xs text-stone-500">Tidak ada keterlambatan atau deadline dalam 7 hari.</p>
+                    </div>
+                </article>
+
+                <article class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs lg:col-span-5">
+                    <header class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <h2 class="flex items-center gap-2 text-sm font-bold text-stone-900"><Users class="h-4 w-4 text-amber-600" /> Kehadiran Hari Ini</h2>
+                        <Link href="/dashboard/pegawai/absensi" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800">Rekap absensi →</Link>
+                    </header>
+                    <div class="mt-4 flex items-end justify-between gap-3">
+                        <p class="text-3xl font-black text-stone-900">{{ attendanceRate }}<span class="text-base text-stone-400">%</span></p>
+                        <p class="text-right text-xs text-stone-500">{{ attendanceToday?.present ?? 0 }} dari {{ attendanceToday?.totalStaff ?? 0 }} pegawai<br />sudah check-in</p>
+                    </div>
+                    <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-[#F1EBDD]" role="progressbar" :aria-valuenow="attendanceRate" aria-valuemin="0" aria-valuemax="100" aria-label="Persentase kehadiran">
+                        <div class="h-full rounded-full bg-[#B8862B]" :style="{ width: `${attendanceRate}%` }" />
+                    </div>
+                    <dl class="mt-4 grid grid-cols-2 gap-2 text-xs">
+                        <div class="rounded-xl border border-[#EFE7D6] bg-[#FDFBF6] p-3"><dt class="text-stone-500">Datang terlambat</dt><dd class="mt-0.5 text-lg font-black text-amber-700">{{ attendanceToday?.late ?? 0 }}</dd></div>
+                        <div class="rounded-xl border border-[#EFE7D6] bg-[#FDFBF6] p-3"><dt class="text-stone-500">Belum check-out</dt><dd class="mt-0.5 text-lg font-black text-stone-900">{{ attendanceToday?.notCheckedOut ?? 0 }}</dd></div>
+                    </dl>
+                    <div v-if="attendanceGroups.length" class="mt-4 space-y-2">
+                        <div v-for="group in attendanceGroups" :key="group.label" class="rounded-xl border px-3 py-2 text-xs" :class="group.tone">
+                            <span class="font-bold">{{ group.label }} ({{ group.names.length }}):</span>
+                            {{ group.names.slice(0, 4).join(", ") }}<span v-if="group.names.length > 4"> +{{ group.names.length - 4 }} lainnya</span>
                         </div>
                     </div>
-
-                    <!-- Jobs Table -->
-                    <div class="overflow-x-auto mt-2">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="border-b border-stone-100 text-[11px] font-bold text-stone-400">
-                                    <th class="py-2.5 pr-2 font-bold">No. Berkas</th>
-                                    <th class="py-2.5 px-2 font-bold">Client</th>
-                                    <th class="py-2.5 px-2 font-bold">Jenis Pekerjaan</th>
-                                    <th class="py-2.5 px-2 font-bold">Status</th>
-                                    <th class="py-2.5 px-2 font-bold">Tanggal</th>
-                                    <th class="py-2.5 px-2 font-bold">Deadline</th>
-                                    <th class="py-2.5 pl-2 text-center font-bold">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-stone-100">
-                                <tr
-                                    v-for="row in filteredJobs"
-                                    :key="row.id"
-                                    class="hover:bg-amber-50/30 transition-colors"
-                                >
-                                    <td class="py-2.5 pr-2 font-bold text-amber-700">{{ row.id }}</td>
-                                    <td class="py-2.5 px-2 font-semibold text-stone-800">{{ row.client }}</td>
-                                    <td class="py-2.5 px-2 text-stone-600">{{ row.jenis }}</td>
-                                    <td class="py-2.5 px-2">
-                                        <span
-                                            v-if="row.status === 'Dalam Proses'"
-                                            class="inline-flex rounded-full bg-[#E0F2FE] px-2.5 py-0.5 text-[10px] font-bold text-[#0284C7]"
-                                        >
-                                            Dalam Proses
-                                        </span>
-                                        <span
-                                            v-else-if="row.status === 'Pending'"
-                                            class="inline-flex rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-bold text-[#D97706]"
-                                        >
-                                            Pending
-                                        </span>
-                                        <span
-                                            v-else-if="row.status === 'Selesai'"
-                                            class="inline-flex rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[10px] font-bold text-[#16A34A]"
-                                        >
-                                            Selesai
-                                        </span>
-                                        <span v-else class="inline-flex rounded-full bg-stone-100 px-2.5 py-0.5 text-[10px] font-bold text-stone-700">{{ row.status }}</span>
-                                    </td>
-                                    <td class="py-2.5 px-2 text-stone-500 whitespace-nowrap">{{ row.tanggal }}</td>
-                                    <td class="py-2.5 px-2 text-stone-500 whitespace-nowrap">{{ row.deadline }}</td>
-                                    <td class="py-2.5 pl-2 text-center">
-                                        <Link
-                                            :href="row.url"
-                                            class="grid h-7 w-7 mx-auto place-items-center rounded-lg text-stone-500 hover:bg-stone-100 hover:text-stone-900 transition"
-                                            title="Lihat Berkas"
-                                        >
-                                            <Eye class="h-3.5 w-3.5" />
-                                        </Link>
-                                    </td>
-                                </tr>
-                                <tr v-if="!filteredJobs.length"><td colspan="7" class="py-5 text-center text-stone-500">Tidak ada pekerjaan untuk ditampilkan.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Deadline Mendatang -->
-                <div class="lg:col-span-4 rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs">
-                    <div class="flex items-center justify-between mb-4 pb-2 border-b border-stone-100">
-                        <h2 class="text-xs font-bold text-stone-900 flex items-center gap-2">
-                            <Clock class="h-4 w-4 text-amber-600" />
-                            Deadline Mendatang
-                        </h2>
-                        <Link href="/dashboard/jobs" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800">Lihat Berkas →</Link>
-                    </div>
-
-                    <p v-if="!upcomingDeadlines.length" class="text-xs text-stone-500">Tidak ada deadline dalam 7 hari ke depan.</p>
-                    <div v-else class="relative pl-6 space-y-4">
-                        <!-- Vertical connecting line -->
-                        <div class="absolute left-2.5 top-2 bottom-2 w-0.5 bg-amber-200"></div>
-
-                        <div
-                            v-for="(act, idx) in upcomingDeadlines"
-                            :key="idx"
-                            class="relative flex items-start gap-2.5"
-                        >
-                            <!-- Golden dot -->
-                            <span class="absolute -left-6 top-1.5 grid h-3 w-3 place-items-center rounded-full bg-[#F5BA31] ring-3 ring-white"></span>
-                            <div>
-                                <p class="text-[11px] font-bold text-amber-800">{{ fmtDate(act.deadline) }}</p>
-                                <p class="text-xs font-medium text-stone-800 mt-0.5 leading-snug">{{ act.title }} ({{ act.trackingCode }})</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
+                    <p v-else-if="attendanceNotifications" class="mt-4 text-xs text-stone-500">Semua pegawai wajib absen sudah tercatat hari ini.</p>
+                </article>
             </section>
+
+            <!-- 4. Berkas terbaru + penagihan -->
+            <section class="grid gap-4 lg:grid-cols-12">
+                <article class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs" :class="canViewFinance ? 'lg:col-span-7' : 'lg:col-span-12'">
+                    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <h2 class="flex items-center gap-2 text-sm font-bold text-stone-900"><FolderOpen class="h-4 w-4 text-amber-600" /> Berkas Terbaru</h2>
+                        <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1 rounded-xl bg-stone-100/70 p-1" role="tablist" aria-label="Filter status berkas terbaru">
+                                <button v-for="tab in ['Semua', 'Pending', 'Proses', 'Selesai']" :key="tab" type="button" role="tab" :aria-selected="tableTab === tab" class="rounded-lg px-2.5 py-1 text-[11px] font-semibold transition" :class="tableTab === tab ? 'bg-[#F5BA31] text-stone-950 shadow-xs' : 'text-stone-600 hover:text-stone-900'" @click="tableTab = tab">{{ tab }}</button>
+                            </div>
+                            <Link href="/dashboard/jobs" class="ml-1 text-[11px] font-semibold text-amber-700 hover:text-amber-800">Lihat semua →</Link>
+                        </div>
+                    </header>
+                    <ul class="divide-y divide-stone-100">
+                        <li v-for="job in filteredJobs" :key="`${job.jobType}-${job.id}`">
+                            <Link :href="jobUrl(job)" class="flex items-center gap-3 py-3 transition hover:bg-[#FBF7EE] sm:px-2">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate text-sm font-bold text-stone-800">{{ job.title }}</span>
+                                    <span class="block truncate text-xs text-stone-500"><span class="font-semibold text-amber-700">{{ job.trackingCode }}</span> · {{ job.clientName || "Tanpa client" }} · {{ fmtDate(job.createdAt) }}</span>
+                                </span>
+                                <span class="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-bold" :class="meta(job.status).badge">{{ meta(job.status).label }}</span>
+                                <Eye class="hidden h-4 w-4 shrink-0 text-stone-400 sm:block" aria-hidden="true" />
+                            </Link>
+                        </li>
+                        <li v-if="!filteredJobs.length" class="py-8 text-center text-xs text-stone-500">Tidak ada berkas untuk ditampilkan.</li>
+                    </ul>
+                </article>
+
+                <article v-if="canViewFinance" class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs lg:col-span-5">
+                    <header class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <h2 class="flex items-center gap-2 text-sm font-bold text-stone-900"><Receipt class="h-4 w-4 text-amber-600" /> Penagihan</h2>
+                        <Link href="/dashboard/invoice" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800">Buka invoice →</Link>
+                    </header>
+                    <dl class="mt-4 grid grid-cols-2 gap-2 text-xs">
+                        <div class="rounded-xl border border-[#EFE7D6] bg-[#FDFBF6] p-3"><dt class="text-stone-500">Jatuh tempo lewat</dt><dd class="mt-0.5 text-lg font-black" :class="invoiceSummary?.overdueCount ? 'text-rose-700' : 'text-stone-900'">{{ invoiceSummary?.overdueCount ?? 0 }} invoice</dd></div>
+                        <div class="rounded-xl border border-[#EFE7D6] bg-[#FDFBF6] p-3"><dt class="text-stone-500">Diterima bulan ini</dt><dd class="mt-0.5 truncate text-lg font-black text-emerald-700" :title="money(invoiceSummary?.paidThisMonth)">{{ money(invoiceSummary?.paidThisMonth) }}</dd></div>
+                    </dl>
+                    <h3 class="mt-5 text-[11px] font-bold uppercase tracking-wider text-stone-500">Pembayaran terakhir</h3>
+                    <ul class="mt-1 divide-y divide-stone-100">
+                        <li v-for="payment in recentPayments" :key="payment.id" class="flex items-center justify-between gap-3 py-2.5">
+                            <span class="min-w-0">
+                                <Link v-if="payment.invoiceId" :href="`/dashboard/invoice/${payment.invoiceId}`" class="block truncate text-xs font-bold text-stone-800 hover:text-amber-700">{{ payment.invoiceNumber || "Invoice" }}</Link>
+                                <span v-else class="block truncate text-xs font-bold text-stone-800">{{ payment.description || "Pemasukan" }}</span>
+                                <span class="text-[11px] text-stone-500">{{ fmtDate(payment.date) }}</span>
+                            </span>
+                            <span class="shrink-0 text-xs font-black text-emerald-700">{{ money(payment.amount) }}</span>
+                        </li>
+                        <li v-if="!recentPayments?.length" class="py-6 text-center text-xs text-stone-500">Belum ada pembayaran tercatat.</li>
+                    </ul>
+                </article>
+            </section>
+
+            <!-- 5. Arahkan ke analitik -->
+            <Link v-if="isManager" href="/dashboard/stats" class="flex items-center justify-between gap-4 rounded-2xl border border-[#E7D7AE] bg-[#FBF6EA] px-5 py-4 text-[#5E4515] transition hover:border-[#C99A3D]">
+                <span class="flex items-center gap-3">
+                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#A9802F]"><BarChart3 class="h-5 w-5" /></span>
+                    <span>
+                        <span class="block text-sm font-bold">Analitik kinerja kantor</span>
+                        <span class="block text-xs text-[#8A6420]">Tren bulanan, komposisi status, kinerja kategori dan waktu penyelesaian ada di halaman Statistik.</span>
+                    </span>
+                </span>
+                <ArrowRight class="h-5 w-5 shrink-0" />
+            </Link>
         </div>
     </AppLayout>
 </template>

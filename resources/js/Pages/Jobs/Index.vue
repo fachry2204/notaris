@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { recordCardClass } from "@/Utils/recordCard";
 import DataPagination from "@/Components/DataPagination.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { ref } from "vue";
 import {
@@ -104,18 +106,18 @@ const deadlineInfo = (deadline: any, status: string) => {
 const statusCardStyle = (s: string) => {
     switch (s) {
         case "TERCATAT":
-            return "bg-stone-50 border-stone-200 text-stone-900 shadow-sm";
+            return recordCardClass("neutral");
         case "SELESAI":
-            return "bg-emerald-50/90 border-emerald-200 text-emerald-950 shadow-sm";
+            return recordCardClass("success");
         case "PROSES":
         case "VERIFIKASI":
-            return "bg-sky-50/90 border-sky-200 text-sky-950 shadow-sm";
+            return recordCardClass("info");
         case "REVISI":
-            return "bg-purple-50/90 border-purple-200 text-purple-950 shadow-sm";
+            return recordCardClass("revision");
         case "CANCELLED":
-            return "bg-rose-50/90 border-rose-200 text-rose-950 shadow-sm";
+            return recordCardClass("danger");
         default:
-            return "bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm";
+            return recordCardClass("warning");
     }
 };
 
@@ -164,32 +166,22 @@ const feeStatusInfo = (job: any) => {
     <AppLayout>
         <main class="mx-auto max-w-7xl space-y-6 p-3 sm:p-5">
             <!-- Header section -->
-            <PageHeader hide-mobile-icon :title="pageTitle" section="Operasional / Berkas" :description="pageDescription"><template #icon><BriefcaseBusiness class="h-6 w-6" /></template><template #summary><button type="button" @click="filter('')" :aria-pressed="st === ''" class="rounded-xl border border-amber-500/40 bg-amber-50 px-5 py-2 text-left text-amber-950"><span class="block text-[10px] font-black uppercase tracking-wider">Total Berkas</span><span class="text-xl font-black">{{ stats.all }}</span></button></template><template #actions><Link href="/dashboard/jobs/new" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md transition hover:opacity-90"><FilePlus2 class="h-4 w-4" /> Berkas Baru</Link></template></PageHeader>
+            <PageHeader hide-mobile-icon :title="pageTitle" section="Operasional / Berkas" :description="pageDescription"><template #icon><BriefcaseBusiness class="h-6 w-6" /></template><template #summary><button type="button" @click="filter('')" :aria-pressed="st === ''" class="rounded-xl border border-[#E7D7AE] bg-[#FBF6EA] px-5 py-2 text-left text-[#5E4515]"><span class="block text-[10px] font-black uppercase tracking-wider">Total Berkas</span><span class="text-xl font-black">{{ stats.all }}</span></button></template><template #actions><Link href="/dashboard/jobs/new" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md transition hover:opacity-90"><FilePlus2 class="h-4 w-4" /> Berkas Baru</Link></template></PageHeader>
 
             <!-- Stats filters -->
-            <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-                <button
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                <StatCard
                     v-for="x in [
-                        { s: 'PENDING', l: 'Menunggu', v: stats.PENDING, i: Clock3, color: 'bg-amber-50/80 border-amber-200/90 text-amber-950 hover:bg-amber-100/70' },
-                        { s: 'PROSES', l: 'Dalam Proses', v: stats.PROSES, i: Settings2, color: 'bg-sky-50/80 border-sky-200/90 text-sky-950 hover:bg-sky-100/70' },
-                        { s: 'SELESAI', l: 'Selesai', v: stats.SELESAI, i: CheckCircle2, color: 'bg-emerald-50/80 border-emerald-200/90 text-emerald-950 hover:bg-emerald-100/70' },
-                        { s: 'TERLAMBAT', l: 'Berkas Terlambat', v: stats.TERLAMBAT, i: AlertTriangle, color: 'bg-rose-50 border-rose-200 text-rose-950 hover:bg-rose-100' },
-                        { s: 'SIGNED', l: 'Sudah Ditandatangani', v: stats.SIGNED, i: FileSignature, color: 'bg-emerald-50 border-emerald-200 text-emerald-950 hover:bg-emerald-100' },
-                        { s: 'UNSIGNED', l: 'Belum Ditandatangani', v: stats.UNSIGNED, i: FileClock, color: 'bg-amber-50 border-amber-200 text-amber-950 hover:bg-amber-100' },
-                    ]"
-                    :key="x.s"
-                    @click="filter(x.s)"
-                    :aria-pressed="st === x.s"
-                    class="relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition-all"
-                    :class="[
-                        x.color,
-                        st === x.s ? 'ring-2 ring-[var(--primary)] border-transparent shadow-md font-bold' : ''
-                    ]"
-                >
-                    <p class="text-[11px] font-black uppercase tracking-wider opacity-75">{{ x.l }}</p>
-                    <p class="mt-1 text-2xl font-black">{{ x.v }}</p>
-                    <component :is="x.i" class="absolute -bottom-2 -right-2 h-12 w-12 opacity-20" />
-                </button>
+                        { s: 'PENDING', l: 'Menunggu', v: stats.PENDING, i: Clock3, tone: 'warning', n: 'Perlu ditindaklanjuti' },
+                        { s: 'PROSES', l: 'Dalam Proses', v: stats.PROSES, i: Settings2, tone: 'info', n: 'Dalam pengerjaan tim' },
+                        { s: 'SELESAI', l: 'Selesai', v: stats.SELESAI, i: CheckCircle2, tone: 'success', n: 'Berkas tuntas' },
+                        { s: 'TERLAMBAT', l: 'Terlambat', v: stats.TERLAMBAT, i: AlertTriangle, tone: 'danger', n: 'Melewati deadline' },
+                        { s: 'SIGNED', l: 'Sudah TTD', v: stats.SIGNED, i: FileSignature, tone: 'gold', n: 'Akta ditandatangani' },
+                        { s: 'UNSIGNED', l: 'Belum TTD', v: stats.UNSIGNED, i: FileClock, tone: 'neutral', n: 'Akta belum ditandatangani' },
+                    ] as const"
+                    :key="x.s" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone"
+                    interactive :selected="st === x.s" @activate="filter(x.s)"
+                />
             </div>
 
             <!-- Search & Filter Controls -->
@@ -329,7 +321,7 @@ const feeStatusInfo = (job: any) => {
                                 </td>
                                 <td class="max-w-60 break-words font-medium text-slate-700">{{ j.clientName || '-' }}</td>
                                 <td>
-                                    <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                                    <span class="inline-block whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                                         {{ j.category }}
                                     </span>
                                 </td>
@@ -343,12 +335,12 @@ const feeStatusInfo = (job: any) => {
                                     </p>
                                 </td>
                                 <td>
-                                    <span class="inline-block rounded-full px-3 py-1 text-xs font-black" :class="badgeStyle(j.status)">
+                                    <span class="inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-black" :class="badgeStyle(j.status)">
                                         {{ j.status }}
                                     </span>
                                     <p
                                         v-if="canViewFee && !j.registerKind"
-                                        class="mt-2 w-fit rounded-full border px-2.5 py-1 text-[9px] font-black uppercase"
+                                        class="mt-2 w-fit whitespace-nowrap rounded-full border px-2.5 py-1 text-[9px] font-black uppercase"
                                         :class="feeStatusInfo(j).style"
                                         :title="feeStatusInfo(j).hint"
                                     >

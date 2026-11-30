@@ -296,12 +296,14 @@ const mobile = computed(() => [
                         :alt="appName"
                         class="h-12 w-12 object-contain filter drop-shadow-[0_2px_10px_rgba(212,175,55,0.35)] transition transform group-hover:scale-105"
                     />
-                    <img
-                        v-else
-                        src="/images/dashboard/nr-gold-logo.png"
-                        alt="Logo Notaris"
-                        class="h-12 w-12 object-contain filter drop-shadow-[0_2px_10px_rgba(212,175,55,0.35)] transition transform group-hover:scale-105"
-                    />
+                    <!-- File logo bawaan terpotong di bagian teks; tampilkan emblemnya saja. -->
+                    <span v-else class="block h-10 w-[60px] overflow-hidden transition transform group-hover:scale-105">
+                        <img
+                            src="/images/dashboard/nr-gold-logo.png"
+                            alt="Logo Notaris"
+                            class="h-14 w-[60px] object-cover object-top filter drop-shadow-[0_2px_10px_rgba(212,175,55,0.35)]"
+                        />
+                    </span>
                     <h1 class="mt-2.5 text-sm font-black tracking-widest text-[#E5B842] uppercase font-serif">
                         {{ appName }}
                     </h1>
@@ -312,18 +314,18 @@ const mobile = computed(() => [
             </div>
 
             <!-- Navigation Menu -->
-            <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-5">
+            <div class="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-4">
                 <section v-for="s in sections" :key="s.title" class="px-1">
                     <template v-if="s.items.some((i: any) => i[3].includes(role))">
-                        <h2 class="mb-2 px-3 text-xs font-bold tracking-widest uppercase text-[#AFA695]">
+                        <h2 class="mb-1.5 px-3 text-[11px] font-bold tracking-widest uppercase text-[#8A8170]">
                             {{ s.title }}
                         </h2>
-                        <div class="space-y-1">
+                        <div class="space-y-0.5">
                             <template v-for="i in s.items" :key="i[0]">
                                 <Link
                                     v-if="(i[3] as string[]).includes(role)"
                                     :href="i[2] as string"
-                                    class="group relative flex min-h-[52px] items-center gap-3 rounded-xl px-3.5 py-3 text-base font-semibold transition-all"
+                                    class="group relative flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-semibold transition-all"
                                     :class="
                                         active(i[2] as string)
                                             ? 'bg-gradient-to-r from-[#F5C344] to-[#E6A817] text-stone-950 font-bold shadow-md shadow-amber-900/25'
@@ -332,7 +334,7 @@ const mobile = computed(() => [
                                 >
                                     <component
                                         :is="i[1]"
-                                        class="h-[22px] w-[22px] shrink-0 transition-transform group-hover:scale-110"
+                                        class="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110"
                                         :class="active(i[2] as string) ? 'text-stone-950' : 'text-[#8A8170] group-hover:text-[#F3BA2F]'"
                                     />
                                     <span class="min-w-0 flex-1 whitespace-normal leading-snug">{{ i[0] }}</span>
@@ -348,7 +350,7 @@ const mobile = computed(() => [
             </div>
 
             <!-- Bottom Gold Wave Decoration -->
-            <div class="pointer-events-none relative mt-auto w-full overflow-hidden leading-none opacity-80" style="height: 72px;">
+            <div class="pointer-events-none relative mt-auto w-full overflow-hidden leading-none opacity-80" style="height: 56px;">
                 <img src="/images/dashboard/sidebar-gold-wave.png" alt="" class="w-full h-full object-cover object-top select-none" />
             </div>
         </aside>

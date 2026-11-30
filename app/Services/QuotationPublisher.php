@@ -43,7 +43,7 @@ class QuotationPublisher
             'title' => $quotation->subject,
             'total' => $quotation->grandTotal,
             'dueDate' => $quotation->validUntil,
-            'url' => url('/print/quotation/'.$quotation->id),
+            'url' => \Illuminate\Support\Facades\URL::signedRoute('print.quotation', ['id' => $quotation->id]),
             'picName' => $quotation->picName ?? 'Tim Notaris',
         ];
     }

@@ -294,7 +294,7 @@ class TrashTest extends TestCase
         $this->post('/dashboard/trash/'.$trash.'/restore')->assertForbidden();
         $this->delete('/dashboard/trash/'.$trash)->assertForbidden();
         DB::table('user')->where('id', $this->actorId)->update(['role' => 'ADMINISTRATOR', 'isActive' => false]);
-        $this->get('/dashboard/trash')->assertForbidden();
+        $this->get('/dashboard/trash')->assertRedirect('/login');
         $this->assertDatabaseHas('trash_items', ['id' => $trash]);
     }
 

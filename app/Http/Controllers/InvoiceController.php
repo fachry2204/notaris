@@ -297,7 +297,7 @@ class InvoiceController extends Controller
                 'total' => $invoice->amount,
                 'dueDate' => $invoice->dueDate,
                 'status' => $invoice->status,
-                'url' => url('/print/invoice/'.$invoice->id),
+                'url' => \Illuminate\Support\Facades\URL::signedRoute('print.invoice', ['id' => $invoice->id]),
             ]);
         } catch (ValidationException $exception) {
             return back()->withErrors($exception->errors());

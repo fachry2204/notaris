@@ -132,7 +132,7 @@ const deadlineLabel = (value?: string | null) => {
                     </form>
                     <p v-if="form.errors.query" class="mt-3 text-sm font-bold text-red-300">{{ form.errors.query }}</p>
                     <div class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[11px] text-[#8f826d]">
-                        <span class="flex items-center gap-1.5"><FileCheck2 class="h-3.5 w-3.5" /> Contoh: BHM/24072026/0004</span>
+                        <span class="flex items-center gap-1.5"><FileCheck2 class="h-3.5 w-3.5" /> Contoh: 0004/BHM/XI/2026</span>
                         <span class="flex items-center gap-1.5"><Phone class="h-3.5 w-3.5" /> 0812xxxxxxxx</span>
                         <span class="flex items-center gap-1.5"><Mail class="h-3.5 w-3.5" /> client@email.com</span>
                     </div>

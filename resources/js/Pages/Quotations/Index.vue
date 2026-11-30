@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordCardClass } from "@/Utils/recordCard";
 import DataPagination from "@/Components/DataPagination.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { onBeforeUnmount, ref, watch } from "vue";
@@ -71,15 +72,16 @@ const statusCardStyle = (status: string) => {
     switch (status) {
         case "Disetujui":
         case "Invoice Terbuat":
-            return "bg-emerald-50/90 border-emerald-200 text-emerald-950 shadow-sm";
+            return recordCardClass("success");
         case "Diterbitkan":
         case "Dikirim":
-            return "bg-sky-50/90 border-sky-200 text-sky-950 shadow-sm";
+            return recordCardClass("info");
         case "Ditolak":
         case "Kedaluwarsa":
-            return "bg-rose-50/90 border-rose-200 text-rose-950 shadow-sm";
+        case "Dibatalkan":
+            return recordCardClass("danger");
         default:
-            return "bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm";
+            return recordCardClass("warning");
     }
 };
 

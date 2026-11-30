@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class LegacyAuthenticate
@@ -12,6 +13,13 @@ class LegacyAuthenticate
     {
         if (!$request->session()->has('auth_user')) {
             return redirect()->route('login');
+        }
+
+        if (! $this->accountIsActive($request->session()->get('auth_user'))) {
+            $request->session()->forget('auth_user');
+
+            return redirect()->route('login')
+                ->withErrors(['username' => 'Akun Anda sudah tidak aktif. Silakan hubungi Administrator.']);
         }
 
         if ($request->session()->get('auth_user.role') === 'OB' && $request->is(
@@ -23,5 +31,27 @@ class LegacyAuthenticate
         }
 
         return $next($request);
+    }
+
+    /**
+     * Akun yang dinonaktifkan atau dihapus tidak boleh tetap memakai sesi lamanya.
+     */
+    private function accountIsActive(mixed $user): bool
+    {
+        if (! is_array($user) || empty($user['id'])) {
+            return false;
+        }
+
+        $sources = in_array($user['source'] ?? null, ['admin', 'user'], true)
+            ? [$user['source']]
+            : ['admin', 'user'];
+
+        foreach ($sources as $source) {
+            if (DB::table($source)->where('id', $user['id'])->where('isActive', true)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

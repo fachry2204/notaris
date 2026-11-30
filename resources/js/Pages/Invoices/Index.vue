@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordCardClass } from "@/Utils/recordCard";
 import DataPagination from "@/Components/DataPagination.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { ref } from "vue";
@@ -53,11 +54,11 @@ const date = (x: any) =>
 const statusCardStyle = (status: string) => {
     switch (status) {
         case "Lunas":
-            return "bg-emerald-50/90 border-emerald-200 text-emerald-950 shadow-sm";
+            return recordCardClass("success");
         case "DP Bayar":
-            return "bg-sky-50/90 border-sky-200 text-sky-950 shadow-sm";
+            return recordCardClass("info");
         default:
-            return "bg-amber-50/90 border-amber-200 text-amber-950 shadow-sm";
+            return recordCardClass("warning");
     }
 };
 

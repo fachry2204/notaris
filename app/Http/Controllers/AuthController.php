@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class AuthController extends Controller
@@ -46,6 +48,14 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // Batasi tebakan password: 5 kali gagal per username + IP, lalu tunggu.
+        $throttleKey = 'login:'.Str::lower($credentials['username']).'|'.$request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return back()->withErrors(['username' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."])->onlyInput('username');
+        }
+
         $account = DB::table('admin')->where('username', $credentials['username'])->where('isActive', true)->first();
         $source = 'admin';
         if (!$account) {
@@ -62,8 +72,12 @@ class AuthController extends Controller
                 ? 'Akun Administrator atau password tidak valid.'
                 : 'Username atau password tidak valid.';
 
+            RateLimiter::hit($throttleKey, 60);
+
             return back()->withErrors(['username' => $message])->onlyInput('username');
         }
+
+        RateLimiter::clear($throttleKey);
 
         // bcryptjs writes the valid bcrypt prefix $2b$, while PHP/Laravel
         // generates $2y$. Re-hash after the first successful legacy login so
