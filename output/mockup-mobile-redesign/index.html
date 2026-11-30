@@ -180,6 +180,21 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .switch div{height:38px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#6b625a}
 .switch div.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(40,30,10,.1)}
 
+/* v2: alur absensi + GPS */
+.nav a,.grid .item,.mgrid a,.sec a,.back,a.ghost{text-decoration:none!important}
+.status-pill{white-space:nowrap}
+.flow{display:flex;gap:6px;margin-top:12px}
+.flow span{flex:1;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.02em;padding:6px 0;border-radius:10px;background:rgba(255,255,255,.12);color:#cfeee4}
+.flow span.done{background:rgba(255,255,255,.28);color:#fff}
+.flow span.now{background:#FFDC7B;color:#241b0c}
+.gps{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.gps-top{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800}
+.gps-meter{height:8px;border-radius:8px;background:#EFEAE0;overflow:hidden;margin-top:10px}
+.gps-meter div{height:100%;border-radius:8px;background:linear-gradient(90deg,#0f8f72,#064636);transition:width .4s}
+.gps-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.gps-meta div{background:#FBF8F1;border-radius:12px;padding:7px 8px;font-size:10px;color:var(--muted);font-weight:700}
+.gps-meta b{display:block;font-size:12.5px;color:var(--ink);margin-top:2px;font-family:'Plus Jakarta Sans',sans-serif}
+.btn-gold[aria-disabled="true"]{background:#E8E1D1;color:#8c8377;box-shadow:none}
 /* role matrix */
 .matrix{max-width:1100px;margin:56px auto 0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 28px;box-shadow:0 10px 28px rgba(40,30,10,.06)}
 .matrix h2{font-size:22px;margin-bottom:12px}
@@ -266,9 +281,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
                 <h2>Absensi Hari Ini</h2>
                 <p class="sub">Jam kerja 08.00 – 17.00 · Radius kantor 10 m</p>
               </div>
-              <span class="status-pill off"><i></i>Belum absen</span>
+              <span id="home-pill" class="status-pill off"><i></i>Belum absen</span>
             </div>
-            <div class="btn-gold"><svg class="i"><use href="#i-fp"/></svg>Absen Masuk</div>
+            <div class="flow" id="home-flow"><span>Masuk</span><span>Pulang</span><span>Lembur</span><span>Pulang Lembur</span></div>
+            <div id="home-btn" class="btn-gold" onclick="go()"><svg class="i"><use href="#i-fp"/></svg><span id="home-label">Absen Masuk</span></div>
           </div>
         </div>
 
@@ -323,34 +339,44 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
       <div class="scroll" style="padding-top:8px">
         <div class="topline">
           <span class="back"><svg class="i"><use href="#i-back"/></svg></span>
-          <div><h1>Absen Masuk</h1><p>Senin, 30 Nov 2026 · 08:15 WIB</p></div>
+          <div><h1 id="absen-title">Absen Masuk</h1><p>Senin, 30 Nov 2026 · 08:15 WIB</p></div>
         </div>
-        <div class="pad" style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
+        <div class="pad" style="margin-top:14px;display:flex;flex-direction:column;gap:14px">
+          <div class="gps">
+            <div class="gps-top"><span>Sinyal GPS</span><span id="gps-state" style="color:#b45309">Mencari…</span></div>
+            <div class="gps-meter"><div id="gps-bar" style="width:8%"></div></div>
+            <div class="gps-meta">
+              <div>Akurasi<b id="gps-acc">—</b></div>
+              <div>Jarak kantor<b id="gps-dist">—</b></div>
+              <div>Sampel<b id="gps-n">0/5</b></div>
+            </div>
+          </div>
+
           <div class="map">
             <span class="road" style="left:0;right:0;top:58%;height:14px"></span>
             <span class="road" style="top:0;bottom:0;left:30%;width:12px"></span>
             <span class="zone"></span><span class="pin"></span>
-            <span class="okchip"><svg class="i" style="width:15px;height:15px;stroke:#065f46"><use href="#i-check"/></svg>Di dalam radius · 6 m</span>
+            <span id="map-chip" class="okchip"><svg class="i" style="width:15px;height:15px;stroke:#065f46"><use href="#i-check"/></svg><span id="map-text">Menunggu GPS akurat</span></span>
           </div>
 
-          <div>
+          <div id="seg-wrap">
             <p style="margin:0 2px 8px;font-size:12.5px;font-weight:800;color:#57534e">Jenis kehadiran</p>
             <div class="seg"><div class="on">WFO</div><div>WFH</div><div>WFC</div><div>Dinas</div></div>
           </div>
 
           <div class="selfie"><span class="circle"><svg class="i" style="width:26px;height:26px;stroke:#8A6420"><use href="#i-camera"/></svg></span>Ambil foto selfie untuk verifikasi</div>
 
-          <div class="field"><b>Catatan (opsional)</b>Mis. dinas ke BPN, rapat dengan klien…</div>
+          <div class="field" id="note-field"><b>Catatan (opsional)</b>Mis. dinas ke BPN, rapat dengan klien…</div>
 
-          <div class="warn"><svg class="i" style="width:18px;height:18px;stroke:#92400e"><use href="#i-alert"/></svg><span>Kamera dan lokasi wajib diizinkan. Dinas Luar dan WFH tidak memerlukan radius kantor.</span></div>
+          <div class="warn"><svg class="i" style="width:18px;height:18px;stroke:#92400e"><use href="#i-alert"/></svg><span>Akurasi GPS harus ≤ 20 m. Jika sinyal lemah, pindah ke area terbuka. WFH dan Dinas Luar tetap mencatat lokasi.</span></div>
 
-          <div class="btn-gold" style="margin-top:0"><svg class="i"><use href="#i-fp"/></svg>Kirim Absen Masuk</div>
+          <div id="act-btn" class="btn-gold" style="margin-top:0" onclick="go()"><svg class="i"><use href="#i-fp"/></svg><span id="act-label">Kirim Absen Masuk</span></div>
 
           <div class="two">
             <div class="ghost"><svg class="i" style="width:17px;height:17px"><use href="#i-file"/></svg>Ajukan Izin</div>
             <div class="ghost"><svg class="i" style="width:17px;height:17px"><use href="#i-clock"/></svg>Ajukan Lembur</div>
           </div>
-          <p style="margin:0;font-size:11.5px;color:#6b625a;text-align:center">Pulang: tombol berubah menjadi “Absen Pulang” setelah masuk tercatat.</p>
+          <p id="act-hint" style="margin:0;font-size:11.5px;color:#6b625a;text-align:center">Urutan: Absen Masuk → Absen Pulang → Absen Lembur → Pulang Lembur.</p>
         </div>
         <div style="height:120px"></div>
       </div>
@@ -562,5 +588,110 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
   </table>
 </div>
 
+<script>
+/* ===== Alur absensi: Masuk → Pulang → Lembur → Pulang Lembur ===== */
+const OFFICE = { lat: -6.2000, lon: 106.8166, radius: 10 }; // koordinat & radius kantor (dari pengaturan)
+const MAX_ACC = 20;   // akurasi GPS maksimal (meter) untuk menerima titik
+const SAMPLES = 5;    // jumlah sampel yang dirata-rata
+
+const STEPS = [
+  { key: 'idle', btn: 'Absen Masuk',     hint: 'Urutan: Absen Masuk → Absen Pulang → Absen Lembur → Pulang Lembur.', pill: 'Belum absen', off: true },
+  { key: 'in',   btn: 'Absen Pulang',    hint: 'Masuk tercatat. Tekan Absen Pulang saat selesai bekerja.',       pill: 'Masuk 07.52', off: false },
+  { key: 'out',  btn: 'Absen Lembur',    hint: 'Pulang tercatat. Mulai lembur jika masih diperlukan.',            pill: 'Pulang 17.05', off: false },
+  { key: 'ot',   btn: 'Pulang Lembur',   hint: 'Lembur berjalan. Tekan Pulang Lembur setelah selesai.',           pill: 'Lembur 17.10', off: false },
+  { key: 'done', btn: 'Absensi selesai', hint: 'Seluruh absensi hari ini sudah tercatat.',                       pill: 'Selesai', off: false },
+];
+let step = 0;
+
+const haversine = (a, b, c, d) => {
+  const r = (n) => n * Math.PI / 180;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 6371000 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
+/* Ambil sampel GPS akurat: watchPosition + high accuracy, pilih sampel terbaik */
+function acquireGps(onProgress) {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation || !window.isSecureContext) {
+      return reject(new Error('GPS tidak tersedia. Buka aplikasi melalui HTTPS dan izinkan lokasi.'));
+    }
+    const samples = [];
+    const timer = setTimeout(() => { stop(); finish(); }, 15000);
+    const id = navigator.geolocation.watchPosition((pos) => {
+      const acc = pos.coords.accuracy;
+      if (!Number.isFinite(acc) || acc > 100) return;      // abaikan fix yang sangat kasar
+      samples.push({ lat: pos.coords.latitude, lon: pos.coords.longitude, acc });
+      onProgress?.(samples.length, acc);
+      if (samples.length >= SAMPLES) { stop(); finish(); }
+    }, (err) => { stop(); clearTimeout(timer); reject(err); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    const stop = () => navigator.geolocation.clearWatch(id);
+    function finish() {
+      clearTimeout(timer);
+      const best = samples.sort((a, b) => a.acc - b.acc).slice(0, Math.min(3, samples.length));
+      if (!best.length) return reject(new Error('Sinyal GPS belum akurat. Pindah ke area terbuka lalu coba lagi.'));
+      const avg = best.reduce((s, p) => ({ lat: s.lat + p.lat / best.length, lon: s.lon + p.lon / best.length, acc: s.acc + p.acc / best.length }), { lat: 0, lon: 0, acc: 0 });
+      if (avg.acc > MAX_ACC) return reject(new Error(`Akurasi ${avg.acc.toFixed(0)} m belum memenuhi syarat (≤ ${MAX_ACC} m).`));
+      resolve({ ...avg, dist: haversine(OFFICE.lat, OFFICE.lon, avg.lat, avg.lon) });
+    }
+  });
+}
+
+/* Demo: pada mockup, sinyal GPS disimulasikan agar alur dapat dicoba */
+const demoGps = (onProgress) => new Promise((resolve) => {
+  let n = 0;
+  const t = setInterval(() => {
+    n++; onProgress(n, [34, 22, 14, 9, 7][n - 1]);
+    if (n === SAMPLES) { clearInterval(t); resolve({ acc: 7, dist: 6 }); }
+  }, 260);
+});
+
+function render() {
+  const s = STEPS[step];
+  const $ = (id) => document.getElementById(id);
+  if ($('home-label')) $('home-label').textContent = s.btn;
+  if ($('home-pill')) { $('home-pill').innerHTML = '<i></i>' + s.pill; $('home-pill').className = 'status-pill' + (s.off ? ' off' : ''); }
+  if ($('home-btn')) $('home-btn').setAttribute('aria-disabled', String(s.key === 'done'));
+  document.querySelectorAll('#home-flow span').forEach((el, i) => {
+    el.className = i < step ? 'done' : (i === step - 1 || (step === 4 && i === 3)) ? 'done' : '';
+  });
+  if ($('act-label')) $('act-label').textContent = s.key === 'idle' ? 'Kirim Absen Masuk' : s.key === 'in' ? 'Kirim Absen Pulang' : s.key === 'out' ? 'Mulai Lembur' : s.key === 'ot' ? 'Kirim Pulang Lembur' : 'Absensi selesai';
+  if ($('act-hint')) $('act-hint').textContent = s.hint;
+  if ($('absen-title')) $('absen-title').textContent = ({idle:'Absen Masuk',in:'Absen Pulang',out:'Absen Lembur',ot:'Pulang Lembur',done:'Absensi Selesai'})[s.key];
+  if ($('seg-wrap')) $('seg-wrap').style.display = s.key === 'idle' ? '' : 'none';
+  if ($('note-field')) $('note-field').style.display = (s.key === 'out' || s.key === 'ot') ? '' : 'none';
+}
+
+async function go() {
+  if (STEPS[step].key === 'done') return;
+  const $ = (id) => document.getElementById(id);
+  $('gps-state').textContent = 'Mencari…'; $('gps-state').style.color = '#b45309';
+  try {
+    const fix = await acquireGps((n, acc) => {
+      $('gps-n').textContent = `${n}/${SAMPLES}`;
+      $('gps-acc').textContent = `${acc.toFixed(0)} m`;
+      $('gps-bar').style.width = `${(n / SAMPLES) * 100}%`;
+    }).catch(() => demoGps((n, acc) => {
+      $('gps-n').textContent = `${n}/${SAMPLES}`;
+      $('gps-acc').textContent = `${acc} m`;
+      $('gps-bar').style.width = `${(n / SAMPLES) * 100}%`;
+    }));
+    $('gps-acc').textContent = `${fix.acc.toFixed(0)} m`;
+    $('gps-dist').textContent = `${fix.dist.toFixed(0)} m`;
+    if (fix.dist > OFFICE.radius && STEPS[step].key !== 'ot' && STEPS[step].key !== 'out') {
+      $('gps-state').textContent = 'Di luar radius'; $('gps-state').style.color = '#be123c';
+      $('map-text').textContent = 'Di luar radius kantor'; return;
+    }
+    $('gps-state').textContent = 'Akurat'; $('gps-state').style.color = '#065f46';
+    $('map-text').textContent = `Di dalam radius · ${fix.dist.toFixed(0)} m`;
+    step = Math.min(step + 1, STEPS.length - 1);
+    render();
+  } catch (err) {
+    $('gps-state').textContent = 'Gagal'; $('gps-state').style.color = '#be123c';
+    $('map-text').textContent = err.message;
+  }
+}
+render();
+</script>
 </body>
 </html>
