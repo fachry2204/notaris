@@ -23,3 +23,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Berkas upload klien dan pegawai (data nyata, jangan masuk repo)
+/public/uploads/
