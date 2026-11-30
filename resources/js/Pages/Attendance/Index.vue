@@ -16,7 +16,6 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
-import OvertimeAction from '@/Components/OvertimeAction.vue';
 import { attendanceDuration } from '@/Utils/attendance';
 import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
 
@@ -116,7 +115,6 @@ const cardStatusStyle = (x: any) => {
     <AppLayout>
         <main class="mx-auto max-w-7xl space-y-6 p-3 sm:p-5">
             <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Absensi</Link><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
-            <OvertimeAction v-if="hasStaff" :active="activeOvertime"/>
             <!-- Header section -->
             <PageHeader hide-mobile-icon title="Rekap Absensi" section="Pegawai / Absensi" :description="isManager ? 'Pantau kehadiran dan jam kerja seluruh pegawai.' : 'Pantau riwayat kehadiran dan jam kerja Anda.'"><template #icon><Clock3 class="h-6 w-6" /></template><template #actions><Link v-if="isManager" href="/dashboard/pegawai/absensi/settings" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-800 bg-white px-4 py-2 text-sm font-bold text-amber-950"><Settings class="h-4 w-4" />Pengaturan Absensi</Link><button v-if="hasStaff && today?.checkOut" type="button" disabled class="inline-flex h-11 cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-200 px-5 text-sm font-bold text-slate-500" aria-label="Absensi hari ini sudah selesai"><UserCheck class="h-4 w-4" /> Absensi Selesai</button><Link v-else-if="hasStaff" :href="today?.checkIn ? '/dashboard/pegawai/absensi/absenku?action=checkout' : '/dashboard/pegawai/absensi/absenku'" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md hover:opacity-90"><UserCheck class="h-4 w-4" />{{ today?.checkIn ? 'Absen Pulang' : 'Absen Masuk' }}</Link></template></PageHeader>
 
