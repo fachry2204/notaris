@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
   interactive?: boolean;
   selected?: boolean;
   maxSize?: number;
-}>(), { tone: 'neutral', maxSize: 26 });
+}>(), { tone: 'neutral', maxSize: 22 });
 defineEmits<{ activate: [] }>();
 
 const toneClass: Record<Tone, { value: string; note: string; icon: string }> = {
@@ -43,16 +43,16 @@ const tag = computed(() => (props.href ? Link : props.interactive ? 'button' : '
   :aria-pressed="interactive && !href ? !!selected : undefined"
   @click="interactive && !href && $emit('activate')"
   :class="[selected ? 'ds-stat-selected' : '', (href || interactive) ? 'ds-stat-action' : '']"
-  class="ds-stat group flex min-w-0 flex-col rounded-2xl border border-[#EAE3D2] bg-white p-4 text-left shadow-[0_2px_10px_rgba(40,30,10,0.03)]"
+  class="ds-stat group flex min-w-0 flex-col rounded-2xl border border-[#EAE3D2] bg-white p-3 text-left shadow-[0_2px_10px_rgba(40,30,10,0.03)] md:p-4"
 >
   <div class="flex min-w-0 items-start justify-between gap-3">
-    <p class="min-w-0 text-[11px] font-bold uppercase leading-snug tracking-wider text-stone-500">{{ label }}</p>
-    <span v-if="icon" class="grid h-7 w-7 shrink-0 place-items-center rounded-lg" :class="tones.icon" aria-hidden="true">
-      <component :is="icon" class="h-3.5 w-3.5" />
+    <p class="min-w-0 text-[10px] font-bold uppercase leading-snug tracking-wider text-stone-500 md:text-[11px]">{{ label }}</p>
+    <span v-if="icon" class="grid h-6 w-6 shrink-0 place-items-center rounded-lg md:h-7 md:w-7" :class="tones.icon" aria-hidden="true">
+      <component :is="icon" class="h-3 w-3 md:h-3.5 md:w-3.5" />
     </span>
   </div>
   <AutoFitMetric :value="value" :max-size="maxSize" class="mt-1 font-black tracking-tight" :class="tones.value" />
-  <p v-if="note" class="mt-1 text-[11px] leading-snug" :class="tones.note">{{ note }}</p>
+  <p v-if="note" class="mt-1 hidden text-[11px] leading-snug md:block" :class="tones.note">{{ note }}</p>
   <slot />
 </component>
 </template>
