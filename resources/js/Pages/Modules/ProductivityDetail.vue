@@ -1,15 +1,40 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
-import { ArrowLeft, FileDown, BriefcaseBusiness, CheckCircle2, ClockAlert, ListChecks, Users, CalendarDays, BarChart3, ClipboardList, FolderOpen, UserRound } from "@lucide/vue";
+import { ArrowLeft, FileDown, BriefcaseBusiness, CheckCircle2, ClockAlert, ListChecks, Users, CalendarDays, BarChart3, ClipboardList, FolderOpen, Sparkles, UserRound } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import KpiAttendance from "@/Components/KpiAttendance.vue";
 import "@/../css/productivity.css";
 const page = usePage<any>();
 const canViewStaff = computed(() => ["ADMINISTRATOR", "PIMPINAN"].includes(page.props.auth?.user?.role));
-const props = defineProps<{ employee: any; periodLabel: string; filters: { start_date: string | null; end_date: string | null; sort: string }; jobs: any[]; tasks: any[]; attendance: any[]; attendanceStartTime: string; attendanceGraceMinutes: number; overtimeRequests: any[]; kpiScore: any; evaluation: any | null }>();
+const props = defineProps<{ employee: any; periodLabel: string; filters: { start_date: string | null; end_date: string | null; sort: string }; jobs: any[]; tasks: any[]; attendance: any[]; attendanceStartTime: string; attendanceGraceMinutes: number; overtimeRequests: any[]; kpiScore: any; evaluation: any | null ; kpiAi?: any; kpiAiConfigured?: boolean }>();
 const e = props.employee;
 const evaluationForm = useForm({ start_date: props.filters.start_date || "", end_date: props.filters.end_date || "", notes: props.evaluation?.notes || "", improvement_plan: props.evaluation?.improvement_plan || "", next_target: props.evaluation?.next_target || "" });
+const aiBusy = ref(false);
+const aiReady = computed(() => Boolean(props.filters.start_date && props.filters.end_date));
+const requestKpiAi = () => {
+  aiBusy.value = true;
+  router.post(`/dashboard/productivity/${encodeURIComponent(e.id)}/ai-assessment${window.location.search}`, {}, {
+    preserveScroll: true,
+    onFinish: () => { aiBusy.value = false; },
+  });
+};
+const scoreStatus = computed(() => {
+  const score = props.kpiScore?.score;
+  if (score === null || score === undefined) return "Data belum mencukupi";
+  if (score >= 85) return "Sangat baik";
+  if (score >= 70) return "Baik";
+  if (score >= 55) return "Cukup";
+  return "Perlu perhatian";
+});
+const copyAiToEvaluation = () => {
+  if (!props.kpiAi) return;
+  const r = props.kpiAi.result;
+  evaluationForm.notes = r.ringkasan;
+  evaluationForm.improvement_plan = (r.perbaikan || []).join("\n");
+  evaluationForm.next_target = (r.target || []).join("\n");
+  document.getElementById("evaluasi-pimpinan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 const saveEvaluation = () => evaluationForm.put(`/dashboard/productivity/${encodeURIComponent(e.id)}/evaluation`, { preserveScroll: true });
 
 const filter = reactive({ start_date: props.filters.start_date || "", end_date: props.filters.end_date || "", sort: props.filters.sort });
@@ -139,9 +164,56 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
   </header>
   <p v-if="exportError" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-800">{{ exportError }}</p>
   <section class="kpi-card"><div class="flex items-center gap-2"><CalendarDays class="h-5 w-5 text-amber-700" /><h2 class="kpi-title">Periode dan urutan</h2></div><p class="kpi-muted mt-1 text-sm">Untuk satu hari, pilih tanggal yang sama pada kedua kolom. Maksimal 24 bulan.</p><form @submit.prevent="applyFilter" class="mt-4 flex flex-wrap items-end gap-3"><label>Dari<input v-model="filter.start_date" type="date" class="mt-1" /></label><label>Sampai<input v-model="filter.end_date" type="date" class="mt-1" /></label><label>Urutan tanggal<select v-model="filter.sort" class="mt-1"><option value="desc">Terbaru dulu</option><option value="asc">Terlama dulu</option></select></label><button class="kpi-button">Terapkan</button><button type="button" class="kpi-button-secondary" @click="resetFilter">Reset</button></form><p v-if="error" role="alert" class="mt-2 text-sm text-red-700">{{ error }}</p><p class="kpi-note mt-4">{{ filters.start_date ? `Periode ${periodLabel}. Berkas dan tugas berdasarkan tanggal dibuat; status dan deadline adalah kondisi saat ini.` : `Berkas dan tugas sepanjang waktu; absensi ${periodLabel}.` }} Absensi dibatasi sampai hari ini.</p></section>
+  <section aria-labelledby="kpi-score-title" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+    <div class="kpi-card">
+      <h2 id="kpi-score-title" class="kpi-title">Skor KPI</h2>
+      <div class="mt-4 flex items-center gap-5">
+        <div class="grid h-24 w-24 shrink-0 place-items-center rounded-full" :style="{ background: `conic-gradient(#064636 ${kpiScore.score ?? 0}%, #EFE8D8 0)` }">
+          <span class="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-white font-serif text-2xl font-bold">{{ kpiScore.score ?? '—' }}</span>
+        </div>
+        <div class="min-w-0">
+          <p class="text-lg font-black">{{ scoreStatus }}</p>
+          <p class="kpi-muted mt-1 text-sm">Skor dari 100. Bahan evaluasi, bukan keputusan otomatis.</p>
+        </div>
+      </div>
+      <div class="mt-4 grid gap-2 sm:grid-cols-3">
+        <div v-for="item in kpiScore.components" :key="item.label" class="kpi-note"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div>
+      </div>
+      <p class="kpi-muted mt-3 text-xs">Tugas belum diketahui: {{ kpiScore.unknownTasks }} · Dibatalkan: {{ kpiScore.excludedCancelled }}. Ketepatan target hanya untuk tugas selesai dengan target dan tanggal selesai; ketepatan hadir hanya dari hari check-in.</p>
+    </div>
+
+    <div v-if="canViewStaff" class="kpi-card border-[#E7C873] bg-gradient-to-b from-[#FFFBEF] to-white">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+          <p class="inline-flex items-center gap-2 text-xs font-extrabold text-[#8A6420]"><Sparkles class="h-4 w-4" />Penilaian AI Gemini</p>
+          <h2 class="kpi-title mt-1">Penilaian untuk periode ini</h2>
+          <p v-if="kpiAi" class="kpi-muted mt-1 text-xs">Dinilai {{ new Date(kpiAi.generatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) }} · model {{ kpiAi.model }}</p>
+          <p v-else class="kpi-muted mt-1 text-xs">{{ aiReady ? 'Belum ada penilaian untuk pegawai dan periode ini.' : 'Pilih dan terapkan periode tanggal untuk meminta penilaian.' }}</p>
+        </div>
+        <button v-if="kpiAiConfigured" type="button" :disabled="aiBusy || !aiReady" class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] px-5 text-sm font-black text-[#241b0c] shadow-md transition disabled:opacity-50" @click="requestKpiAi">
+          <Sparkles class="h-4 w-4" />{{ aiBusy ? 'Menilai…' : kpiAi ? 'Perbarui penilaian' : 'Minta penilaian' }}
+        </button>
+        <p v-else class="max-w-xs text-xs leading-relaxed text-stone-600">Aktifkan AI Gemini dan isi API key di Pengaturan → API Gemini.</p>
+      </div>
+      <p v-if="page.props.errors?.ai" role="alert" class="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{{ page.props.errors.ai }}</p>
+
+      <div v-if="kpiAi" class="mt-4 grid gap-4 md:grid-cols-2">
+        <p class="text-sm leading-relaxed text-stone-800 md:col-span-2">{{ kpiAi.result.ringkasan }}</p>
+        <div><h3 class="text-xs font-black uppercase tracking-wider text-emerald-700">Kekuatan</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="item in kpiAi.result.kekuatan" :key="item">{{ item }}</li></ul></div>
+        <div><h3 class="text-xs font-black uppercase tracking-wider text-amber-700">Perlu perbaikan</h3><ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li v-for="item in kpiAi.result.perbaikan" :key="item">{{ item }}</li></ul></div>
+        <div class="md:col-span-2"><h3 class="text-xs font-black uppercase tracking-wider text-[#8A6420]">Saran target</h3><ol class="mt-2 list-decimal space-y-1 pl-5 text-sm"><li v-for="item in kpiAi.result.target" :key="item">{{ item }}</li></ol></div>
+        <div class="md:col-span-2"><button type="button" class="kpi-button-secondary" @click="copyAiToEvaluation">Salin ke Evaluasi Pimpinan</button></div>
+      </div>
+
+      <details v-if="kpiAi" class="mt-4 text-xs text-stone-600">
+        <summary class="cursor-pointer font-bold">Data yang dikirim ke Gemini</summary>
+        <pre class="mt-2 max-h-72 overflow-auto rounded-xl bg-stone-50 p-3 text-[11px] leading-relaxed">{{ JSON.stringify(kpiAi.payload, null, 2) }}</pre>
+      </details>
+      <p class="kpi-muted mt-4 text-[11px] leading-relaxed">Yang dikirim hanya nama pegawai, peran, periode, skor KPI, dan jumlah berkas, tugas, serta lembur. Judul berkas, nama client, dan isi tugas tidak dikirim. Penilaian AI adalah bantuan dan keputusan tetap ada pada pimpinan.</p>
+    </div>
+  </section>
   <section aria-labelledby="ringkasan-kpi"><div class="mb-3"><h2 id="ringkasan-kpi" class="section-heading">Ringkasan KPI</h2><p class="kpi-muted mt-1 text-sm">Gambaran kinerja dan kehadiran untuk periode yang dipilih.</p></div><div class="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 xl:grid-cols-4"><article v-for="card in cards" :key="card.label" class="kpi-card kpi-metric flex items-start gap-3" :class="`kpi-metric--${card.color}`"><span class="kpi-metric-icon grid h-11 w-11 shrink-0 place-items-center rounded-xl"><component :is="card.icon" class="h-5 w-5" /></span><div><p class="metric-label text-sm font-bold">{{ card.label }}</p><p class="kpi-stat mt-1">{{ card.value }}</p><p class="metric-note mt-2 text-xs">{{ card.note }}</p></div></article></div></section>
-  <section class="kpi-card"><h2 class="kpi-title">Skor KPI berbasis data</h2><p class="kpi-muted mt-1 text-sm">{{ kpiScore.score === null ? 'Data belum mencukupi untuk skor keseluruhan.' : `Skor ${kpiScore.score} / 100` }} · Bahan evaluasi, bukan keputusan otomatis.</p><div class="mt-4 grid gap-2 md:grid-cols-3"><div v-for="item in kpiScore.components" :key="item.label" class="kpi-note"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div></div><p class="kpi-muted mt-3 text-sm">Tugas belum diketahui: {{ kpiScore.unknownTasks }} · Dibatalkan: {{ kpiScore.excludedCancelled }}. Ketepatan target hanya untuk tugas selesai dengan target dan tanggal selesai; ketepatan hadir hanya dari hari check-in.</p></section>
-  <section class="kpi-card"><h2 class="kpi-title">Evaluasi Pimpinan</h2><p class="kpi-muted mt-1 text-sm">Catatan, rencana perbaikan, dan target disimpan untuk periode tanggal yang dipilih.</p><p v-if="!filters.start_date" class="kpi-note mt-3">Pilih dan terapkan tanggal awal serta akhir untuk melihat atau menyimpan evaluasi.</p><form v-else-if="canViewStaff" class="mt-4 space-y-3" @submit.prevent="saveEvaluation"><label class="block">Catatan pimpinan<textarea v-model="evaluationForm.notes" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><label class="block">Rencana perbaikan<textarea v-model="evaluationForm.improvement_plan" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><label class="block">Target periode berikutnya<textarea v-model="evaluationForm.next_target" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><p v-if="evaluationForm.hasErrors" role="alert" class="text-sm text-red-700">{{ Object.values(evaluationForm.errors).join(' ') }}</p><p v-if="evaluationForm.recentlySuccessful" role="status" class="text-sm text-green-700">Evaluasi tersimpan.</p><button class="save-action kpi-button" :disabled="evaluationForm.processing">Simpan Evaluasi</button></form><div v-else-if="evaluation" class="mt-4 space-y-2 text-sm"><p><strong>Catatan:</strong> {{ evaluation.notes || '—' }}</p><p><strong>Rencana perbaikan:</strong> {{ evaluation.improvement_plan || '—' }}</p><p><strong>Target:</strong> {{ evaluation.next_target || '—' }}</p></div><p v-else class="kpi-muted mt-3 text-sm">Belum ada evaluasi untuk periode ini.</p></section>
+  <section id="evaluasi-pimpinan" class="kpi-card"><h2 class="kpi-title">Evaluasi Pimpinan</h2><p class="kpi-muted mt-1 text-sm">Catatan, rencana perbaikan, dan target disimpan untuk periode tanggal yang dipilih.</p><p v-if="!filters.start_date" class="kpi-note mt-3">Pilih dan terapkan tanggal awal serta akhir untuk melihat atau menyimpan evaluasi.</p><form v-else-if="canViewStaff" class="mt-4 space-y-3" @submit.prevent="saveEvaluation"><label class="block">Catatan pimpinan<textarea v-model="evaluationForm.notes" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><label class="block">Rencana perbaikan<textarea v-model="evaluationForm.improvement_plan" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><label class="block">Target periode berikutnya<textarea v-model="evaluationForm.next_target" maxlength="5000" class="mt-1 w-full rounded-lg border border-stone-300 p-2"></textarea></label><p v-if="evaluationForm.hasErrors" role="alert" class="text-sm text-red-700">{{ Object.values(evaluationForm.errors).join(' ') }}</p><p v-if="evaluationForm.recentlySuccessful" role="status" class="text-sm text-green-700">Evaluasi tersimpan.</p><button class="save-action kpi-button" :disabled="evaluationForm.processing">Simpan Evaluasi</button></form><div v-else-if="evaluation" class="mt-4 space-y-2 text-sm"><p><strong>Catatan:</strong> {{ evaluation.notes || '—' }}</p><p><strong>Rencana perbaikan:</strong> {{ evaluation.improvement_plan || '—' }}</p><p><strong>Target:</strong> {{ evaluation.next_target || '—' }}</p></div><p v-else class="kpi-muted mt-3 text-sm">Belum ada evaluasi untuk periode ini.</p></section>
   <div class="grid items-start gap-4 xl:grid-cols-2">
     <section class="kpi-card"><div class="section-title"><FolderOpen class="h-5 w-5" /><h2 class="kpi-title">Rincian Kinerja Berkas</h2></div><p class="kpi-muted mt-1 text-sm">Maksimal 10 berkas berdasarkan tanggal dibuat.</p><div class="mt-4 overflow-x-auto"><table class="kpi-table detail-table"><thead><tr><th>Nomor Berkas</th><th>Pekerjaan</th><th>Kategori</th><th>Deadline</th><th>Status</th><th>Aksi</th></tr></thead><tbody><tr v-for="job in jobs" :key="job.jobType + job.id"><td>{{ job.trackingCode || '—' }}</td><td class="font-bold">{{ job.title }}</td><td>{{ job.category }}</td><td>{{ date(job.deadline) }}</td><td><span class="kpi-chip">{{ job.status }}</span></td><td><Link :href="`/dashboard/jobs/${job.jobType}/${job.id}`" class="kpi-back">Detail ↗</Link></td></tr><tr v-if="!jobs.length"><td colspan="6" class="kpi-muted">Belum ada berkas sebagai PIC.</td></tr></tbody></table></div></section>
     <section class="kpi-card"><div class="section-title"><BarChart3 class="h-5 w-5" /><h2 class="kpi-title">Komposisi Pekerjaan PIC</h2></div><p class="kpi-muted mt-1 text-sm">Status saat ini; dibatalkan tidak dihitung dalam tingkat penyelesaian.</p><div class="chart-layout mt-5"><div class="donut" :style="{ '--progress': completionRate === '—' ? '0%' : completionRate }" role="img" :aria-label="`Tingkat penyelesaian ${completionRate}`"><div><strong>{{ completionRate }}</strong><span>Selesai</span></div></div><div class="chart-legend"><div><span><i class="legend-dot legend-green"></i>Selesai</span><strong>{{ e.completed }}</strong></div><div><span><i class="legend-dot legend-blue"></i>Aktif</span><strong>{{ e.processing }}</strong></div><div><span><i class="legend-dot legend-grey"></i>Dibatalkan</span><strong>{{ e.cancelled }}</strong></div><div class="legend-total"><span>Total berkas PIC</span><strong>{{ e.totalJobs }}</strong></div></div></div></section>

@@ -173,6 +173,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/stats/ai-assessment', [ModuleController::class, 'assessStats'])->middleware(['role:ADMINISTRATOR,PIMPINAN', 'throttle:10,1'])->name('stats.ai-assessment');
     Route::get('/dashboard/productivity', [ModuleController::class, 'productivity'])->name('productivity.index');
     Route::put('/dashboard/productivity/{id}/evaluation', [ModuleController::class, 'saveKpiEvaluation'])->name('productivity.evaluation');
+    Route::post('/dashboard/productivity/{id}/ai-assessment', [ModuleController::class, 'assessKpi'])->middleware('throttle:10,1')->name('productivity.ai-assessment');
     Route::post('/dashboard/productivity/{id}/overtime', [OvertimeController::class, 'store'])->middleware('throttle:20,1')->name('productivity.overtime.store');
     Route::patch('/dashboard/productivity/{id}/overtime/{overtime}', [OvertimeController::class, 'review'])->name('productivity.overtime.review');
     Route::get('/dashboard/productivity/{id}', [ModuleController::class, 'productivityShow'])->name('productivity.show');

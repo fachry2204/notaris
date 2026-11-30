@@ -387,7 +387,52 @@ class ModuleController extends Controller
             }
         }
 
+        if (! $report) {
+            $isManager = in_array($role, ['ADMINISTRATOR', 'PIMPINAN'], true);
+            $ai = app(\App\Services\KpiAiService::class);
+            $payload['kpiAiConfigured'] = $isManager && app(\App\Services\GeminiClient::class)->isConfigured();
+            $payload['kpiAi'] = $isManager && $range->start && $range->end ? $ai->last($id, $range) : null;
+        }
+
         return $report ? response()->json($payload)->header('Cache-Control', 'private, no-store') : Inertia::render('Modules/ProductivityDetail', $payload);
+    }
+
+    public function assessKpi(Request $request, string $id)
+    {
+        abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN'], true), 403);
+        $range = JobDateRange::fromRequest($request);
+        if (! $range->start || ! $range->end) {
+            return back()->withErrors(['ai' => 'Pilih dan terapkan periode tanggal terlebih dahulu.']);
+        }
+
+        $data = $this->productivityData($range, $id);
+        $employee = $data['staff']->firstWhere('id', $id);
+        abort_unless($employee, 404);
+
+        $full = app(KpiReportDataService::class)->build($employee, $range, 'desc', true, $data['periodLabel']);
+        $kpiScore = app(\App\Services\KpiCalculationService::class)->calculate($full['tasks'], $employee);
+
+        $tasks = collect($full['tasks']);
+        $today = today()->toDateString();
+        $counts = [
+            'berkas' => count($full['jobs']),
+            'tugas' => $tasks->count(),
+            'tugasSelesai' => $tasks->where('workStatus', 'SELESAI')->count(),
+            'tugasAktif' => $tasks->whereIn('workStatus', ['PENDING', 'PROSES'])->count(),
+            'tugasDibatalkan' => $tasks->where('workStatus', 'CANCELLED')->count(),
+            'tugasLewatTarget' => $tasks->filter(fn ($task) => ! in_array($task->workStatus, ['SELESAI', 'CANCELLED'], true)
+                && $task->targetDate && substr((string) $task->targetDate, 0, 10) < $today)->count(),
+            'lemburDiajukan' => count($full['overtimeRequests']),
+            'lemburDisetujuiMenit' => collect($full['overtimeRequests'])->where('status', 'APPROVED')->sum('minutes'),
+        ];
+
+        try {
+            app(\App\Services\KpiAiService::class)->assess((array) $employee, $kpiScore, $counts, $range);
+
+            return back()->with('success', 'Penilaian AI untuk pegawai ini sudah diperbarui.');
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['ai' => $exception->getMessage()]);
+        }
     }
 
     public function saveKpiEvaluation(Request $request, string $id)

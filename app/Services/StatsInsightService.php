@@ -27,31 +27,12 @@ class StatsInsightService
     /** @return array{enabled: bool, model: string, apiKey: string} */
     public function geminiConfig(): array
     {
-        $raw = json_decode((string) DB::table('app_settings')->where('settings_key', self::SETTINGS_KEY)->value('settings_value'), true) ?: [];
-        $gemini = is_array($raw['gemini'] ?? null) ? $raw['gemini'] : [];
-
-        $key = (string) ($gemini['apiKey'] ?? '');
-        if (str_starts_with($key, 'encrypted:')) {
-            try {
-                $key = Crypt::decryptString(substr($key, 10));
-            } catch (\Throwable) {
-                $key = '';
-            }
-        }
-
-        $model = (string) ($gemini['model'] ?? config('gemini.default_model'));
-        if (! array_key_exists($model, config('gemini.models', []))) {
-            $model = (string) config('gemini.default_model');
-        }
-
-        return ['enabled' => (bool) ($gemini['enabled'] ?? false), 'model' => $model, 'apiKey' => $key];
+        return app(GeminiClient::class)->config();
     }
 
     public function isConfigured(): bool
     {
-        $config = $this->geminiConfig();
-
-        return $config['enabled'] && $config['apiKey'] !== '';
+        return app(GeminiClient::class)->isConfigured();
     }
 
     /** Ringkasan angka agregat untuk periode yang dipilih. */
@@ -189,35 +170,15 @@ class StatsInsightService
     /** Minta penilaian ke Gemini dan simpan hasilnya beserta payload yang dikirim. */
     public function assess(JobDateRange $range): array
     {
-        $config = $this->geminiConfig();
-        if (! $config['enabled'] || $config['apiKey'] === '') {
-            throw new \RuntimeException('Fitur AI Gemini belum aktif atau API key belum diisi di Pengaturan → API Gemini.');
-        }
-
         $payload = $this->aggregate($range);
-
-        $response = Http::withHeaders(['x-goog-api-key' => $config['apiKey']])
-            ->timeout(60)
-            ->post('https://generativelanguage.googleapis.com/v1beta/models/'.$config['model'].':generateContent', [
-                'contents' => [['parts' => [['text' => $this->prompt($payload)]]]],
-                'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => 0.3],
-            ]);
-
-        if (! $response->successful()) {
-            throw new \RuntimeException('Gemini belum dapat memberi penilaian (status '.$response->status().'). Coba lagi beberapa saat.');
-        }
-
-        $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
-        $decoded = json_decode($text, true);
-        if (! is_array($decoded)) {
-            throw new \RuntimeException('Jawaban Gemini tidak dapat dibaca. Coba lagi.');
-        }
+        $ai = app(GeminiClient::class)->generateJson($this->prompt($payload));
+        $decoded = $ai['data'];
 
         $list = fn ($value) => array_values(array_filter(array_map(fn ($item) => trim((string) $item), (array) ($value ?? [])), fn ($item) => $item !== ''));
 
         $stored = [
             'generatedAt' => now()->toIso8601String(),
-            'model' => $config['model'],
+            'model' => $ai['model'],
             'filters' => $range->filters(),
             'payload' => $payload,
             'result' => [
