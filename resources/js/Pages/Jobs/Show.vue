@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SmartSelect from "@/Components/SmartSelect.vue";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
     ArrowLeft,
@@ -244,6 +245,9 @@ const address =
     ]
         .filter(Boolean)
         .join(", ") || "-";
+
+const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: any) => ({ value: inv.id, label: `${inv.invoiceNumber} · ${inv.clientName || 'Client belum ditentukan'} · ${inv.status}` })));
+
 </script>
 
 <template>
@@ -727,7 +731,7 @@ const address =
                     <form v-if="showInvoicePicker && !invoiceHistory.length" id="invoice-picker" @submit.prevent="attachInvoice" class="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <div><h3 class="text-sm font-black">Pilih invoice</h3><p class="mt-1 text-xs text-slate-500">Cari nomor invoice atau nama client. Invoice yang sudah terhubung tetap tersedia.</p></div>
                         <label class="block text-xs font-bold text-slate-600">Cari invoice<input v-model="invoiceSearch" type="search" placeholder="Nomor invoice atau nama client" class="mt-1 block h-11 w-full rounded-xl border-slate-200 bg-white text-sm" /></label>
-                        <label class="block text-xs font-bold text-slate-600">Invoice<select v-model="invoiceForm.invoiceId" required class="mt-1 block h-11 w-full rounded-xl border-slate-200 bg-white text-sm"><option value="">Pilih invoice</option><option v-for="invoice in filteredInvoices" :key="invoice.id" :value="invoice.id">{{ invoice.invoiceNumber }} · {{ invoice.clientName || 'Client belum ditentukan' }} · {{ invoice.status }} · {{ money(invoice.amount) }}</option></select></label>
+                        <label class="block text-xs font-bold text-slate-600">Invoice<SmartSelect v-model="invoiceForm.invoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required /></label>
                         <p v-if="!filteredInvoices.length" class="text-xs text-slate-500">Tidak ada invoice yang sesuai.</p>
                         <p v-if="invoiceForm.errors.invoiceId" role="alert" class="text-xs font-bold text-red-600">{{ invoiceForm.errors.invoiceId }}</p>
                         <div class="flex flex-wrap gap-2"><button type="submit" :disabled="invoiceForm.processing || !invoiceForm.invoiceId" class="save-action h-10 rounded-xl bg-pink-600 px-4 text-xs font-black text-white disabled:opacity-50">{{ invoiceForm.processing ? 'Menyimpan...' : 'Hubungkan Invoice' }}</button><button type="button" @click="showInvoicePicker = false; invoiceForm.clearErrors()" class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700">Batal</button></div>

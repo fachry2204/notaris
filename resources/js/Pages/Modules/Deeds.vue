@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import SmartSelect from "@/Components/SmartSelect.vue";
 import DataPagination from "@/Components/DataPagination.vue";
-import { reactive } from "vue";
+import { computed, reactive } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { FileText, ChevronRight } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
@@ -35,6 +36,9 @@ const date = (value: any) =>
 
 const number = (value: number) =>
     new Intl.NumberFormat("id-ID").format(Number(value || 0));
+
+const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(p.staff || []).map((x: any) => ({ value: x.id, label: x.fullName }))]);
+
 </script>
 
 <template>
@@ -86,15 +90,7 @@ const number = (value: number) =>
                     type="date"
                     class="min-w-0 w-full rounded-xl border-slate-200"
                 />
-                <select
-                    v-model="f.staff"
-                    class="min-w-0 w-full rounded-xl border-slate-200"
-                >
-                    <option value="">Semua Pegawai</option>
-                    <option v-for="s in staff" :key="s.id" :value="s.id">
-                        {{ s.fullName }}
-                    </option>
-                </select>
+                <SmartSelect v-model="f.staff" :options="staffOptions" placeholder="Semua Pegawai" />
                 <button class="min-h-11 rounded-xl bg-[var(--primary)] font-bold text-white">
                     Terapkan
                 </button>

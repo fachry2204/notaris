@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import SmartSelect from "@/Components/SmartSelect.vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import {
     ArrowLeft,
@@ -138,6 +139,13 @@ const useCascading = () => {
 onMounted(() => {
     if (cascading.value) loadProvinces();
 });
+
+const toOptions = (rows: any[] | undefined) => (rows || []).map((x: any) => ({ value: x.id, label: x.name }));
+const provinceOptions = computed(() => toOptions(regions.provinces));
+const cityOptions = computed(() => toOptions(regions.cities));
+const districtOptions = computed(() => toOptions(regions.districts));
+const villageOptions = computed(() => toOptions(regions.villages));
+
 </script>
 <template>
     <Head :title="client ? 'Edit Client' : 'Tambah Client'" /><AppLayout>
@@ -352,91 +360,16 @@ onMounted(() => {
                         <template v-if="form.country === 'ID' && cascading"
                             ><label
                                 ><span class="label">Provinsi</span
-                                ><select
-                                    v-model="selected.province"
-                                    @change="changeProvince"
-                                    :class="field"
-                                >
-                                    <option value="">
-                                        {{
-                                            loading === "province"
-                                                ? "Memuat..."
-                                                : "Pilih Provinsi"
-                                        }}
-                                    </option>
-                                    <option
-                                        v-for="x in regions.provinces"
-                                        :value="x.id"
-                                    >
-                                        {{ x.name }}
-                                    </option>
-                                </select></label
+                                ><SmartSelect v-model="selected.province" :options="provinceOptions" placeholder="Pilih provinsi" @change="changeProvince" /></label
                             ><label
                                 ><span class="label">Kota / Kabupaten</span
-                                ><select
-                                    v-model="selected.city"
-                                    @change="changeCity"
-                                    :disabled="!selected.province"
-                                    :class="field"
-                                >
-                                    <option value="">
-                                        {{
-                                            loading === "city"
-                                                ? "Memuat..."
-                                                : "Pilih Kota / Kabupaten"
-                                        }}
-                                    </option>
-                                    <option
-                                        v-for="x in regions.cities"
-                                        :value="x.id"
-                                    >
-                                        {{ x.name }}
-                                    </option>
-                                </select></label
+                                ><SmartSelect v-model="selected.city" :options="cityOptions" placeholder="Pilih kota/kabupaten" @change="changeCity" :disabled="!selected.province" /></label
                             ><label
                                 ><span class="label">Kecamatan</span
-                                ><select
-                                    v-model="selected.district"
-                                    @change="changeDistrict"
-                                    :disabled="!selected.city"
-                                    :class="field"
-                                >
-                                    <option value="">
-                                        {{
-                                            loading === "district"
-                                                ? "Memuat..."
-                                                : "Pilih Kecamatan"
-                                        }}
-                                    </option>
-                                    <option
-                                        v-for="x in regions.districts"
-                                        :value="x.id"
-                                    >
-                                        {{ x.name }}
-                                    </option>
-                                </select></label
+                                ><SmartSelect v-model="selected.district" :options="districtOptions" placeholder="Pilih kecamatan" @change="changeDistrict" :disabled="!selected.city" /></label
                             ><label
                                 ><span class="label">Kelurahan</span
-                                ><select
-                                    v-model="selected.village"
-                                    @change="changeVillage"
-                                    :disabled="!selected.district"
-                                    :class="field"
-                                >
-                                    <option value="">
-                                        {{
-                                            loading === "village"
-                                                ? "Memuat..."
-                                                : "Pilih Kelurahan"
-                                        }}
-                                    </option>
-                                    <option
-                                        v-for="x in regions.villages"
-                                        :value="x.id"
-                                    >
-                                        {{ x.name }}
-                                    </option>
-                                </select></label
+                                ><SmartSelect v-model="selected.village" :options="villageOptions" placeholder="Pilih kelurahan/desa" @change="changeVillage" :disabled="!selected.district" /></label
                             ></template
                         ><template v-else
                             ><label

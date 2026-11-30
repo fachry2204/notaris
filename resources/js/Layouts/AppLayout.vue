@@ -72,6 +72,15 @@ const faviconUrl = computed(
 );
 const role = computed(() => user.value?.role || "");
 
+// Ikon 3D berwarna untuk menu sidebar desktop, dipetakan dari label menu.
+const ICON3D_BY_LABEL: Record<string, string> = {
+    'Dashboard': 'home', 'Statistik': 'chart', 'Quotation': 'file', 'Invoice': 'receipt', 'Keuangan': 'wallet',
+    'Data Client': 'users', 'Data Berkas': 'folder', 'Daftar Akta': 'book', 'Payroll': 'coin', 'Data Pegawai': 'brief',
+    'Data Tugas': 'check', 'Absensi': 'fp', 'Laporan Absensi': 'cal', 'Produktivitas': 'star', 'KPI Karyawan': 'chart',
+    'Pengaturan': 'gear', 'Pengguna & Hak Akses': 'shield',
+};
+const icon3dFor = (label: string) => ICON3D_BY_LABEL[label] ?? 'grid';
+
 const sections = [
     {
         title: "UTAMA",
@@ -333,11 +342,7 @@ const mobile = computed(() => [
                                             : 'text-[#AFA695] hover:bg-white/[0.06] hover:text-[#F3BA2F]'
                                     "
                                 >
-                                    <component
-                                        :is="i[1]"
-                                        class="h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110"
-                                        :class="active(i[2] as string) ? 'text-stone-950' : 'text-[#8A8170] group-hover:text-[#F3BA2F]'"
-                                    />
+                                    <Icon3D :name="icon3dFor(i[0] as string)" class="h-7 w-7 shrink-0 transition-transform group-hover:scale-110" />
                                     <span class="min-w-0 flex-1 whitespace-normal leading-snug">{{ i[0] }}</span>
                                     <span
                                         v-if="active(i[2] as string)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SmartSelect from "@/Components/SmartSelect.vue";
 import { computed, ref } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import {
@@ -126,6 +127,10 @@ const save = () =>
     props.quotation
         ? form.put(`/dashboard/quotation/${props.quotation.id}`)
         : form.post("/dashboard/quotation");
+
+const clientOptions = computed(() => (props.clients || []).map((c: any) => ({ value: c.id, label: c.name })));
+const picOptions = computed(() => (props.staff || []).map((person: any) => ({ value: person.id, label: person.fullName, hint: person.role })));
+
 </script>
 
 <template>
@@ -212,20 +217,7 @@ const save = () =>
 
                         <label v-if="form.clientMode === 'existing'">
                             <span class="label">Pilih Client Lama</span>
-                            <select
-                                v-model="form.clientId"
-                                required
-                                class="field"
-                            >
-                                <option value="">Pilih dari Data Client</option>
-                                <option
-                                    v-for="client in clients"
-                                    :key="client.id"
-                                    :value="client.id"
-                                >
-                                    {{ client.name }}
-                                </option>
-                            </select>
+                            <SmartSelect v-model="form.clientId" :options="clientOptions" placeholder="Pilih dari Data Client" required />
                             <span v-if="form.errors.clientId" class="error">{{
                                 form.errors.clientId
                             }}</span>
@@ -328,23 +320,7 @@ const save = () =>
                                     :stroke-width="2.4"
                                     class="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-pink-500"
                                 />
-                                <select
-                                    v-model="form.picUserId"
-                                    required
-                                    class="field field-with-icon"
-                                >
-                                    <option value="">
-                                        Pilih PIC quotation
-                                    </option>
-                                    <option
-                                        v-for="person in staff"
-                                        :key="person.id"
-                                        :value="person.id"
-                                    >
-                                        {{ person.fullName }} —
-                                        {{ person.role }}
-                                    </option>
-                                </select>
+                                <SmartSelect v-model="form.picUserId" :options="picOptions" placeholder="Pilih PIC quotation" required />
                             </span>
                             <span v-if="form.errors.picUserId" class="error">{{
                                 form.errors.picUserId

@@ -106,6 +106,22 @@ const checkInTime = computed(() => {
       </Link>
     </div>
 
+    <!-- Layanan billing dan klien: tidak tersedia untuk OB -->
+    <div v-if="user?.role !== 'OB'" class="mt-4 grid grid-cols-3 gap-2.5">
+      <Link href="/dashboard/quotation" class="rounded-2xl border border-rose-100 bg-gradient-to-b from-[#FFF3F4] to-white p-3.5 shadow-sm">
+        <span class="block h-11 w-11"><Icon3D name="file" /></span>
+        <p class="mt-2 text-[11px] font-bold text-stone-600">Quotation</p>
+      </Link>
+      <Link href="/dashboard/invoice" class="rounded-2xl border border-orange-100 bg-gradient-to-b from-[#FFF6EE] to-white p-3.5 shadow-sm">
+        <span class="block h-11 w-11"><Icon3D name="receipt" /></span>
+        <p class="mt-2 text-[11px] font-bold text-stone-600">Invoice</p>
+      </Link>
+      <Link href="/dashboard/clients" class="rounded-2xl border border-sky-100 bg-gradient-to-b from-[#EEF8FD] to-white p-3.5 shadow-sm">
+        <span class="block h-11 w-11"><Icon3D name="users" /></span>
+        <p class="mt-2 text-[11px] font-bold text-stone-600">Data Client</p>
+      </Link>
+    </div>
+
     <Link v-if="user?.source === 'user' && user?.id" :href="`/dashboard/productivity/${encodeURIComponent(user.id)}`" class="mt-4 flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-4 text-stone-900 shadow-sm">
       <span class="flex items-center gap-3 text-sm font-bold"><span class="block h-9 w-9"><Icon3D name="chart" /></span> KPI Karyawan</span>
       <ChevronRight class="h-4 w-4 text-stone-400" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SmartSelect from "@/Components/SmartSelect.vue";
 import DataPagination from "@/Components/DataPagination.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
@@ -205,6 +206,9 @@ const getRowNumber = (index: number | string) => {
     const perPage = Number(p.tasks?.per_page || 20);
     return (page - 1) * perPage + Number(index) + 1;
 };
+
+const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(p.staff || []).map((x: any) => ({ value: x.id, label: x.fullName }))]);
+
 </script>
 
 <template>
@@ -255,16 +259,7 @@ const getRowNumber = (index: number | string) => {
 
                     <!-- Staff Filter -->
                     <div v-if="canManagePayment">
-                        <select
-                            v-model="form.userId"
-                            class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 text-sm font-medium focus:bg-white focus:border-[var(--primary)]"
-                            @change="applyFilters"
-                        >
-                            <option value="">Semua Pegawai</option>
-                            <option v-for="user in staff" :key="user.id" :value="user.id">
-                                {{ user.fullName }}
-                            </option>
-                        </select>
+                        <SmartSelect v-model="form.userId" :options="staffOptions" placeholder="Semua Pegawai" @change="applyFilters" />
                     </div>
 
                     <!-- Task Type Filter -->

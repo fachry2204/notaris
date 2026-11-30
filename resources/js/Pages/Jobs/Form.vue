@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SmartSelect from "@/Components/SmartSelect.vue";
 import { Head, useForm, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import AttachmentThumbnail from "@/Components/AttachmentThumbnail.vue";
@@ -337,6 +338,15 @@ const deleteSavedAttachment = (id: string) => {
         router.delete(`/dashboard/attachments/${id}`, { preserveScroll: true });
     }
 };
+
+const clientOptions = computed(() => (p.clients || []).map((c: any) => ({ value: c.id, label: c.name, hint: c.phone ? `— ${c.phone}` : '' })));
+const staffOptions = computed(() => (p.staff || []).map((e: any) => ({ value: e.id, label: e.fullName })));
+const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any) => ({
+    value: inv.id,
+    label: `${inv.invoiceNumber} · ${inv.clientName || 'Client belum ditentukan'} · ${inv.status}`,
+    hint: new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(inv.amount || 0)),
+})));
+
 </script>
 <template>
     <Head :title="job ? 'Edit Berkas' : `Registrasi ${label}`" /><AppLayout
@@ -374,17 +384,7 @@ const deleteSavedAttachment = (id: string) => {
                                 class="mt-2 w-full rounded-xl border-slate-200"
                                 required /></label
                         ><label class="text-sm font-bold"
-                            >Client<select
-                                v-model="f.clientId"
-                                class="mt-2 w-full rounded-xl border-slate-200"
-                                required
-                            >
-                                <option value="">Pilih client</option>
-                                <option v-for="c in clients" :value="c.id">
-                                    {{ c.name }}
-                                    {{ c.phone ? `— ${c.phone}` : "" }}
-                                </option>
-                            </select></label>
+                            >Client<SmartSelect v-model="f.clientId" :options="clientOptions" placeholder="Pilih client" required /></label>
                     </div>
                 </section>
                 <section class="border-t pt-7">
@@ -560,20 +560,7 @@ const deleteSavedAttachment = (id: string) => {
                         >
                             <label class="text-xs font-black text-slate-600">
                                 Nama Pegawai
-                                <select
-                                    v-model="task.userId"
-                                    required
-                                    class="mt-2 h-11 w-full rounded-xl border-slate-200 bg-white text-sm"
-                                >
-                                    <option value="">Pilih pegawai</option>
-                                    <option
-                                        v-for="employee in staff"
-                                        :key="employee.id"
-                                        :value="employee.id"
-                                    >
-                                        {{ employee.fullName }}
-                                    </option>
-                                </select>
+                                <SmartSelect v-model="task.userId" :options="staffOptions" placeholder="Pilih pegawai" required />
                             </label>
                             <label class="text-xs font-black text-slate-600">
                                 Tugas Pegawai
@@ -978,12 +965,7 @@ const deleteSavedAttachment = (id: string) => {
                         <p v-if="f.invoiceAction === 'new'" class="text-sm text-slate-600">Setelah berkas disimpan, formulir invoice baru akan dibuka.</p>
                         <div v-if="f.invoiceAction === 'existing'" class="pt-1">
                             <label class="block text-sm font-bold">Pilih invoice
-                                <select v-model="f.sourceInvoiceId" required class="mt-2 w-full rounded-xl border-slate-200 bg-white">
-                                    <option :value="null">Pilih invoice</option>
-                                    <option v-for="invoice in availableInvoices || []" :key="invoice.id" :value="invoice.id">
-                                        {{ invoice.invoiceNumber }} · {{ invoice.clientName || 'Client belum ditentukan' }} · {{ invoice.status }} · {{ new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(invoice.amount)) }}
-                                    </option>
-                                </select>
+                                <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
                             </label>
                             <p v-if="!availableInvoices?.length" class="mt-2 text-xs text-slate-500">Belum ada data invoice.</p>
                             <p class="mt-2 text-xs text-slate-500">Invoice yang dipilih dapat digunakan pada beberapa berkas. Periksa nomor dan client sebelum menyimpan.</p>
