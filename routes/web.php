@@ -170,6 +170,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/reports', [ReportController::class, 'index'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('reports.index');
     Route::get('/dashboard/reports/export', [ReportController::class, 'export'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('reports.export');
     Route::get('/dashboard/stats', [ModuleController::class, 'stats'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('stats.index');
+    Route::post('/dashboard/stats/ai-assessment', [ModuleController::class, 'assessStats'])->middleware(['role:ADMINISTRATOR,PIMPINAN', 'throttle:10,1'])->name('stats.ai-assessment');
     Route::get('/dashboard/productivity', [ModuleController::class, 'productivity'])->name('productivity.index');
     Route::put('/dashboard/productivity/{id}/evaluation', [ModuleController::class, 'saveKpiEvaluation'])->name('productivity.evaluation');
     Route::post('/dashboard/productivity/{id}/overtime', [OvertimeController::class, 'store'])->middleware('throttle:20,1')->name('productivity.overtime.store');

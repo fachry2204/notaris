@@ -26,6 +26,17 @@ class ModuleController extends Controller
         ]);
     }
 
+    public function assessStats(Request $request)
+    {
+        try {
+            app(\App\Services\StatsInsightService::class)->assess(JobDateRange::fromRequest($request));
+
+            return back()->with('success', 'Penilaian AI Gemini untuk statistik ini sudah diperbarui.');
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['ai' => $exception->getMessage()]);
+        }
+    }
+
     public function stats(Request $request)
     {
         $range = JobDateRange::fromRequest($request);
@@ -143,8 +154,13 @@ class ModuleController extends Controller
             ? round((($thisMonth - $previousMonth) / $previousMonth) * 100, 1)
             : ($thisMonth > 0 ? 100 : 0);
 
+        $insights = app(\App\Services\StatsInsightService::class);
+
         return Inertia::render('Modules/Stats', [
             'filters' => $range->filters(),
+            'insights' => $insights->aggregate($range),
+            'aiConfigured' => $insights->isConfigured(),
+            'aiAssessment' => $insights->last(),
             'stats' => [...$stats, 'processing' => $processing],
             'summary' => [
                 'active' => $stats['PENDING'] + $processing,

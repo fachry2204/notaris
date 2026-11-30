@@ -5,8 +5,8 @@
  * aktivitas) ada di Dashboard sehingga kedua halaman tidak saling menduplikasi.
  */
 import { computed, ref } from "vue";
-import { Head, Link } from "@inertiajs/vue3";
-import { BarChart3, Clock3, FileBarChart, Files, PieChart, Target, TrendingDown, TrendingUp } from "@lucide/vue";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { BarChart3, Clock3, FileBarChart, Files, PieChart, Receipt, Sparkles, Target, TrendingDown, TrendingUp, UserCheck, UserX, Wallet } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import JobDateFilter from "@/Components/JobDateFilter.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
@@ -20,7 +20,30 @@ const props = defineProps<{
     categories: Array<{ key: string; label: string; total: number; completed: number; active: number }>;
     priorities: Array<{ key: string; total: number }>;
     statusDistribution: Array<{ key: string; label: string; total: number; color: string }>;
+    insights: {
+        keuangan: { pemasukan: number; pengeluaran: number; saldoNetto: number; piutangJumlah: number; piutangTagihan: number; piutangJatuhTempo: number };
+        kehadiranBulanIni: { pegawaiWajibAbsen: number; hadirBulanIni: number; terlambatBulanIni: number; persentaseTerlambat: number; belumCheckOutBulanIni: number };
+    };
+    aiConfigured: boolean;
+    aiAssessment: null | {
+        generatedAt: string;
+        model: string;
+        payload: unknown;
+        result: { ringkasan: string; kekuatan: string[]; risiko: string[]; rekomendasi: string[] };
+    };
 }>();
+
+const page = usePage<any>();
+const assessing = ref(false);
+const requestAssessment = () => {
+    assessing.value = true;
+    router.post(`/dashboard/stats/ai-assessment${window.location.search}`, {}, {
+        preserveScroll: true,
+        onFinish: () => { assessing.value = false; },
+    });
+};
+const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(value) || 0);
+const assessedAt = computed(() => props.aiAssessment ? new Date(props.aiAssessment.generatedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "");
 
 // Palet tervalidasi (validator dataviz: lolos CVD & kontras terhadap putih).
 const SERIES = { incoming: "#B8862B", completed: "#1F7FA3" };
@@ -88,6 +111,72 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
                 <StatCard label="Tingkat Penyelesaian" :value="`${summary.completionRate}%`" :note="`${stats.SELESAI} dari ${stats.total} berkas selesai`" :icon="Target" tone="success" />
                 <StatCard label="Rata-rata Penyelesaian" :value="`${summary.averageCompletionDays} hari`" note="Dari berkas masuk sampai selesai" :icon="Clock3" tone="info" />
                 <StatCard label="Pertumbuhan Bulanan" :value="`${summary.monthlyGrowth > 0 ? '+' : ''}${summary.monthlyGrowth}%`" note="Berkas masuk vs bulan lalu" :icon="summary.monthlyGrowth >= 0 ? TrendingUp : TrendingDown" :tone="summary.monthlyGrowth >= 0 ? 'success' : 'danger'" />
+            </section>
+
+            <!-- Penilaian AI Gemini -->
+            <section aria-labelledby="ai-stats-title" class="rounded-2xl border border-[#E7C873] bg-gradient-to-b from-[#FFFBEF] to-white p-5 shadow-xs">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div class="min-w-0">
+                        <p class="inline-flex items-center gap-2 text-xs font-extrabold text-[#8A6420]"><Sparkles class="h-4 w-4" />Penilaian AI Gemini</p>
+                        <h2 id="ai-stats-title" class="mt-1 font-serif text-xl font-bold text-stone-900">Ringkasan dan rekomendasi</h2>
+                        <p v-if="aiAssessment" class="mt-1 text-xs text-stone-500">Dinilai {{ assessedAt }} · model {{ aiAssessment.model }}</p>
+                        <p v-else class="mt-1 text-xs text-stone-500">Belum ada penilaian untuk periode ini.</p>
+                    </div>
+                    <button
+                        v-if="aiConfigured"
+                        type="button"
+                        :disabled="assessing"
+                        class="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] px-5 text-sm font-black text-[#241b0c] shadow-md transition disabled:opacity-50"
+                        @click="requestAssessment"
+                    >
+                        <Sparkles class="h-4 w-4" />{{ assessing ? 'Menilai…' : aiAssessment ? 'Perbarui penilaian' : 'Minta penilaian' }}
+                    </button>
+                    <p v-else class="max-w-xs text-xs leading-relaxed text-stone-600">Aktifkan AI Gemini dan isi API key di Pengaturan → API Gemini.</p>
+                </div>
+                <p v-if="page.props.errors?.ai" role="alert" class="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{{ page.props.errors.ai }}</p>
+
+                <div v-if="aiAssessment" class="mt-4 grid gap-4 lg:grid-cols-2">
+                    <p class="text-sm leading-relaxed text-stone-800 lg:col-span-2">{{ aiAssessment.result.ringkasan }}</p>
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-emerald-700">Kekuatan</h3>
+                        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-800"><li v-for="item in aiAssessment.result.kekuatan" :key="item">{{ item }}</li></ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-black uppercase tracking-wider text-amber-700">Risiko</h3>
+                        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-800"><li v-for="item in aiAssessment.result.risiko" :key="item">{{ item }}</li></ul>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-[#8A6420]">Rekomendasi</h3>
+                        <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-800"><li v-for="item in aiAssessment.result.rekomendasi" :key="item">{{ item }}</li></ol>
+                    </div>
+                </div>
+
+                <details v-if="aiAssessment" class="mt-4 text-xs text-stone-600">
+                    <summary class="cursor-pointer font-bold">Data yang dikirim ke Gemini</summary>
+                    <pre class="mt-2 max-h-72 overflow-auto rounded-xl bg-stone-50 p-3 text-[11px] leading-relaxed">{{ JSON.stringify(aiAssessment.payload, null, 2) }}</pre>
+                </details>
+                <p class="mt-4 text-[11px] leading-relaxed text-stone-500">Penilaian AI adalah bantuan analisis dan keputusan tetap ada pada pimpinan. Hanya angka agregat yang dikirim, tanpa nama client, nomor berkas, atau nama pegawai.</p>
+            </section>
+
+            <!-- Keuangan periode -->
+            <section aria-label="Keuangan" class="space-y-3">
+                <h2 class="text-sm font-bold text-stone-900">Keuangan</h2>
+                <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <StatCard label="Pemasukan" :value="rupiah(insights.keuangan.pemasukan)" note="Pada periode" :icon="TrendingUp" tone="success" />
+                    <StatCard label="Pengeluaran" :value="rupiah(insights.keuangan.pengeluaran)" note="Pada periode" :icon="TrendingDown" tone="danger" />
+                    <StatCard label="Saldo Netto" :value="rupiah(insights.keuangan.saldoNetto)" note="Pemasukan dikurangi pengeluaran" :icon="Wallet" tone="gold" />
+                    <StatCard label="Piutang" :value="rupiah(insights.keuangan.piutangJumlah)" :note="`${insights.keuangan.piutangTagihan} tagihan · ${insights.keuangan.piutangJatuhTempo} jatuh tempo`" :icon="Receipt" tone="warning" />
+                </div>
+            </section>
+
+            <!-- Kehadiran bulan ini -->
+            <section aria-label="Kehadiran bulan ini" class="space-y-3">
+                <h2 class="text-sm font-bold text-stone-900">Kehadiran bulan ini</h2>
+                <div class="grid grid-cols-3 gap-3">
+                    <StatCard label="Hadir" :value="insights.kehadiranBulanIni.hadirBulanIni" :note="`dari ${insights.kehadiranBulanIni.pegawaiWajibAbsen} pegawai wajib absen`" :icon="UserCheck" tone="info" />
+                    <StatCard label="Terlambat" :value="insights.kehadiranBulanIni.terlambatBulanIni" :note="`${insights.kehadiranBulanIni.persentaseTerlambat}% dari yang hadir`" :icon="Clock3" tone="warning" />
+                    <StatCard label="Belum Check-out" :value="insights.kehadiranBulanIni.belumCheckOutBulanIni" note="Masih tercatat bekerja" :icon="UserX" tone="danger" />
+                </div>
             </section>
 
             <!-- Tren bulanan -->
