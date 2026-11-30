@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Icon3D from '@/Components/Icon3D.vue';
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import MobileHeader from "@/Components/MobileHeader.vue";
@@ -270,11 +271,11 @@ watch([() => page.url, appName, faviconUrl], queueBrowserBrandingSync);
 watch(primaryColor, (newColor) => applyPrimaryColor(newColor));
 
 const mobile = computed(() => [
-    { label: "Data Berkas", href: "/dashboard/jobs/inbound", icon: FolderOpen, color: 'text-amber-600', hideForOb: true },
-    { label: "Data Akta", href: "/dashboard/akta", icon: FileText, color: 'text-emerald-600', hideForOb: true },
-    { label: "Absensi", href: "/dashboard/pegawai/absensi/absenku", icon: Fingerprint, color: 'text-white' },
-    { label: "Data Tugas", href: "/dashboard/tasks", icon: ClipboardList, color: 'text-blue-600' },
-    { label: "Rekap Absen", href: "/dashboard/pegawai/absensi", icon: Clock, color: 'text-violet-600' },
+    { label: "Data Berkas", href: "/dashboard/jobs/inbound", icon: FolderOpen, icon3d: 'folder', color: 'text-amber-600', hideForOb: true },
+    { label: "Data Akta", href: "/dashboard/akta", icon: FileText, icon3d: 'book', color: 'text-emerald-600', hideForOb: true },
+    { label: "Absensi", href: "/dashboard/pegawai/absensi/absenku", icon: Fingerprint, icon3d: 'fp', color: 'text-white' },
+    { label: "Data Tugas", href: "/dashboard/tasks", icon: ClipboardList, icon3d: 'check', color: 'text-blue-600' },
+    { label: "Rekap Absen", href: "/dashboard/pegawai/absensi", icon: Clock, icon3d: 'clock', color: 'text-violet-600' },
 ].filter(item => !(role.value === 'OB' && item.hideForOb)));
 </script>
 
@@ -462,7 +463,7 @@ const mobile = computed(() => [
         <!-- Mobile Bottom Nav -->
         <nav aria-label="Navigasi mobile" class="fixed inset-x-0 bottom-0 z-40 flex items-end justify-around rounded-t-3xl border-t border-[#e7e2da] bg-[#fffefa] px-1 pt-2 shadow-[0_-4px_20px_rgba(0,0,0,.08)] md:hidden" style="padding-bottom:max(.5rem,env(safe-area-inset-bottom))">
             <Link v-for="item in mobile" :key="item.href" :href="item.href" class="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-center text-[10px] font-semibold leading-tight text-slate-700" :class="active(item.href) ? 'text-emerald-700' : ''">
-                <span :class="item.label === 'Absensi' ? '-mt-7 grid h-14 w-14 place-items-center rounded-full border-4 border-[#fffefa] bg-gradient-to-b from-emerald-400 to-emerald-900 text-white shadow-md' : ''"><component :is="item.icon" aria-hidden="true" :class="[item.color, item.label === 'Absensi' ? 'h-8 w-8' : 'h-7 w-7']" /></span><span>{{ item.label }}</span>
+                <span :class="item.label === 'Absensi' ? '-mt-7 grid h-14 w-14 place-items-center rounded-full border-4 border-[#fffefa] bg-gradient-to-b from-emerald-400 to-emerald-900 text-white shadow-md' : ''"><Icon3D :name="item.icon3d" :class="item.label === 'Absensi' ? 'h-10 w-10' : 'h-8 w-8'" /></span><span>{{ item.label }}</span>
             </Link>
         </nav>
     </div>

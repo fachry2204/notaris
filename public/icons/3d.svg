@@ -1,0 +1,334 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="d-search" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-search" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
+      <radialGradient id="gs-search" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#334155" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-search)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-search)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#334155" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g>
+    </symbol>
+<symbol id="d-filter" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-filter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
+      <radialGradient id="gs-filter" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#334155" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-filter)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-filter)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#334155" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M4 6h16M7 12h10M10 18h4"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10M10 18h4"/></g>
+    </symbol>
+<symbol id="d-bell" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-bell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <radialGradient id="gs-bell" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#b45309" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-bell)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-bell)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#b45309" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></g>
+    </symbol>
+<symbol id="d-user" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-user" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+      <radialGradient id="gs-user" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#475569" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-user)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-user)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g>
+    </symbol>
+<symbol id="d-users" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-users" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <radialGradient id="gs-users" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#0369a1" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-users)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-users)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#0369a1" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></g>
+    </symbol>
+<symbol id="d-file" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-file" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+      <radialGradient id="gs-file" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#1d4ed8" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-file)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-file)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#1d4ed8" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></g>
+    </symbol>
+<symbol id="d-folder" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-folder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <radialGradient id="gs-folder" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#b45309" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-folder)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-folder)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#b45309" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></g>
+    </symbol>
+<symbol id="d-cal" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-cal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#be185d"/></linearGradient>
+      <radialGradient id="gs-cal" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#be185d" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-cal)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-cal)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#be185d" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></g>
+    </symbol>
+<symbol id="d-clock" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-clock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#be123c"/></linearGradient>
+      <radialGradient id="gs-clock" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#be123c" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-clock)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-clock)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#be123c" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g>
+    </symbol>
+<symbol id="d-wallet" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-wallet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+      <radialGradient id="gs-wallet" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#0f766e" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-wallet)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-wallet)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#0f766e" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></g>
+    </symbol>
+<symbol id="d-receipt" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-receipt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></linearGradient>
+      <radialGradient id="gs-receipt" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#c2410c" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-receipt)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-receipt)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#c2410c" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></g>
+    </symbol>
+<symbol id="d-chart" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-chart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#7e22ce"/></linearGradient>
+      <radialGradient id="gs-chart" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#7e22ce" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-chart)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-chart)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#7e22ce" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></g>
+    </symbol>
+<symbol id="d-camera" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-camera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <radialGradient id="gs-camera" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#b45309" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-camera)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-camera)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#b45309" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g>
+    </symbol>
+<symbol id="d-pin" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+      <radialGradient id="gs-pin" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#475569" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-pin)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-pin)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></g>
+    </symbol>
+<symbol id="d-check" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-check" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+      <radialGradient id="gs-check" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#0f766e" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-check)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-check)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#0f766e" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="m5 12 5 5 9-10"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></g>
+    </symbol>
+<symbol id="d-alert" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-alert" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+      <radialGradient id="gs-alert" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#b91c1c" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-alert)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-alert)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#b91c1c" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></g>
+    </symbol>
+<symbol id="d-gear" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-gear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
+      <radialGradient id="gs-gear" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#334155" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-gear)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-gear)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#334155" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></g>
+    </symbol>
+<symbol id="d-shield" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-shield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+      <radialGradient id="gs-shield" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#b45309" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-shield)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-shield)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#b45309" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></g>
+    </symbol>
+<symbol id="d-plus" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-plus" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+      <radialGradient id="gs-plus" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#15803d" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-plus)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-plus)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#15803d" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 5v14M5 12h14"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g>
+    </symbol>
+<symbol id="d-fp" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-fp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#064636"/></linearGradient>
+      <radialGradient id="gs-fp" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#064636" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-fp)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-fp)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#064636" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.3 4M14 13c0 2.4 0 6.4-1 8.9M2 12a10 10 0 0 1 18-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .3-2M9 6.8a6 6 0 0 1 9 5.2v2M17.3 21c.1-.6.4-2.3.5-3"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.3 4M14 13c0 2.4 0 6.4-1 8.9M2 12a10 10 0 0 1 18-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .3-2M9 6.8a6 6 0 0 1 9 5.2v2M17.3 21c.1-.6.4-2.3.5-3"/></g>
+    </symbol>
+<symbol id="d-brief" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-brief" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+      <radialGradient id="gs-brief" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#5b21b6" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-brief)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-brief)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#5b21b6" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></g>
+    </symbol>
+<symbol id="d-home" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-home" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+      <radialGradient id="gs-home" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#15803d" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-home)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-home)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#15803d" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></g>
+    </symbol>
+<symbol id="d-grid" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-grid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#4338ca"/></linearGradient>
+      <radialGradient id="gs-grid" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#4338ca" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-grid)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-grid)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#4338ca" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g>
+    </symbol>
+<symbol id="d-star" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#ca8a04"/></linearGradient>
+      <radialGradient id="gs-star" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#ca8a04" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-star)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-star)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#ca8a04" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2-4.5-4.4 6.2-.9z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2-4.5-4.4 6.2-.9z"/></g>
+    </symbol>
+<symbol id="d-send" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-send" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+      <radialGradient id="gs-send" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#475569" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-send)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-send)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></g>
+    </symbol>
+<symbol id="d-back" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient>
+      <radialGradient id="gs-back" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#334155" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-back)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-back)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#334155" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="m15 18-6-6 6-6"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></g>
+    </symbol>
+<symbol id="d-chev" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-chev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+      <radialGradient id="gs-chev" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#475569" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-chev)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-chev)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="m9 18 6-6-6-6"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></g>
+    </symbol>
+<symbol id="d-msg" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-msg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ade80"/><stop offset="1" stop-color="#128c7e"/></linearGradient>
+      <radialGradient id="gs-msg" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#128c7e" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-msg)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-msg)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#128c7e" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></g>
+    </symbol>
+<symbol id="d-upload" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-upload" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#0369a1"/></linearGradient>
+      <radialGradient id="gs-upload" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#0369a1" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-upload)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-upload)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#0369a1" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></g>
+    </symbol>
+<symbol id="d-pen" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-pen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset="1" stop-color="#a21caf"/></linearGradient>
+      <radialGradient id="gs-pen" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#a21caf" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-pen)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-pen)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#a21caf" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></g>
+    </symbol>
+<symbol id="d-coin" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-coin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#a16207"/></linearGradient>
+      <radialGradient id="gs-coin" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#a16207" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-coin)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-coin)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#a16207" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3-1.7"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3-1.7"/></g>
+    </symbol>
+<symbol id="d-book" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-book" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient>
+      <radialGradient id="gs-book" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#047857" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-book)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-book)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#047857" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M4 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H4zM20 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H4zM20 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></g>
+    </symbol>
+<symbol id="d-out" viewBox="0 0 64 64">
+      <defs><linearGradient id="gd-out" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#94a3b8"/><stop offset="1" stop-color="#475569"/></linearGradient>
+      <radialGradient id="gs-out" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+      <rect x="4" y="8" width="56" height="54" rx="18" fill="#475569" opacity="0.38"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="url(#gd-out)"/>
+      <rect x="3" y="3" width="58" height="56" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.5"/>
+      <ellipse cx="32" cy="18" rx="24" ry="14" fill="url(#gs-out)"/>
+      <g transform="translate(16 17.5) scale(1.333)" fill="none" stroke="#475569" stroke-opacity="0.55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" transform-origin="0 0"><g transform="translate(0 1.4)"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></g></g>
+      <g transform="translate(16 16) scale(1.333)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></g>
+    </symbol>
+</defs>
+</svg>

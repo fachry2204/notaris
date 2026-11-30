@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import MobileHeader from '@/Components/MobileHeader.vue';
+import Icon3D from '@/Components/Icon3D.vue';
 import { CalendarDays, CheckCircle2, ChevronRight, ClipboardList, Clock3, FileBarChart, FileText, Fingerprint, FolderOpen, MapPin } from '@lucide/vue';
 
 const props = defineProps<{
@@ -89,24 +90,24 @@ const checkInTime = computed(() => {
     <!-- Ringkasan -->
     <div :class="attendanceEnabled ? 'mt-4' : '-mt-10'" class="relative z-10 grid grid-cols-3 gap-2.5">
       <Link href="/dashboard/jobs/inbound" class="rounded-2xl border border-amber-100 bg-gradient-to-b from-[#FFF8EA] to-white p-3.5 shadow-sm">
-        <FolderOpen class="h-6 w-6 text-amber-600" />
+        <span class="block h-11 w-11"><Icon3D name="folder" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Berkas Saya</p>
         <p class="text-2xl font-black text-stone-900">{{ staffWork?.assigned ?? 0 }}</p>
       </Link>
       <Link v-if="user?.role !== 'OB'" href="/dashboard/akta" class="rounded-2xl border border-emerald-100 bg-gradient-to-b from-[#EEF8F2] to-white p-3.5 shadow-sm">
-        <FileText class="h-6 w-6 text-emerald-700" />
+        <span class="block h-11 w-11"><Icon3D name="book" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Data Akta</p>
         <p class="text-xs font-semibold text-emerald-800">Lihat daftar</p>
       </Link>
       <Link v-if="attendanceEnabled" href="/dashboard/pegawai/absensi" class="rounded-2xl border border-sky-100 bg-gradient-to-b from-[#EEF6FC] to-white p-3.5 shadow-sm">
-        <CalendarDays class="h-6 w-6 text-sky-700" />
+        <span class="block h-11 w-11"><Icon3D name="cal" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Kehadiran</p>
         <p class="text-xs font-semibold text-sky-800">Lihat rekap</p>
       </Link>
     </div>
 
     <Link v-if="user?.source === 'user' && user?.id" :href="`/dashboard/productivity/${encodeURIComponent(user.id)}`" class="mt-4 flex items-center justify-between rounded-2xl border border-amber-200 bg-white p-4 text-stone-900 shadow-sm">
-      <span class="flex items-center gap-2.5 text-sm font-bold"><FileBarChart class="h-5 w-5 text-amber-600" /> KPI Karyawan</span>
+      <span class="flex items-center gap-3 text-sm font-bold"><span class="block h-9 w-9"><Icon3D name="chart" /></span> KPI Karyawan</span>
       <ChevronRight class="h-4 w-4 text-stone-400" />
     </Link>
 
@@ -118,7 +119,7 @@ const checkInTime = computed(() => {
       <p v-if="!staffWork?.upcoming?.length" class="py-5 text-xs text-stone-500">Tidak ada pekerjaan aktif.</p>
       <div v-else class="mt-2 divide-y divide-stone-100">
         <Link v-for="job in staffWork.upcoming.slice(0, 3)" :key="job.id" :href="user?.role === 'OB' ? '/dashboard/tasks' : `/dashboard/jobs/${job.jobType}/${job.id}`" class="flex items-center gap-3 py-3">
-          <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50"><FileText class="h-4.5 w-4.5 text-amber-600" /></span>
+          <span class="block h-9 w-9 shrink-0"><Icon3D name="file" /></span>
           <span class="min-w-0 flex-1">
             <strong class="block truncate text-xs">{{ job.title }}</strong>
             <span class="text-[11px] text-stone-500">{{ job.trackingCode }}</span>
