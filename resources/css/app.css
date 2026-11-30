@@ -339,3 +339,15 @@ button.save-action svg { color: inherit; }
   .mobile-cards td:not([data-label]) { justify-content: center; }
   .mobile-cards td:empty { display: none; }
 }
+
+/* Dokumen cetak di layar HP: tabel item bisa digeser ke samping, tidak terpotong. */
+@media (max-width: 767px) {
+  .document-items-table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+/* Tombol di mobile dibuat lebih kecil; input dan select tidak diubah. */
+@media (max-width: 767px) {
+  .kpi-button, .kpi-button-secondary { min-height: 36px; padding: 7px 12px; font-size: 0.78rem; border-radius: 999px; }
+  main button[class~="h-11"], main a[class~="h-11"] { height: 2.5rem; font-size: 0.8rem; padding-left: 0.85rem; padding-right: 0.85rem; }
+  main button[class~="min-h-11"], main a[class~="min-h-11"] { min-height: 2.5rem; }
+}

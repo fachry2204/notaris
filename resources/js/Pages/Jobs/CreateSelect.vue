@@ -55,7 +55,7 @@ const formUrl = (type: string) => {
             >
                 Client dari Invoice akan otomatis dipilih pada formulir berkas.
             </div>
-            <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div class="mt-6 grid gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                 <Link
                     v-for="item in items"
                     :key="item.type"
@@ -63,27 +63,27 @@ const formUrl = (type: string) => {
                     class="job-type-card group flex flex-col rounded-2xl border bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md sm:p-5"
                 >
                     <div class="flex items-center gap-3">
-                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-pink-50 text-lg font-black text-pink-600" aria-hidden="true">+</span>
-                        <h2 class="text-lg font-black leading-6">{{ item.title }}</h2>
+                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-pink-50 text-base font-black text-pink-600 md:h-10 md:w-10 md:rounded-xl md:text-lg" aria-hidden="true">+</span>
+                        <h2 class="text-sm font-black leading-5 md:text-lg md:leading-6">{{ item.title }}</h2>
                     </div>
-                    <p class="mt-3 flex-1 text-sm leading-5 text-slate-500">
+                    <p class="mt-3 hidden flex-1 text-sm leading-5 text-slate-500 md:block">
                         {{ item.desc }}
                     </p>
-                    <p class="mt-3 text-sm font-bold text-pink-600">Buka formulir →</p>
+                    <p class="mt-3 hidden text-sm font-bold text-pink-600 md:block">Buka formulir →</p>
                 </Link>
             </div>
             <section v-if="!sourceInvoiceId" class="mt-6">
                 <h2 class="text-xl font-black">Registrasi Surat Notaris</h2>
                 <p class="mt-2 text-sm text-stone-600">Pilih jenis surat untuk mengisi data dan melihat daftar surat yang telah disimpan.</p>
-                <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                    <article v-for="item in registers" :key="item.kind" class="register-card flex flex-col rounded-2xl border border-[#e9decd] bg-white p-4 shadow-sm sm:p-5">
+                <div class="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-4">
+                    <article v-for="item in registers" :key="item.kind" class="register-card flex flex-col rounded-2xl border border-[#e9decd] bg-white p-3 shadow-sm sm:p-5">
                         <div class="flex items-center gap-3">
-                            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="item.color"><component :is="item.icon" class="h-5 w-5" aria-hidden="true"/></span>
-                            <h3 class="text-lg font-black leading-6">{{item.title}}</h3>
+                            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg md:h-10 md:w-10 md:rounded-xl" :class="item.color"><component :is="item.icon" class="h-4 w-4 md:h-5 md:w-5" aria-hidden="true"/></span>
+                            <h3 class="text-sm font-black leading-5 md:text-lg md:leading-6">{{item.title}}</h3>
                         </div>
-                        <p class="mt-3 flex-1 text-sm leading-5 text-stone-600">{{item.description}}</p>
-                        <Link :href="`/dashboard/jobs/registers/${item.kind}/new`" class="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#806329] px-4 text-sm font-bold text-white">Buka formulir<ArrowRight class="h-4 w-4"/></Link>
-                        <Link :href="`/dashboard/jobs/registers/${item.kind}`" :aria-label="`Lihat daftar ${item.title}`" class="mt-1 inline-flex min-h-11 items-center justify-center text-sm font-bold text-[#806329]">Lihat daftar</Link>
+                        <p class="mt-3 hidden flex-1 text-sm leading-5 text-stone-600 md:block">{{item.description}}</p>
+                        <Link :href="`/dashboard/jobs/registers/${item.kind}/new`" class="mt-2 inline-flex min-h-9 items-center justify-center gap-2 rounded-xl bg-[#806329] px-3 text-xs font-bold text-white md:mt-3 md:min-h-11 md:px-4 md:text-sm">Buka formulir<ArrowRight class="h-4 w-4"/></Link>
+                        <Link :href="`/dashboard/jobs/registers/${item.kind}`" :aria-label="`Lihat daftar ${item.title}`" class="mt-1 hidden min-h-11 items-center justify-center text-sm font-bold text-[#806329] md:inline-flex">Lihat daftar</Link>
                     </article>
                 </div>
             </section>

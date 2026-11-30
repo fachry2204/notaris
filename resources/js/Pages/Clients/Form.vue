@@ -164,38 +164,38 @@ const villageOptions = computed(() => toOptions(regions.villages));
                     Silakan pilih kategori client yang ingin Anda daftarkan.
                 </p>
             </div>
-            <div class="grid gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-4">
                 <button
                     @click="choose('individual')"
-                    class="group flex flex-col items-center rounded-3xl border-2 border-slate-100 bg-white p-6 hover:border-pink-500/50"
+                    class="group flex flex-row items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-3 text-left hover:border-pink-500/50 md:flex-col md:rounded-3xl md:p-6 md:text-center"
                 >
                     <span
-                        class="grid h-16 w-16 place-items-center rounded-2xl bg-pink-500/10 text-pink-500"
-                        ><User class="h-8 w-8"
+                        class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-pink-500/10 text-pink-500 md:h-16 md:w-16 md:rounded-2xl"
+                        ><User class="h-5 w-5 md:h-8 md:w-8"
                     /></span>
-                    <h3 class="mt-4 text-lg font-black">Perorangan</h3>
-                    <p class="my-3 text-[10px] text-slate-500">
+                    <h3 class="text-base font-black md:mt-4 md:text-lg">Perorangan</h3>
+                    <p class="my-3 hidden text-[10px] text-slate-500 md:block">
                         Data client individu atau perseorangan.
                     </p>
                     <span
-                        class="mt-auto flex items-center gap-2 rounded-xl bg-pink-500/10 px-6 py-3 text-[10px] font-black uppercase text-pink-500"
+                        class="mt-auto hidden items-center gap-2 rounded-xl bg-pink-500/10 md:flex px-6 py-3 text-[10px] font-black uppercase text-pink-500"
                         >Pilih Perorangan<ArrowRight class="h-4 w-4"
                     /></span>
                 </button>
                 <button
                     @click="choose('corporate')"
-                    class="group flex flex-col items-center rounded-3xl border-2 border-slate-100 bg-white p-6 hover:border-blue-500/50"
+                    class="group flex flex-row items-center gap-3 rounded-2xl border-2 border-slate-100 bg-white p-3 text-left hover:border-blue-500/50 md:flex-col md:rounded-3xl md:p-6 md:text-center"
                 >
                     <span
-                        class="grid h-16 w-16 place-items-center rounded-2xl bg-blue-500/10 text-blue-500"
-                        ><Building2 class="h-8 w-8"
+                        class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-500 md:h-16 md:w-16 md:rounded-2xl"
+                        ><Building2 class="h-5 w-5 md:h-8 md:w-8"
                     /></span>
-                    <h3 class="mt-4 text-lg font-black">Badan Hukum</h3>
-                    <p class="my-3 text-[10px] text-slate-500">
+                    <h3 class="text-base font-black md:mt-4 md:text-lg">Badan Hukum</h3>
+                    <p class="my-3 hidden text-[10px] text-slate-500 md:block">
                         Perusahaan, yayasan, koperasi, atau instansi.
                     </p>
                     <span
-                        class="mt-auto flex items-center gap-2 rounded-xl bg-blue-500/10 px-6 py-3 text-[10px] font-black uppercase text-blue-500"
+                        class="mt-auto hidden items-center gap-2 rounded-xl bg-blue-500/10 md:flex px-6 py-3 text-[10px] font-black uppercase text-blue-500"
                         >Pilih Badan Hukum<ArrowRight class="h-4 w-4"
                     /></span>
                 </button>

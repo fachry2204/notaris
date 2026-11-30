@@ -71,22 +71,22 @@ const input =
                         </p>
                     </div>
                 </header>
-                <form @submit.prevent="save" class="space-y-8 p-8">
-                    <div class="grid gap-6 md:grid-cols-2">
-                        <label
+                <form @submit.prevent="save" class="space-y-8 p-5 sm:p-8">
+                    <div class="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">
+                        <label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Nama Lengkap</span
                             ><input
                                 v-model="f.fullName"
                                 required
                                 :class="input" /></label
-                        ><label
+                        ><label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Username</span
                             ><input
                                 v-model="f.username"
                                 :disabled="!!staff"
                                 required
                                 :class="input" /></label
-                        ><label
+                        ><label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Email</span
                             ><input
                                 v-model="f.email"
@@ -94,10 +94,10 @@ const input =
                                 required
                                 :class="input" /></label
                         ><label class="block"><span class="label">Divisi (opsional)</span><input v-model="f.division" :class="input" maxlength="120" placeholder="Contoh: Administrasi" /></label>
-                        <label
+                        <label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Nomor Handphone</span
                             ><input v-model="f.phone" :class="input" /></label
-                        ><label v-if="staff"
+                        ><label class="flex min-w-0 flex-col gap-2" v-if="staff"
                             ><span class="label">Password (kosongkan jika tetap)</span
                             ><input
                                 v-model="f.password"
@@ -107,7 +107,7 @@ const input =
                         ><div v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
                             Akun login dibuat otomatis dengan password awal <strong>123456789</strong>.
                         </div
-                        ><label
+                        ><label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Hak Akses</span
                             ><select v-model="f.role" :class="input">
                                 <option
@@ -121,13 +121,13 @@ const input =
                                     {{ x }}
                                 </option>
                             </select></label
-                        ><label
+                        ><label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Tanggal Lahir</span
                             ><input
                                 v-model="f.birthday"
                                 type="date"
                                 :class="input" /></label
-                        ><label v-if="staff"
+                        ><label class="flex min-w-0 flex-col gap-2" v-if="staff"
                             ><span class="label">Status Akun</span
                             ><select v-model="f.isActive" :class="input">
                                 <option :value="true">Aktif</option>
