@@ -15,7 +15,7 @@ const locate=()=>{
 const save=()=>form.put('/dashboard/pegawai/absensi/settings',{preserveScroll:true});
 </script>
 <template><Head title="Pengaturan Absensi"/><AppLayout><main class="attendance-settings mx-auto max-w-[1500px] space-y-5 p-4 sm:p-6">
-<Link href="/dashboard/pegawai/absensi" class="inline-flex items-center gap-2 text-sm font-semibold text-amber-900"><ArrowLeft class="h-4 w-4"/>Kembali ke Absensi</Link>
+<Link href="/dashboard/pegawai/absensi" class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#E2D8C6] bg-white px-4 text-sm font-bold text-stone-700"><ArrowLeft class="h-4 w-4"/>Kembali ke Absensi</Link>
 <div class="flex flex-wrap items-center justify-between gap-4"><div><p class="eyebrow">MANAJEMEN KARYAWAN</p><h1>Pengaturan Absensi</h1><p class="muted mt-2">Kelola jam kantor, cuti tahunan, serta lokasi dan radius absen Office.</p></div><button type="submit" form="attendance-settings-form" class="save-action action-save" :disabled="form.processing"><Save class="h-4 w-4"/>{{ form.processing?'Menyimpan...':'Simpan Pengaturan' }}</button></div>
 <p v-if="page.props.flash?.success" role="status" class="notice">{{ page.props.flash.success }}</p><div v-if="form.hasErrors" role="alert" class="errors">{{ Object.values(form.errors).join(' ') }}</div>
 <form id="attendance-settings-form" class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]" @submit.prevent="save">

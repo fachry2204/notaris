@@ -394,7 +394,7 @@ const cardStatusStyle = (x: any) => {
                 <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
                     <div class="flex items-center gap-3 text-rose-700"><Trash2 class="h-6 w-6" /><h2 id="delete-attendance-title" class="text-lg font-black">Hapus data absensi?</h2></div>
                     <p class="mt-3 text-sm text-slate-600">Data absensi <strong>{{ pendingDelete.staffName || 'pegawai' }}</strong> pada <strong>{{ date(pendingDelete.date) }}</strong> akan dipindahkan ke Trash selama 30 hari. Admin atau pimpinan dapat memulihkannya.</p>
-                    <div class="mt-6 flex justify-end gap-3"><button type="button" :disabled="deleting" @click="pendingDelete = null" class="rounded-xl border px-4 py-2 text-sm font-bold">Batal</button><button type="button" :disabled="deleting" @click="remove" class="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{{ deleting ? 'Menghapus...' : 'Ya, hapus' }}</button></div>
+                    <div class="mt-6 flex justify-end gap-3"><button type="button" :disabled="deleting" @click="pendingDelete = null" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E2D8C6] bg-white px-5 text-sm font-bold text-stone-700">Batal</button><button type="button" :disabled="deleting" @click="remove" class="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{{ deleting ? 'Menghapus...' : 'Ya, hapus' }}</button></div>
                 </div>
             </div>
 

@@ -206,7 +206,7 @@ const villageOptions = computed(() => toOptions(regions.villages));
                         ? `/dashboard/invoice/${sourceInvoiceId}`
                         : '/dashboard/clients'
                 "
-                class="inline-flex items-center gap-2 text-[10px] font-bold uppercase text-slate-500"
+                class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#E2D8C6] bg-white px-4 text-sm font-bold text-stone-700"
                 ><ArrowLeft class="h-3 w-3" />{{
                     sourceInvoiceId
                         ? "Kembali ke Invoice"

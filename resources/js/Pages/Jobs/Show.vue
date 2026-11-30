@@ -797,7 +797,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                         <label class="block text-xs font-bold text-slate-600">Invoice<SmartSelect v-model="invoiceForm.invoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required /></label>
                         <p v-if="!filteredInvoices.length" class="text-xs text-slate-500">Tidak ada invoice yang sesuai.</p>
                         <p v-if="invoiceForm.errors.invoiceId" role="alert" class="text-xs font-bold text-red-600">{{ invoiceForm.errors.invoiceId }}</p>
-                        <div class="flex flex-wrap gap-2"><button type="submit" :disabled="invoiceForm.processing || !invoiceForm.invoiceId" class="save-action h-10 rounded-xl bg-pink-600 px-4 text-xs font-black text-white disabled:opacity-50">{{ invoiceForm.processing ? 'Menyimpan...' : 'Hubungkan Invoice' }}</button><button type="button" @click="showInvoicePicker = false; invoiceForm.clearErrors()" class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700">Batal</button></div>
+                        <div class="flex flex-wrap gap-2"><button type="submit" :disabled="invoiceForm.processing || !invoiceForm.invoiceId" class="save-action h-11 rounded-xl bg-pink-600 px-5 text-xs font-black text-white disabled:opacity-50">{{ invoiceForm.processing ? 'Menyimpan...' : 'Hubungkan Invoice' }}</button><button type="button" @click="showInvoicePicker = false; invoiceForm.clearErrors()" class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700">Batal</button></div>
                     </form>
 
                     <div

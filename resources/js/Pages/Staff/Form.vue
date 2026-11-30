@@ -162,11 +162,11 @@ const input =
                                     ? `/dashboard/pegawai/${staff.id}`
                                     : '/dashboard/pegawai/data'
                             "
-                            class="flex h-13 items-center gap-2 rounded-2xl px-7 font-bold text-slate-500"
+                            class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E2D8C6] bg-white px-6 font-bold text-stone-700 transition hover:bg-stone-50"
                             ><X />Batal</Link
                         ><button
                             :disabled="f.processing"
-                            class="save-action flex h-13 items-center gap-2 rounded-2xl bg-pink-500 px-10 font-black text-white shadow-xl shadow-pink-500/20"
+                            class="save-action inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-pink-500 px-8 font-black text-white shadow-lg shadow-pink-500/20 disabled:opacity-50"
                         >
                             <Save />{{
                                 f.processing ? "Menyimpan..." : "Simpan Data"

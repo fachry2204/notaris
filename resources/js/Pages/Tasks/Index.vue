@@ -481,7 +481,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                     <label class="block text-sm font-semibold">Target selesai (opsional)<input v-model="statusForm.targetDate" type="date" class="mt-1 block w-full rounded-lg border border-slate-300 p-2" /></label>
                     <label class="block text-sm font-semibold">Alasan perubahan<textarea v-model="statusForm.reason" required maxlength="1000" class="mt-1 block w-full rounded-lg border border-slate-300 p-2"></textarea></label>
                     <p v-if="Object.keys(page.props.errors || {}).length" role="alert" class="text-sm text-red-700">{{ Object.values(page.props.errors || {}).join(' ') }}</p>
-                    <div class="flex justify-end gap-2"><button type="button" class="rounded-lg border px-4 py-2" @click="statusTask = null">Batal</button><button type="submit" class="save-action rounded-lg bg-amber-600 px-4 py-2 font-bold text-white">Simpan</button></div>
+                    <div class="flex justify-end gap-2"><button type="button" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#E2D8C6] bg-white px-5 text-sm font-bold text-stone-700" @click="statusTask = null">Batal</button><button type="submit" class="save-action inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-600 px-6 font-bold text-white">Simpan</button></div>
                 </form>
             </div>
         <DataPagination :data="tasks" navigation-only />
