@@ -474,13 +474,13 @@ onMounted(async () => {
                 <span class="grid h-12 w-12 place-items-center rounded-2xl border border-amber-200 bg-white text-amber-800"><Clock class="h-6 w-6" /></span>
                 <h2 id="overtime-choice-title" class="mt-4 font-serif text-xl font-bold text-[#17120a]">Anda sudah melewati jam pulang</h2>
                 <p class="mt-2 text-sm leading-relaxed text-amber-950">Jam pulang kantor sudah lewat lebih dari 1 jam. Apakah Anda ingin mengajukan lembur?</p>
-                <p class="mt-2 text-xs text-amber-900">Jika ya, Anda melakukan absen lembur. Jika tidak, Anda melakukan absen pulang.</p>
-                <div class="mt-5 grid gap-3 sm:grid-cols-2">
-                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#064636] px-4 text-sm font-black text-white shadow-md" @click="chooseOvertime">
-                        <Clock class="h-4 w-4" /> Ya, ajukan lembur
+                <p class="mt-2 text-xs text-amber-900">Jika mengajukan lembur, Anda melakukan absen lembur. Jika tidak, Anda melakukan absen pulang.</p>
+                <div class="mt-5 grid gap-3">
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 text-sm font-black text-white shadow-md transition hover:bg-rose-700" @click="chooseCheckout">
+                        <Fingerprint class="h-4 w-4" /> Absen Pulang
                     </button>
-                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl border border-[#d8c9aa] bg-white px-4 text-sm font-black text-[#514a3e]" @click="chooseCheckout">
-                        <Fingerprint class="h-4 w-4" /> Tidak, absen pulang
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] px-4 text-sm font-black text-[#241b0c] shadow-[0_8px_18px_rgba(120,80,10,.25)] transition hover:brightness-105" @click="chooseOvertime">
+                        <Clock class="h-4 w-4" /> Mengajukan Lembur
                     </button>
                 </div>
             </section>
