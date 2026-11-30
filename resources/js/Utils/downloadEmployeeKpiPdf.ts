@@ -156,7 +156,7 @@ export async function createEmployeeKpiPdf(data: ReportData, branding: Branding 
     ].map(s => ({ ...s, count: data.tasks.filter(t => (t.workStatus || null) === s.status).length }));
     const labels: Record<string, string> = { PENDING: 'Menunggu', PROSES: 'Dalam proses', SELESAI: 'Selesai', CANCELLED: 'Dibatalkan' };
     const delta = (current: number, previous?: number) => previous == null ? 'Data saat laporan dibuat' : `${current - previous >= 0 ? '+' : ''}${current - previous} dari periode sebelumnya`;
-    const role = ({ STAFFADMIN: 'Staff Admin', ADMINISTRATOR: 'Administrator', PIMPINAN: 'Pimpinan', OB: 'Support Officer' } as Record<string, string>)[employee.role] || employee.role || '-';
+    const role = ({ STAFFADMIN: 'Staff Admin', ADMINISTRATOR: 'Administrator', PIMPINAN: 'Pimpinan', SUPPORT_OFFICER: 'Support Officer' } as Record<string, string>)[employee.role] || employee.role || '-';
 
     // Clip one continuous ribbon and shade along its length, rather than across
     // its thickness (which would make the ribbon look like a rounded tube).

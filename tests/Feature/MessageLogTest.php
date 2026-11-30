@@ -51,14 +51,14 @@ class MessageLogTest extends TestCase
         $this->assertStringContainsString('Rp 50.000', $body);
         Mail::assertSent(SystemNotificationMail::class, fn ($mail) => $mail->body === $body);
         try {
-            $gateway->sendWhatsapp('attendance', ['clientPhone' => '081398765432', 'employeeName' => 'Pegawai OB', 'recipientRole' => 'OB']);
+            $gateway->sendWhatsapp('attendance', ['clientPhone' => '081398765432', 'employeeName' => 'Pegawai Support Officer', 'recipientRole' => 'SUPPORT_OFFICER']);
             $this->fail('Gateway failure must be propagated.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('Fonnte', $exception->getMessage());
         }
-        $failed = DB::table('message_logs')->where('recipient_name', 'Pegawai OB')->first();
+        $failed = DB::table('message_logs')->where('recipient_name', 'Pegawai Support Officer')->first();
         $this->assertSame('FAILED', $failed->status);
-        $this->assertSame('OB', $failed->recipient_position);
+        $this->assertSame('SUPPORT_OFFICER', $failed->recipient_position);
         $this->assertStringNotContainsString('private-wa-token', $failed->status_note);
         $this->assertStringNotContainsString('{nama_karyawan}', $failed->body);
     }

@@ -13,7 +13,7 @@ class MessageLogController extends Controller
             'q' => 'nullable|string|max:200',
             'channel' => 'nullable|in:email,whatsapp',
             'status' => 'nullable|in:SENDING,ACCEPTED,FAILED',
-            'position' => 'nullable|in:STAFFADMIN,OB,ADMINISTRATOR,PIMPINAN,CLIENT,TEST',
+            'position' => 'nullable|in:STAFFADMIN,SUPPORT_OFFICER,ADMINISTRATOR,PIMPINAN,CLIENT,TEST',
             'page' => 'nullable|integer|min:1|max:100000',
         ]);
         $query = DB::table('message_logs');

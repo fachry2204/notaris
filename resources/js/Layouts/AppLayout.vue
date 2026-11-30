@@ -93,7 +93,7 @@ const sections = [
                 "Dashboard",
                 LayoutDashboard,
                 "/dashboard",
-                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"],
+                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
             ],
             [
                 "Statistik",
@@ -165,13 +165,13 @@ const sections = [
                 "Data Tugas",
                 ClipboardList,
                 "/dashboard/tasks",
-                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"],
+                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
             ],
             [
                 "Absensi",
                 Clock,
                 "/dashboard/pegawai/absensi",
-                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"],
+                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
             ],
             [
                 "Laporan Absensi",
@@ -189,7 +189,7 @@ const sections = [
                 "KPI Karyawan",
                 FileBarChart,
                 user.value?.source === "user" && user.value?.id ? `/dashboard/productivity/${encodeURIComponent(user.value.id)}` : "/dashboard/productivity",
-                ["STAFFADMIN", "OB"],
+                ["STAFFADMIN", "SUPPORT_OFFICER"],
             ],
         ],
     },
@@ -284,7 +284,7 @@ watch([() => page.url, appName, faviconUrl], queueBrowserBrandingSync);
 watch(primaryColor, (newColor) => applyPrimaryColor(newColor));
 
 // Navigasi bawah mobile: Admin & Pimpinan memakai Beranda-Berkas-Tambah-Keuangan-Menu,
-// staff dan OB memakai Berkas-Akta-Absensi-Tugas-Rekap (tombol tengah = Absensi).
+// staff dan Support Officer memakai Berkas-Akta-Absensi-Tugas-Rekap (tombol tengah = Absensi).
 const isManagerRole = computed(() => ["ADMINISTRATOR", "PIMPINAN"].includes(role.value));
 const mobile = computed(() => (isManagerRole.value ? [
     { label: "Beranda", href: "/dashboard", icon: Home, icon3d: 'home', color: '' },
@@ -298,7 +298,7 @@ const mobile = computed(() => (isManagerRole.value ? [
     { label: "Absensi", href: "/dashboard/pegawai/absensi/absenku", icon: Fingerprint, icon3d: 'fp', color: 'text-white', fab: true },
     { label: "Data Tugas", href: "/dashboard/tasks", icon: ClipboardList, icon3d: 'check', color: 'text-blue-600' },
     { label: "Rekap Absen", href: "/dashboard/pegawai/absensi", icon: Clock, icon3d: 'clock', color: 'text-violet-600' },
-]).filter(item => !(role.value === 'OB' && item.hideForOb)));
+]).filter(item => !(role.value === 'SUPPORT_OFFICER' && item.hideForOb)));
 </script>
 
 <template>
@@ -393,7 +393,7 @@ const mobile = computed(() => (isManagerRole.value ? [
                     >
                         <Menu class="h-5 w-5" />
                     </button>
-                    <form v-if="role !== 'OB'" class="relative flex-1 max-w-lg" role="search" @submit.prevent="submitSearch">
+                    <form v-if="role !== 'SUPPORT_OFFICER'" class="relative flex-1 max-w-lg" role="search" @submit.prevent="submitSearch">
                         <Search class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                         <input
                             v-model="searchQuery"

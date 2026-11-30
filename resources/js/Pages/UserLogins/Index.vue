@@ -30,7 +30,7 @@ const page = usePage<any>();
 const search = ref(props.filters.search || "");
 const status = ref(props.filters.status || "all");
 const role = ref(props.filters.role || "all");
-const roles = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"];
+const roles = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"];
 
 const applyFilters = () =>
     router.get(
@@ -72,7 +72,7 @@ const roleLabel = (value: string) =>
         ADMINISTRATOR: "Administrator",
         PIMPINAN: "Pimpinan",
         STAFFADMIN: "Staff Admin",
-        OB: "Support Officer",
+        SUPPORT_OFFICER: "Support Officer",
     })[value] || value;
 
 const visibleFrom = computed(() => props.accounts.from || 0);

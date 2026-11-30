@@ -62,7 +62,7 @@ const defaults = [
         },
     },
     {
-        id: "OB",
+        id: "SUPPORT_OFFICER",
         name: "Support Officer",
         color: "amber",
         permissions: {
@@ -133,8 +133,8 @@ const f = useForm({
     roles: defaults.map(role => {
         const saved = (p.settings.roles || []).find((item: any) => item.id === role.id);
         const merged = { ...role, ...saved, permissions: { ...role.permissions, ...saved?.permissions } };
-        if (role.id === "OB") merged.name = "Support Officer";
-        if (role.id === "OB") Object.assign(merged.permissions, { client: false, berkas: false, invoice: false, finance: false, settings: false });
+        if (role.id === "SUPPORT_OFFICER") merged.name = "Support Officer";
+        if (role.id === "SUPPORT_OFFICER") Object.assign(merged.permissions, { client: false, berkas: false, invoice: false, finance: false, settings: false });
         return merged;
     }).concat((p.settings.roles || []).filter((item: any) => !defaults.some(role => role.id === item.id))),
     whatsapp: {
@@ -774,7 +774,7 @@ const save = () =>
                                     >
                                         <input
                                             v-model="r.permissions[key]"
-                                            :disabled="r.id === 'OB' && key !== 'dashboard'"
+                                            :disabled="r.id === 'SUPPORT_OFFICER' && key !== 'dashboard'"
                                             type="checkbox"
                                             class="rounded text-pink-500"
                                         />

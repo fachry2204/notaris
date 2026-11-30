@@ -100,7 +100,7 @@ const checkInTime = computed(() => {
         <p class="mt-2 text-[11px] font-bold text-stone-600">Berkas Saya</p>
         <p class="text-2xl font-black text-stone-900">{{ staffWork?.assigned ?? 0 }}</p>
       </Link>
-      <Link v-if="user?.role !== 'OB'" href="/dashboard/akta" class="rounded-2xl border border-emerald-100 bg-gradient-to-b from-[#EEF8F2] to-white p-3.5 shadow-sm">
+      <Link v-if="user?.role !== 'SUPPORT_OFFICER'" href="/dashboard/akta" class="rounded-2xl border border-emerald-100 bg-gradient-to-b from-[#EEF8F2] to-white p-3.5 shadow-sm">
         <span class="block h-11 w-11"><Icon3D name="book" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Data Akta</p>
         <p class="text-xs font-semibold text-emerald-800">Lihat daftar</p>
@@ -112,8 +112,8 @@ const checkInTime = computed(() => {
       </Link>
     </div>
 
-    <!-- Layanan billing dan klien: tidak tersedia untuk OB -->
-    <div v-if="user?.role !== 'OB'" class="mt-4 grid grid-cols-3 gap-2.5">
+    <!-- Layanan billing dan klien: tidak tersedia untuk Support Officer -->
+    <div v-if="user?.role !== 'SUPPORT_OFFICER'" class="mt-4 grid grid-cols-3 gap-2.5">
       <Link href="/dashboard/quotation" class="rounded-2xl border border-rose-100 bg-gradient-to-b from-[#FFF3F4] to-white p-3.5 shadow-sm">
         <span class="block h-11 w-11"><Icon3D name="file" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Quotation</p>
@@ -140,7 +140,7 @@ const checkInTime = computed(() => {
       </div>
       <p v-if="!staffWork?.upcoming?.length" class="py-5 text-xs text-stone-500">Tidak ada pekerjaan aktif.</p>
       <div v-else class="mt-2 divide-y divide-stone-100">
-        <Link v-for="job in staffWork.upcoming.slice(0, 3)" :key="job.id" :href="user?.role === 'OB' ? '/dashboard/tasks' : `/dashboard/jobs/${job.jobType}/${job.id}`" class="flex items-center gap-3 py-3">
+        <Link v-for="job in staffWork.upcoming.slice(0, 3)" :key="job.id" :href="user?.role === 'SUPPORT_OFFICER' ? '/dashboard/tasks' : `/dashboard/jobs/${job.jobType}/${job.id}`" class="flex items-center gap-3 py-3">
           <span class="block h-9 w-9 shrink-0"><Icon3D name="file" /></span>
           <span class="min-w-0 flex-1">
             <strong class="block truncate text-xs">{{ job.title }}</strong>

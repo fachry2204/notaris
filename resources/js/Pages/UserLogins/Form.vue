@@ -20,7 +20,7 @@ const showPassword = ref(false);
 const roles = computed(() =>
     props.account?.source === "admin"
         ? ["ADMINISTRATOR", "PIMPINAN"]
-        : ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"],
+        : ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
 );
 const form = useForm({
     fullName: props.account?.fullName || "",
@@ -50,7 +50,7 @@ const roleLabel = (value: string) =>
         ADMINISTRATOR: "Administrator — akses penuh",
         PIMPINAN: "Pimpinan — monitoring dan persetujuan",
         STAFFADMIN: "Staff Admin — operasional kantor",
-        OB: "Support Officer — akses operasional terbatas",
+        SUPPORT_OFFICER: "Support Officer — akses operasional terbatas",
     })[value] || value;
 
 const inputClass =

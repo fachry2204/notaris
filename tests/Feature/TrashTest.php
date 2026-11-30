@@ -205,7 +205,7 @@ class TrashTest extends TestCase
         $id = $this->client();
         app(TrashService::class)->move('client', $id);
         $trash = $this->trashId($id);
-        foreach (['STAFFADMIN', 'OB'] as $role) {
+        foreach (['STAFFADMIN', 'SUPPORT_OFFICER'] as $role) {
             $this->withSession(['auth_user' => ['id' => 'trash-staff', 'role' => $role]]);
             $this->get('/dashboard/trash')->assertForbidden();
             $this->post('/dashboard/trash/'.$trash.'/restore')->assertForbidden();

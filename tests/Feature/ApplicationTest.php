@@ -143,7 +143,7 @@ class ApplicationTest extends TestCase
     {
         config(['app.url' => 'http://localhost']);
         url()->forceRootUrl('http://localhost');
-        $employee = DB::table('user')->whereIn('role', ['STAFFADMIN', 'OB', 'ADMINISTRATOR', 'PIMPINAN'])->first();
+        $employee = DB::table('user')->whereIn('role', ['STAFFADMIN', 'SUPPORT_OFFICER', 'ADMINISTRATOR', 'PIMPINAN'])->first();
         if (! $employee) $this->markTestSkipped('Data pegawai pengujian belum tersedia.');
         $path = '/dashboard/productivity/'.$employee->id.'?report=1';
         $expectedTasks = DB::table('job_employee_task')->where('userId', $employee->id)->count();
@@ -159,7 +159,7 @@ class ApplicationTest extends TestCase
     {
         config(['app.url' => 'http://localhost']);
         url()->forceRootUrl('http://localhost');
-        $employee = DB::table('user')->whereIn('role', ['STAFFADMIN', 'OB', 'ADMINISTRATOR', 'PIMPINAN'])->first();
+        $employee = DB::table('user')->whereIn('role', ['STAFFADMIN', 'SUPPORT_OFFICER', 'ADMINISTRATOR', 'PIMPINAN'])->first();
         if (! $employee) $this->markTestSkipped('Data pegawai pengujian belum tersedia.');
         $expected = DB::table('job_employee_task')->where('userId', $employee->id)
             ->whereBetween('createdAt', ['2026-01-01 00:00:00', '2026-01-10 23:59:59'])->count();
@@ -176,7 +176,7 @@ class ApplicationTest extends TestCase
     {
         config(['app.url' => 'http://localhost']);
         url()->forceRootUrl('http://localhost');
-        $user = DB::table('user')->whereIn('role', ['STAFFADMIN', 'OB'])->first();
+        $user = DB::table('user')->whereIn('role', ['STAFFADMIN', 'SUPPORT_OFFICER'])->first();
         if (! $user) $this->markTestSkipped('Data pegawai pengujian belum tersedia.');
         $id = 'kpi-status-test-'.\Illuminate\Support\Str::random(8);
         DB::table('job_employee_task')->insert(['id' => $id, 'userId' => $user->id, 'taskType' => 'PIC', 'createdAt' => now(), 'updatedAt' => now()]);
@@ -196,7 +196,7 @@ class ApplicationTest extends TestCase
     {
         config(['app.url' => 'http://localhost']);
         url()->forceRootUrl('http://localhost');
-        $ob = ['auth_user' => ['id' => 'test-ob', 'role' => 'OB', 'source' => 'user']];
+        $ob = ['auth_user' => ['id' => 'test-ob', 'role' => 'SUPPORT_OFFICER', 'source' => 'user']];
         foreach (['/dashboard/quotation', '/dashboard/invoice', '/dashboard/clients', '/dashboard/jobs/inbound', '/dashboard/jobs/new', '/dashboard/akta', '/dashboard/modules'] as $path) {
             $response = $this->withSession($ob)->get($path);
             // A missing route is inaccessible as well.
@@ -211,7 +211,7 @@ class ApplicationTest extends TestCase
     public function test_kpi_evaluation_requires_manager_and_stays_in_selected_period(): void
     {
         config(['app.url' => 'http://localhost']); url()->forceRootUrl('http://localhost');
-        $user = DB::table('user')->whereIn('role', ['STAFFADMIN', 'OB', 'ADMINISTRATOR', 'PIMPINAN'])->first();
+        $user = DB::table('user')->whereIn('role', ['STAFFADMIN', 'SUPPORT_OFFICER', 'ADMINISTRATOR', 'PIMPINAN'])->first();
         if (! $user) $this->markTestSkipped('Pegawai uji tidak tersedia.');
         $path = '/dashboard/productivity/'.$user->id.'/evaluation';
         $data = ['start_date'=>'2026-01-01', 'end_date'=>'2026-01-31', 'notes'=>'Catatan uji', 'improvement_plan'=>'Rencana uji', 'next_target'=>'Target uji'];

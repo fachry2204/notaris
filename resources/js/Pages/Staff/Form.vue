@@ -115,10 +115,10 @@ const input =
                                         'ADMINISTRATOR',
                                         'PIMPINAN',
                                         'STAFFADMIN',
-                                        'OB',
+                                        'SUPPORT_OFFICER',
                                     ]"
                                 >
-                                    {{ x === 'OB' ? 'Support Officer' : x }}
+                                    {{ x === 'SUPPORT_OFFICER' ? 'Support Officer' : x }}
                                 </option>
                             </select></label
                         ><label class="flex min-w-0 flex-col gap-2"

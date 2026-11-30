@@ -16,7 +16,7 @@ class UserLoginController extends Controller
 {
     private const SOURCES = ['admin', 'user'];
 
-    private const ROLES = ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN', 'OB'];
+    private const ROLES = ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN', 'SUPPORT_OFFICER'];
 
     public function index(Request $request)
     {

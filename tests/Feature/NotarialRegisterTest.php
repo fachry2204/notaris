@@ -52,7 +52,7 @@ class NotarialRegisterTest extends TestCase
     {
         $id = (string) Str::uuid();
         DB::table('notarial_registers')->insert(['id' => $id, 'kind' => 'legalisasi', 'letter_number' => 'DELETE-GUARD-TEST', 'created_at' => now(), 'updated_at' => now()]);
-        $this->withSession($this->actor('OB'))->delete('/dashboard/jobs/registers/legalisasi/'.$id)->assertForbidden();
+        $this->withSession($this->actor('SUPPORT_OFFICER'))->delete('/dashboard/jobs/registers/legalisasi/'.$id)->assertForbidden();
         $this->withSession($this->actor())->delete('/dashboard/jobs/registers/waarmerking/'.$id)->assertNotFound();
         $this->assertDatabaseHas('notarial_registers', ['id' => $id, 'kind' => 'legalisasi']);
         $this->assertDatabaseMissing('trash_items', ['source_id' => $id]);
@@ -125,8 +125,8 @@ class NotarialRegisterTest extends TestCase
     public function test_registers_require_login_and_follow_existing_ob_restrictions(): void
     {
         $this->get('/dashboard/jobs/registers/legalisasi')->assertRedirect('/login');
-        $this->withSession($this->actor('OB'))->get('/dashboard/jobs/registers/legalisasi')->assertForbidden();
-        $this->withSession($this->actor('OB'))->post('/dashboard/jobs/registers/legalisasi', $this->data('legalisasi'))->assertForbidden();
+        $this->withSession($this->actor('SUPPORT_OFFICER'))->get('/dashboard/jobs/registers/legalisasi')->assertForbidden();
+        $this->withSession($this->actor('SUPPORT_OFFICER'))->post('/dashboard/jobs/registers/legalisasi', $this->data('legalisasi'))->assertForbidden();
     }
 
     public function test_legalisasi_preserves_multiple_parties_and_validates_changes_before_saving(): void
@@ -237,6 +237,6 @@ class NotarialRegisterTest extends TestCase
         $this->withSession($this->actor())->post($base, ['record_date' => 'invalid', 'work_type' => str_repeat('A', 256), 'applicant_name' => str_repeat('B', 192), 'notes' => str_repeat('C', 10001)])->assertSessionHasErrors(['record_date', 'work_type', 'applicant_name', 'notes']);
         $this->withSession($this->actor())->get($base.'/new')->assertInertia(fn ($page) => $page->where('numberPreview', $preview));
         $this->assertDatabaseMissing('notarial_registers', ['kind' => 'pekerjaan_lainnya', 'created_by' => 'register-test']);
-        $this->withSession($this->actor('OB'))->post($base,['record_date' => '2026-11-27', 'work_type' => 'Uji', 'applicant_name' => 'Uji'])->assertForbidden();
+        $this->withSession($this->actor('SUPPORT_OFFICER'))->post($base,['record_date' => '2026-11-27', 'work_type' => 'Uji', 'applicant_name' => 'Uji'])->assertForbidden();
     }
 }

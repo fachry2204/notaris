@@ -22,7 +22,12 @@ class LegacyAuthenticate
                 ->withErrors(['username' => 'Akun Anda sudah tidak aktif. Silakan hubungi Administrator.']);
         }
 
-        if ($request->session()->get('auth_user.role') === 'OB' && $request->is(
+        // Sesi yang dibuat sebelum rename role masih membawa kunci lama 'OB'.
+        if ($request->session()->get('auth_user.role') === 'OB') {
+            $request->session()->put('auth_user.role', 'SUPPORT_OFFICER');
+        }
+
+        if ($request->session()->get('auth_user.role') === 'SUPPORT_OFFICER' && $request->is(
             'dashboard/quotation', 'dashboard/quotation/*', 'dashboard/invoice', 'dashboard/invoice/*',
             'dashboard/clients', 'dashboard/clients/*', 'dashboard/jobs', 'dashboard/jobs/*',
             'dashboard/akta', 'dashboard/modules', 'dashboard/modules/*', 'dashboard/attachments/*'

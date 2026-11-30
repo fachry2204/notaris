@@ -16,9 +16,9 @@ class LiveOvertimeTest extends TestCase
     {
         config(['app.url'=>'http://localhost']); url()->forceRootUrl('http://localhost');
         Storage::fake('public_root');
-        DB::table('user')->insert(['id'=>'live-ot-user','username'=>'live-ot-user','email'=>'live-ot@example.invalid','fullName'=>'Live Overtime Test','passwordHash'=>'unused','role'=>'OB','isActive'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
+        DB::table('user')->insert(['id'=>'live-ot-user','username'=>'live-ot-user','email'=>'live-ot@example.invalid','fullName'=>'Live Overtime Test','passwordHash'=>'unused','role'=>'SUPPORT_OFFICER','isActive'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
         DB::table('staff')->insert(['id'=>'live-ot-staff','userId'=>'live-ot-user','attendance_enabled'=>true,'createdAt'=>'2020-01-01','updatedAt'=>now()]);
-        $owner=['auth_user'=>['id'=>'live-ot-user','role'=>'OB','source'=>'user']];
+        $owner=['auth_user'=>['id'=>'live-ot-user','role'=>'SUPPORT_OFFICER','source'=>'user']];
         $manager=['auth_user'=>['id'=>'other-manager','role'=>'PIMPINAN','source'=>'user']];
         $payload=fn($action)=>['attendanceAction'=>$action,'reason'=>'Menyelesaikan pekerjaan kantor','workLocationType'=>'WFH','locationLabel'=>'Lokasi pengujian','latitude'=>-6.2,'longitude'=>106.8,'photo'=>UploadedFile::fake()->image('selfie.jpg')];
         $path='/dashboard/pegawai/absensi';

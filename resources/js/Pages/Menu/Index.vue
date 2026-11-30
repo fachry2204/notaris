@@ -11,7 +11,7 @@ import Icon3D from "@/Components/Icon3D.vue";
 const page = usePage<any>();
 const role = computed(() => page.props.auth?.user?.role || "");
 
-const ALL = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "OB"];
+const ALL = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"];
 const MANAGER = ["ADMINISTRATOR", "PIMPINAN"];
 const STAFF = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN"];
 
@@ -37,7 +37,7 @@ const groups = [
         { label: "Absensi", href: "/dashboard/pegawai/absensi/absenku", icon: "fp", roles: ALL },
         { label: "Laporan Absensi", href: "/dashboard/pegawai/laporan", icon: "cal", roles: MANAGER },
         { label: "Produktivitas", href: "/dashboard/productivity", icon: "star", roles: MANAGER },
-        { label: "KPI Karyawan", href: "/dashboard/productivity", icon: "chart", roles: ["STAFFADMIN", "OB"] },
+        { label: "KPI Karyawan", href: "/dashboard/productivity", icon: "chart", roles: ["STAFFADMIN", "SUPPORT_OFFICER"] },
     ] },
     { title: "Sistem", items: [
         { label: "Pengaturan", href: "/dashboard/settings", icon: "gear", roles: MANAGER },

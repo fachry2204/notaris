@@ -203,7 +203,7 @@ class ModuleController extends Controller
             ->leftJoin('staff as profile', 'profile.userId', '=', 'user.id')
             ->select('user.id', 'user.fullName', 'user.username', 'user.role', 'user.createdAt', 'profile.division')
             ->when($employeeId, fn ($query) => $query->where('user.id', $employeeId))
-            ->whereIn('user.role', ['STAFFADMIN', 'OB', 'ADMINISTRATOR', 'PIMPINAN'])
+            ->whereIn('user.role', ['STAFFADMIN', 'SUPPORT_OFFICER', 'ADMINISTRATOR', 'PIMPINAN'])
             ->get()
             ->keyBy('id')
             ->map(fn ($user) => [

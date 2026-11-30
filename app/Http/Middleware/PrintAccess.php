@@ -20,7 +20,7 @@ class PrintAccess
         }
 
         return app(LegacyAuthenticate::class)->handle($request, function (Request $request) use ($next) {
-            abort_if($request->session()->get('auth_user.role') === 'OB', 403, 'Menu ini tidak tersedia untuk role Support Officer.');
+            abort_if($request->session()->get('auth_user.role') === 'SUPPORT_OFFICER', 403, 'Menu ini tidak tersedia untuk role Support Officer.');
 
             return $next($request);
         });

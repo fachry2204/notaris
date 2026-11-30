@@ -21,7 +21,7 @@ class AccessControlTest extends TestCase
 
     public function test_staff_and_ob_cannot_open_manager_only_pages(): void
     {
-        foreach (['STAFFADMIN', 'OB'] as $role) {
+        foreach (['STAFFADMIN', 'SUPPORT_OFFICER'] as $role) {
             $session = $this->staff($role, 'acl-'.strtolower($role));
             foreach (['/dashboard/finance', '/dashboard/reports', '/dashboard/reports/export', '/dashboard/stats', '/dashboard/pegawai/data', '/dashboard/pegawai/new', '/dashboard/pegawai/laporan', '/dashboard/pegawai/acl-target', '/dashboard/pegawai/acl-target/edit'] as $url) {
                 $this->withSession($session)->get($url)->assertForbidden();
@@ -73,6 +73,6 @@ class AccessControlTest extends TestCase
         $this->get('/print/invoice/acl-invoice?signature=palsu')->assertRedirect('/login');
         $this->get(URL::signedRoute('print.invoice', ['id' => 'acl-invoice']))->assertOk();
         $this->withSession($this->staff('STAFFADMIN'))->get('/print/invoice/acl-invoice')->assertOk();
-        $this->withSession($this->staff('OB', 'acl-ob'))->get('/print/invoice/acl-invoice')->assertForbidden();
+        $this->withSession($this->staff('SUPPORT_OFFICER', 'acl-ob'))->get('/print/invoice/acl-invoice')->assertForbidden();
     }
 }

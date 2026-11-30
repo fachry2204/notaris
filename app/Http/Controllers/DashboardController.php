@@ -113,7 +113,7 @@ class DashboardController extends Controller
 
         $user = $request->session()->get('auth_user', []);
         $canViewFinance = in_array($user['role'] ?? '', ['ADMINISTRATOR', 'PIMPINAN'], true);
-        $staffLanding = in_array($user['role'] ?? '', ['STAFFADMIN', 'OB'], true)
+        $staffLanding = in_array($user['role'] ?? '', ['STAFFADMIN', 'SUPPORT_OFFICER'], true)
             && $request->query('view') !== 'overview';
         $todayAttendance = null;
         $attendanceState = 'checkin';
