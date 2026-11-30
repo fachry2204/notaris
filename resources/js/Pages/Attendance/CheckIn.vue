@@ -16,7 +16,6 @@ import {
     X,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
-import OvertimeAction from '@/Components/OvertimeAction.vue';
 import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
 import { distanceMeters } from '@/Utils/geofence';
 import { acquireAccurateFix, GPS_MAX_ACCURACY_M } from '@/Utils/gpsFix';
@@ -429,8 +428,6 @@ onMounted(async () => {
             <div v-if="!hasStaff" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700 shadow-sm">
                 Profil staff tidak ditemukan pada akun ini.
             </div>
-
-            <OvertimeAction v-if="hasStaff && !isOvertime" :active="activeOvertime" />
 
             <section v-if="hasStaff && !isOvertime && today?.checkOut" class="rounded-[24px] border border-[#EAE3D2] bg-white p-8 text-center shadow-[0_10px_26px_rgba(70,50,15,.06)]">
                 <span class="mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
