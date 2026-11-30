@@ -50,7 +50,7 @@ const roleLabel = (value: string) =>
         ADMINISTRATOR: "Administrator — akses penuh",
         PIMPINAN: "Pimpinan — monitoring dan persetujuan",
         STAFFADMIN: "Staff Admin — operasional kantor",
-        OB: "OB — akses operasional terbatas",
+        OB: "Support Officer — akses operasional terbatas",
     })[value] || value;
 
 const inputClass =

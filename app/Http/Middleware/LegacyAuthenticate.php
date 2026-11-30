@@ -27,7 +27,7 @@ class LegacyAuthenticate
             'dashboard/clients', 'dashboard/clients/*', 'dashboard/jobs', 'dashboard/jobs/*',
             'dashboard/akta', 'dashboard/modules', 'dashboard/modules/*', 'dashboard/attachments/*'
         )) {
-            abort(403, 'Menu ini tidak tersedia untuk role OB.');
+            abort(403, 'Menu ini tidak tersedia untuk role Support Officer.');
         }
 
         return $next($request);

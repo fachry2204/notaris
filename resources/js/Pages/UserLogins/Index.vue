@@ -72,7 +72,7 @@ const roleLabel = (value: string) =>
         ADMINISTRATOR: "Administrator",
         PIMPINAN: "Pimpinan",
         STAFFADMIN: "Staff Admin",
-        OB: "OB",
+        OB: "Support Officer",
     })[value] || value;
 
 const visibleFrom = computed(() => props.accounts.from || 0);

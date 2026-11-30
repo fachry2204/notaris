@@ -25,7 +25,7 @@ const remove = (id: string) =>
     router.delete(`/dashboard/pegawai/data/${id}`);
 
 const roleName = (x: string) =>
-    ({ ADMINISTRATOR: 'Administrator', PIMPINAN: 'Pimpinan', STAFFADMIN: 'Staff Admin', OB: 'OB' }[x] || x);
+    ({ ADMINISTRATOR: 'Administrator', PIMPINAN: 'Pimpinan', STAFFADMIN: 'Staff Admin', OB: 'Support Officer' }[x] || x);
 </script>
 
 <template>

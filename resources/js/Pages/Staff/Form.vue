@@ -118,7 +118,7 @@ const input =
                                         'OB',
                                     ]"
                                 >
-                                    {{ x }}
+                                    {{ x === 'OB' ? 'Support Officer' : x }}
                                 </option>
                             </select></label
                         ><label class="flex min-w-0 flex-col gap-2"

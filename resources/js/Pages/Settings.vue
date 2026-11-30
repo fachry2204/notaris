@@ -63,7 +63,7 @@ const defaults = [
     },
     {
         id: "OB",
-        name: "OB",
+        name: "Support Officer",
         color: "amber",
         permissions: {
             dashboard: true,
@@ -133,6 +133,7 @@ const f = useForm({
     roles: defaults.map(role => {
         const saved = (p.settings.roles || []).find((item: any) => item.id === role.id);
         const merged = { ...role, ...saved, permissions: { ...role.permissions, ...saved?.permissions } };
+        if (role.id === "OB") merged.name = "Support Officer";
         if (role.id === "OB") Object.assign(merged.permissions, { client: false, berkas: false, invoice: false, finance: false, settings: false });
         return merged;
     }).concat((p.settings.roles || []).filter((item: any) => !defaults.some(role => role.id === item.id))),

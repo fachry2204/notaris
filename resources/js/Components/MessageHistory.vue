@@ -16,7 +16,7 @@ const dialog = ref<HTMLDialogElement>();
 const detailLoading = ref(false);
 const detailError = ref('');
 let requestId = 0;
-const positions: Record<string, string> = { STAFFADMIN: 'Karyawan', OB: 'OB', ADMINISTRATOR: 'Admin', PIMPINAN: 'Pimpinan', CLIENT: 'Client', TEST: 'Penerima uji' };
+const positions: Record<string, string> = { STAFFADMIN: 'Karyawan', OB: 'Support Officer', ADMINISTRATOR: 'Admin', PIMPINAN: 'Pimpinan', CLIENT: 'Client', TEST: 'Penerima uji' };
 const statuses: Record<string, string> = { SENDING: 'Sedang diproses', ACCEPTED: 'Diterima gateway', FAILED: 'Gagal' };
 const categories: Record<string, string> = { quotation: 'Quotation', invoice: 'Invoice', job: 'Berkas', attendance: 'Absensi', test: 'Pesan uji' };
 const date = (value: string) => new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value.replace(' ', 'T')));
