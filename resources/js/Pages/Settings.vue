@@ -16,11 +16,12 @@ import {
     Shield,
     Upload,
     Users,
+    Sparkles,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import MessageHistory from "@/Components/MessageHistory.vue";
-const p = defineProps<{ settings: any; admins: any[]; initialTab?: string }>();
+const p = defineProps<{ settings: any; admins: any[]; initialTab?: string; geminiModels: Record<string, string> }>();
 const defaults = [
     {
         id: "ADMINISTRATOR",
@@ -137,6 +138,11 @@ const f = useForm({
         if (role.id === "SUPPORT_OFFICER") Object.assign(merged.permissions, { client: false, berkas: false, invoice: false, finance: false, settings: false });
         return merged;
     }).concat((p.settings.roles || []).filter((item: any) => !defaults.some(role => role.id === item.id))),
+    gemini: {
+        enabled: Boolean(p.settings.gemini?.enabled),
+        model: p.settings.gemini?.model || "gemini-2.5-flash",
+        apiKey: p.settings.gemini?.apiKey || "",
+    },
     whatsapp: {
         categories: { quotation: true, invoice: true, job: true, attendance: false, ...p.settings.whatsapp?.categories } as Record<string, boolean>,
         enabled: Boolean(p.settings.whatsapp?.enabled),
@@ -306,6 +312,7 @@ const save = () =>
                             <a v-if="officeMapHref" :href="officeMapHref" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-700 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-50"><MapPin class="h-4 w-4" />Buka Google Maps</a>
                         </div>
                     </section>
+                    <div class="space-y-6">
                     <section class="space-y-4 rounded-3xl border bg-white p-6">
                         <h2 class="flex items-center gap-2 font-black">
                             <CreditCard class="h-5 w-5 text-pink-500" />Rekening
@@ -325,6 +332,28 @@ const save = () =>
                             class="field"
                         />
                     </section>
+                    <section class="space-y-4 rounded-3xl border bg-white p-6" aria-labelledby="gemini-settings-title">
+                        <h2 id="gemini-settings-title" class="flex items-center gap-2 font-black">
+                            <Sparkles class="h-5 w-5 text-pink-500" />API Gemini
+                        </h2>
+                        <label class="flex items-center gap-3 text-sm font-bold">
+                            <input v-model="f.gemini.enabled" type="checkbox" class="h-5 w-5 rounded border-slate-300" />
+                            Aktifkan fitur AI Gemini
+                        </label>
+                        <div class="space-y-2">
+                            <label for="gemini-api-key" class="block text-sm font-bold">API Key Gemini</label>
+                            <input id="gemini-api-key" v-model="f.gemini.apiKey" type="password" autocomplete="off" placeholder="AIza…" class="field" />
+                            <p class="text-xs text-stone-600">Kunci disimpan terenkripsi di server.</p>
+                            <p v-if="f.errors['gemini.apiKey']" role="alert" class="text-sm text-red-700">{{ f.errors['gemini.apiKey'] }}</p>
+                        </div>
+                        <div class="space-y-2">
+                            <label for="gemini-model" class="block text-sm font-bold">Model</label>
+                            <select id="gemini-model" v-model="f.gemini.model" class="field">
+                                <option v-for="(label, id) in geminiModels" :key="id" :value="id">{{ label }}</option>
+                            </select>
+                        </div>
+                    </section>
+                    </div>
                     <section
                         class="space-y-4 rounded-3xl border bg-white p-6 lg:col-span-2"
                     >
