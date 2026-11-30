@@ -23,6 +23,19 @@ class DocumentNumberService
         'pekerjaan_lainnya' => ['prefix' => 'PKL', 'sequence' => 'Registrasi Pekerjaan Lainnya'],
     ];
 
+    /**
+     * Kolom tempat nomor tiap jenis dokumen disimpan. Dipakai agar nomor yang
+     * sudah terpakai (mis. setelah impor data atau sequence direset) dilewati,
+     * bukan menghasilkan error duplikat.
+     */
+    private const TARGETS = [
+        'quotation' => [['quotation', 'quotationNumber']],
+        'invoice' => [['invoice', 'invoiceNumber']],
+        'badan_hukum' => [['badan_hukum', 'trackingCode']],
+        'non_badan_hukum' => [['non_badan_hukum', 'trackingCode']],
+        'ppat' => [['ppat', 'trackingCode']],
+    ];
+
     public function next(string $type, CarbonInterface|string|null $documentDate = null): string
     {
         abort_unless(isset(self::TYPES[$type]), 500, 'Jenis nomor dokumen tidak dikenal.');
@@ -45,6 +58,9 @@ class DocumentNumberService
                 ->where(['category' => $definition['sequence'], 'year' => $year])
                 ->lockForUpdate()->first();
             $number = (int) $sequence->lastNum + 1;
+            for ($guard = 0; $guard < 1000 && $this->isUsed($type, $this->format($number, $type, $date)); $guard++) {
+                $number++;
+            }
             DB::table('sequence')->where('id', $sequence->id)->update([
                 'lastNum' => $number,
                 'updatedAt' => now(),
@@ -61,6 +77,17 @@ class DocumentNumberService
         $last = DB::table('sequence')->where(['category' => self::TYPES[$type]['sequence'], 'year' => (int) $date->format('Y')])->value('lastNum');
 
         return $this->format((int) $last + 1, $type, $date);
+    }
+
+    private function isUsed(string $type, string $number): bool
+    {
+        foreach (self::TARGETS[$type] ?? [] as [$table, $column]) {
+            if (DB::table($table)->where($column, $number)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function format(int $number, string $type, CarbonInterface $date): string

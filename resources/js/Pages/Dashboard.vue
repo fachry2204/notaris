@@ -150,7 +150,9 @@ const monthlyChartData = computed(() =>
 );
 
 const hoveredMonth = ref<any>(null);
-const chartMax = computed(() => Math.max(1, ...monthlyChartData.value.flatMap(m => [m.masuk, m.selesai])));
+// Skala sumbu Y memakai kelipatan bulat agar label tidak ganda (mis. 0,1,1,2,2,3).
+const chartStep = computed(() => Math.max(1, Math.ceil(Math.max(0, ...monthlyChartData.value.flatMap(m => [m.masuk, m.selesai])) / 5)));
+const chartMax = computed(() => chartStep.value * 5);
 
 // Donut — computed from real stats
 const donutStatus = computed(() => {
@@ -328,7 +330,7 @@ const upcomingDeadlines = computed(() => (props.deadlines ?? []).slice(0, 4));
                             <div class="relative h-48 w-full flex items-end">
                                 <div class="absolute inset-0 flex flex-col justify-between pointer-events-none text-[10px] text-stone-400">
                                     <div v-for="step in [5, 4, 3, 2, 1, 0]" :key="step" class="border-b border-stone-100 flex items-center justify-between">
-                                        <span class="w-6">{{ Math.round(chartMax * step / 5) }}</span><div class="w-full h-px bg-stone-100"></div>
+                                        <span class="w-6">{{ chartStep * step }}</span><div class="w-full h-px bg-stone-100"></div>
                                     </div>
                                 </div>
 
