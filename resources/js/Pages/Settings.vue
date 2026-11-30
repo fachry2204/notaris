@@ -936,6 +936,9 @@ const save = () =>
                         <button type="button" class="min-h-11 rounded-xl border border-amber-700 px-4 text-sm font-bold text-amber-900" @click="tab='templates';templateType='attendance'">Atur Template Absensi</button>
                     </section>
                 </div>
+                <p v-if="Object.keys(f.errors).length" role="alert" class="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">
+                    Pengaturan belum tersimpan. Periksa isian berikut: {{ Object.values(f.errors).slice(0, 3).join(" ") }}
+                </p>
                 <button
                     v-if="tab !== 'admins' && tab !== 'messages'"
                     type="submit"
