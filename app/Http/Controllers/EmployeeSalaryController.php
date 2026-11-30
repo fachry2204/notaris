@@ -20,7 +20,7 @@ class EmployeeSalaryController extends Controller
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')
             ->where('s.payroll_enabled', true)->select('u.id', 'u.fullName', 'u.role', 'u.isActive', 'p.base_salary', 'p.allowance', 'p.bpjs_health', 'p.bpjs_employment')
             ->when($data['search'] ?? null, fn ($q, $term) => $q->where('u.fullName', 'like', '%'.$term.'%'))
-            ->orderBy('u.fullName')->paginate(20)->withQueryString();
+            ->orderBy('u.fullName')->orderBy('u.id')->paginate(20)->withQueryString();
         return Inertia::render('Payroll/Salaries', ['rows' => $rows, 'search' => $data['search'] ?? '']);
     }
 

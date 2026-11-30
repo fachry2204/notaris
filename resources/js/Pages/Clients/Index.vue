@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { Building2, Calendar, MapPin, MessageSquare, Search, Trash2, User, UserPlus, Users, ChevronRight } from '@lucide/vue';
+import { Building2, Calendar, MapPin, MessageSquare, Search, User, UserPlus, Users, ChevronRight } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ClientDeleteButton from '@/Components/ClientDeleteButton.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
 
 const props = defineProps<{ clients: any; search: string; stats: {total:number;individual:number;corporate:number}; type?: string }>();
@@ -10,7 +12,6 @@ const query = ref(props.search || '');
 const filter = ref<'all'|'individual'|'corporate'>(props.type === 'individual' || props.type === 'corporate' ? props.type : 'all');
 const visible = computed(() => props.clients.data);
 const find = () => router.get('/dashboard/clients', { search: query.value, type: filter.value === 'all' ? '' : filter.value }, { preserveState: true, replace: true });
-const remove = (id:string) => confirm('Hapus data client ini secara permanen?') && router.delete(`/dashboard/clients/${id}`);
 const clientId = (x:any) => `CL-${String(x.indexNo || 0).padStart(4, '0')}`;
 const birthday = (x:any) => x.birthday ? new Date(x.birthday).toLocaleDateString('id-ID',{day:'numeric',month:'long'}) : '';
 const cards = computed(() => [
@@ -50,7 +51,8 @@ const cards = computed(() => [
         </form>
       </div>
 
-      <!-- MOBILE CARDVIEW -->
+      <DataPagination :data="clients" summary-only />
+            <!-- MOBILE CARDVIEW -->
       <div class="space-y-3.5 md:hidden">
         <div v-if="!visible.length" class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Tidak ada data client.
@@ -91,9 +93,7 @@ const cards = computed(() => [
                 <span>Detail</span>
                 <ChevronRight class="h-3 w-3" />
               </Link>
-              <button @click="remove(client.id)" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors">
-                <Trash2 class="h-4 w-4"/>
-              </button>
+              <ClientDeleteButton :client-id="client.id" :client-name="client.name" />
             </div>
           </div>
         </div>
@@ -152,9 +152,7 @@ const cards = computed(() => [
                       <span>Detail</span>
                       <ChevronRight class="h-3 w-3" />
                     </Link>
-                    <button @click="remove(client.id)" class="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors">
-                      <Trash2 class="h-4 w-4"/>
-                    </button>
+                    <ClientDeleteButton :client-id="client.id" :client-name="client.name" />
                   </div>
                 </td>
               </tr>
@@ -162,6 +160,7 @@ const cards = computed(() => [
           </table>
         </div>
       </div>
-    </main>
+    <DataPagination :data="clients" navigation-only />
+        </main>
   </AppLayout>
 </template>

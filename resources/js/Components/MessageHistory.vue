@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
+import DataPagination from '@/Components/DataPagination.vue';
 import { Eye, LoaderCircle, RefreshCw, Search, X } from '@lucide/vue';
 
 type Message = { id: string; category: string; channel: string; recipient_name: string | null; recipient_position: string; phone: string | null; destination: string; status: string; created_at: string; subject?: string; body?: string; status_note?: string };
@@ -8,8 +9,8 @@ const filters = ref({ q: '', channel: '', status: '', position: '' });
 const loading = ref(false);
 const error = ref('');
 const page = ref(1);
-const total = ref(0);
-const lastPage = ref(1);
+
+const pagination = ref<any>({ data: [], total: 0, current_page: 1, last_page: 1 });
 const selected = ref<Message | null>(null);
 const dialog = ref<HTMLDialogElement>();
 const detailLoading = ref(false);
@@ -31,8 +32,7 @@ async function load(target = 1) {
         if (current !== requestId) return;
         rows.value = result.data;
         page.value = result.current_page;
-        lastPage.value = result.last_page;
-        total.value = result.total;
+        pagination.value = result;
     } catch {
         if (current === requestId) error.value = 'Riwayat pesan belum dapat dimuat. Silakan coba lagi.';
     } finally { if (current === requestId) loading.value = false; }
@@ -70,6 +70,7 @@ onMounted(() => load());
                 <button type="button" :disabled="loading" @click="load()" class="min-h-11 self-end rounded-xl bg-[#806329] px-5 text-sm font-bold text-white disabled:opacity-50">Terapkan</button>
             </div>
         </header>
+        <DataPagination v-if="!loading && !error" :data="pagination" summary-only class="px-5 pt-4" />
         <p v-if="error" role="alert" class="p-6 text-sm text-rose-800">{{error}}</p>
         <div v-else-if="loading" role="status" class="flex items-center justify-center gap-3 p-12 text-stone-600"><LoaderCircle class="h-5 w-5 animate-spin"/>Memuat riwayat pesan…</div>
         <div v-else-if="!rows.length" class="p-12 text-center"><h3 class="font-bold">Belum ada pesan</h3><p class="mt-2 text-sm text-stone-600">Belum ada riwayat pengiriman yang sesuai dengan filter ini.</p></div>
@@ -81,7 +82,7 @@ onMounted(() => load());
                 </tbody>
             </table>
         </div>
-        <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-[#e9decd] p-5 text-sm text-stone-600"><span>{{total}} pesan · Halaman {{page}} dari {{lastPage}}</span><div class="flex gap-2"><button type="button" :disabled="loading || page<=1" @click="load(page-1)" class="min-h-11 rounded-xl border px-4 disabled:opacity-40">Sebelumnya</button><button type="button" :disabled="loading || page>=lastPage" @click="load(page+1)" class="min-h-11 rounded-xl border px-4 disabled:opacity-40">Berikutnya</button></div></footer>
+        <DataPagination :data="pagination" navigation-only ajax :loading="loading" class="p-5" @navigate="load" />
     </section>
     <dialog ref="dialog" aria-labelledby="message-detail-title" class="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-[#c8ad7f] bg-[#fffcf6] p-0 text-stone-800 shadow-2xl backdrop:bg-black/50" @click="event => { if (event.target === dialog) dialog?.close(); }" @close="selected=null">
         <template v-if="selected"><header class="sticky top-0 flex items-center justify-between gap-3 border-b border-[#e9decd] bg-[#fffcf6] p-5"><h2 id="message-detail-title" class="text-xl font-black">Detail Pesan</h2><button type="button" aria-label="Tutup detail pesan" autofocus @click="dialog?.close()" class="flex h-11 w-11 items-center justify-center rounded-xl border bg-white"><X class="h-5 w-5"/></button></header>

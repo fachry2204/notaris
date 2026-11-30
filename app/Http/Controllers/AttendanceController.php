@@ -43,7 +43,7 @@ class AttendanceController extends Controller
             ->selectRaw('CASE WHEN TIME_TO_SEC(TIME(a.checkIn)) > ? THEN 1 ELSE 0 END as isLate', [$lateThreshold])
             ->orderByDesc('a.date')
             ->orderByDesc('a.checkIn')
-            ->orderByDesc('a.createdAt');
+            ->orderByDesc('a.createdAt')->orderByDesc('a.id');
 
         if (! in_array($user['role'], ['ADMINISTRATOR', 'PIMPINAN'], true)) {
             if ($staff) {
@@ -59,6 +59,9 @@ class AttendanceController extends Controller
             if ($attendanceFilter === 'late') $query->whereRaw('TIME_TO_SEC(TIME(a.checkIn)) > ?', [$lateThreshold]);
             if ($attendanceFilter === 'not_checked_out') $query->whereNull('a.checkOut');
         }
+
+        $search = mb_substr(trim((string) $request->query('search')), 0, 200);
+        if ($search !== '') $query->where('u.fullName', 'like', '%'.$search.'%');
 
         $today = $staff
             ? DB::table('attendance')->where('staffId', $staff->id)->whereDate('date', today())->first()
@@ -87,7 +90,7 @@ class AttendanceController extends Controller
 
         return Inertia::render('Attendance/Index', [
             'activeOvertime' => DB::table('overtime_requests')->where('user_id', $user['id'])->where('status', 'ACTIVE')->first(),
-            'records' => $query->paginate(30)->withQueryString()->through(function ($row) {
+            'records' => $query->paginate(20)->withQueryString()->through(function ($row) {
                 $row->overtimeMinutes = (int)$row->overtimeMinutes;
                 $row->isLate = (bool)$row->isLate;
                 $row->displayStatus = in_array($row->status ?? 'Hadir', ['Hadir', 'Hadir Terlambat'], true)
@@ -95,6 +98,7 @@ class AttendanceController extends Controller
                 return $row;
             }),
             'attendanceFilter' => $attendanceFilter,
+            'search' => $search,
             'today' => $today,
             'hasStaff' => (bool) $staff,
             'isManager' => $isManager,
@@ -275,8 +279,8 @@ class AttendanceController extends Controller
     public function destroy(Request $request, string $id)
     {
         abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN']), 403);
-        DB::table('attendance')->where('id', $id)->delete();
-        return back()->with('success', 'Absensi dihapus.');
+        app(\App\Services\TrashService::class)->move('attendance', $id);
+        return back()->with('success', 'Absensi dipindahkan ke Trash selama 30 hari.');
     }
 
     public function update(Request $request, string $id)

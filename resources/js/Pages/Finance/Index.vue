@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from "vue";
 import { Head, router, useForm } from "@inertiajs/vue3";
 import {
@@ -287,7 +288,8 @@ const getRowNumber = (index: number | string) => {
                     </div>
                 </div>
 
-                <!-- Table Card -->
+                <DataPagination :data="journal" summary-only />
+            <!-- Table Card -->
                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
@@ -354,27 +356,10 @@ const getRowNumber = (index: number | string) => {
                     </div>
 
                     <!-- Pagination -->
-                    <div v-if="journal.links && journal.links.length > 3" class="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-5 py-3">
-                        <p class="text-xs font-medium text-slate-500">
-                            Menampilkan <span class="font-bold text-slate-800">{{ journal.from }}</span> - <span class="font-bold text-slate-800">{{ journal.to }}</span> dari <span class="font-bold text-slate-800">{{ journal.total }}</span> transaksi
-                        </p>
-                        <div class="flex gap-1">
-                            <Component
-                                :is="link.url ? 'a' : 'span'"
-                                v-for="(link, i) in journal.links"
-                                :key="i"
-                                :href="link.url || '#'"
-                                v-html="link.label"
-                                class="inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-bold transition"
-                                :class="[
-                                    link.active ? 'bg-[var(--primary)] text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200',
-                                    !link.url ? 'opacity-40 cursor-not-allowed' : ''
-                                ]"
-                            />
-                        </div>
-                    </div>
+
                 </div>
             </section>
+        <DataPagination :data="journal" navigation-only />
         </main>
 
         <!-- MODAL TAMBAH UANG MASUK -->

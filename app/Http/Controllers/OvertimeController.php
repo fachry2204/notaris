@@ -15,7 +15,7 @@ class OvertimeController extends Controller
         $isManager = in_array($user['role'], ['ADMINISTRATOR', 'PIMPINAN'], true);
         $query = DB::table('overtime_requests as o')->leftJoin('user as u', 'u.id', '=', 'o.user_id')->select('o.*', 'u.fullName as staffName');
         if (!$isManager) $query->where('o.user_id', $user['id']);
-        return \Inertia\Inertia::render('Attendance/Overtime', ['records'=>$query->orderByDesc('o.id')->paginate(30), 'isManager'=>$isManager]);
+        return \Inertia\Inertia::render('Attendance/Overtime', ['records'=>$query->orderByDesc('o.id')->paginate(20)->withQueryString(), 'isManager'=>$isManager]);
     }
 
     public function store(Request $request, string $id)

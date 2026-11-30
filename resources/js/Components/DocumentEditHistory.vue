@@ -3,8 +3,11 @@ import { History, Pencil, CalendarDays } from '@lucide/vue';
 withDefaults(defineProps<{ title?: string; entries: Array<{ id: number; actor_name: string; created_at: string; reason: string; changes: Array<{ field: string; before: any; after: any }> }> }>(), { title: 'Riwayat Perubahan' });
 const labels: Record<string, string> = { clientId: 'ID client', clientName: 'Nama client', clientPhone: 'Telepon client', clientEmail: 'Email client', clientAddress: 'Alamat client', picUserId: 'ID PIC', subject: 'Perihal', quotationDate: 'Tanggal quotation', validUntil: 'Berlaku sampai', status: 'Status', subtotal: 'Subtotal', discount: 'Diskon', taxPercent: 'Pajak (%)', taxAmount: 'Jumlah pajak', grandTotal: 'Total penawaran', notes: 'Catatan', terms: 'Syarat dan ketentuan', amount: 'Total tagihan', description: 'Keterangan', date: 'Tanggal invoice', dueDate: 'Jatuh tempo', items: 'Item' };
 Object.assign(labels, { invoiceNumber: 'Nomor invoice', quotationNumber: 'Nomor quotation', paymentAmount: 'Nominal pembayaran', paymentMethod: 'Cara pembayaran', paymentDate: 'Tanggal pembayaran', proofCount: 'Jumlah bukti gambar' });
-const value = (input: any): string => {
-    if (Array.isArray(input)) return input.length ? input.map((item) => `${item.description} — ${item.quantity} ${item.unit} × Rp ${Number(item.unitPrice).toLocaleString('id-ID')}`).join('\n') : '—';
+const moneyFields = new Set(['subtotal', 'discount', 'taxAmount', 'grandTotal', 'amount', 'paymentAmount']);
+const money = (input: any) => `Rp. ${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(input))}`;
+const value = (input: any, field?: string): string => {
+    if (Array.isArray(input)) return input.length ? input.map((item) => `${item.description} — ${item.quantity} ${item.unit} × ${money(item.unitPrice)}`).join('\n') : '—';
+    if (input !== null && input !== undefined && input !== '' && field && moneyFields.has(field) && Number.isFinite(Number(input))) return money(input);
     return input === null || input === undefined || input === '' ? '—' : String(input);
 };
 const date = (input: string) => {
@@ -15,9 +18,8 @@ const isPayment = (entry: { changes: Array<{ field: string; before: any }> }) =>
     entry.changes?.some(change => change.field === 'paymentAmount')
     && entry.changes.every(change => change.before === null || change.before === undefined || change.before === '');
 const paymentValue = (change: { field: string; after: any }) => {
-    if (change.field === 'paymentAmount') return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(change.after || 0));
     if (change.field === 'paymentDate') return String(change.after || '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3-$2-$1') || '—';
-    return value(change.after);
+    return value(change.after, change.field);
 };
 </script>
 
@@ -43,7 +45,7 @@ const paymentValue = (change: { field: string; after: any }) => {
             <template v-else>
             <div v-for="(change, index) in entry.changes" :key="index" class="mt-3 border-t pt-3">
                 <p class="font-bold">{{ labels[change.field] || change.field }}</p>
-                <div class="mt-1 grid gap-2 sm:grid-cols-2"><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sebelumnya: </span>{{ value(change.before) }}</p><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sesudah: </span>{{ value(change.after) }}</p></div>
+                <div class="mt-1 grid gap-2 sm:grid-cols-2"><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sebelumnya: </span>{{ value(change.before, change.field) }}</p><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sesudah: </span>{{ value(change.after, change.field) }}</p></div>
             </div>
             </template>
             <p v-if="entry.changes?.length" class="mt-3 whitespace-pre-wrap break-words"><strong>Alasan perubahan:</strong> {{ entry.reason || 'Tidak dicatat' }}</p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { ref } from "vue";
 import {
@@ -112,6 +113,7 @@ const badgeStyle = (status: string) => {
                 </select>
             </div>
 
+            <DataPagination :data="invoices" summary-only />
             <!-- MOBILE CARDVIEW -->
             <div class="space-y-3.5 md:hidden">
                 <div v-if="!invoices.data.length" class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -208,6 +210,7 @@ const badgeStyle = (status: string) => {
                     </table>
                 </div>
             </div>
+        <DataPagination :data="invoices" navigation-only />
         </main>
     </AppLayout>
 </template>

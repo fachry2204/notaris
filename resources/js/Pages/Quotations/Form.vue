@@ -14,8 +14,9 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import { DEFAULT_DOCUMENT_TERMS } from "@/Utils/documentTerms";
 import TaxEstimate from "@/Components/TaxEstimate.vue";
+import NjopReceipt from "@/Components/NjopReceipt.vue";
 import DocumentTermsField from "@/Components/DocumentTermsField.vue";
-import { readTaxEstimate, updateTaxEstimate } from "@/Utils/taxEstimate";
+import { readTaxEstimate, updateTaxEstimate, updateNjopReceipt } from "@/Utils/taxEstimate";
 
 const props = defineProps<{
     quotation: any | null;
@@ -25,6 +26,7 @@ const props = defineProps<{
 }>();
 const today = new Date();
 const showTaxEstimate = ref(false);
+const showNjopReceipt = ref(false);
 const taxEstimateVersion = ref(0);
 const notesInput = ref<HTMLTextAreaElement | null>(null);
 function addTaxEstimate() {
@@ -35,7 +37,12 @@ function addTaxEstimate() {
 function clearNotes() {
     form.notes = "";
     showTaxEstimate.value = false;
+    showNjopReceipt.value = false;
     notesInput.value?.focus();
+}
+function addNjopReceipt() {
+    form.notes = updateNjopReceipt(form.notes, readTaxEstimate(form.notes));
+    showNjopReceipt.value = true;
 }
 const dateValue = (date: Date) => date.toISOString().slice(0, 10);
 const form = useForm({
@@ -54,7 +61,7 @@ const form = useForm({
     status: props.quotation?.status || "Draft",
     discount: Number(props.quotation?.discount || 0),
     taxPercent: Number(props.quotation?.taxPercent || 0),
-    notes: props.quotation?.notes ?? "",
+    notes: (props.quotation?.notes ?? "").replace(/^Kwitansi(?=\s*: Rp )/gm, "Nilai Transaksi"),
     terms: props.quotation
         ? props.quotation.terms ?? ""
         : "",
@@ -469,8 +476,12 @@ const save = () =>
                                 <label for="quotation-notes" class="label">Catatan Tambahan</label>
                                 <div class="notes-actions">
                                     <button type="button" aria-label="Clear Catatan Tambahan" @click="clearNotes">Clear</button>
+                                    <button type="button" :aria-expanded="showNjopReceipt" aria-controls="quotation-njop-receipt" @click="addNjopReceipt">Isi NJOP dan Nilai Transaksi</button>
                                     <button type="button" :aria-expanded="showTaxEstimate" aria-controls="quotation-tax-estimate" @click="addTaxEstimate">Tambah Pajak</button>
                                 </div>
+                            </div>
+                            <div v-if="showNjopReceipt" id="quotation-njop-receipt">
+                                <NjopReceipt v-model="form.notes" />
                             </div>
                             <div v-if="showTaxEstimate" id="quotation-tax-estimate">
                                 <TaxEstimate :key="taxEstimateVersion" v-model="form.notes" />
@@ -567,7 +578,7 @@ const save = () =>
 <style scoped>
 .notes-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .notes-toolbar .label { margin-bottom: 0; }
-.notes-actions { display: flex; gap: 8px; }
+.notes-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notes-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border, #c8ad7f); border-radius: 10px; background: var(--card, #fffcf6); color: var(--foreground, #292c2d); font-size: 12px; font-weight: 700; cursor: pointer; }
 .notes-actions button:hover { background: var(--muted, #f6f1e7); }
 .notes-actions button:focus-visible { outline: 2px solid var(--primary, #806329); outline-offset: 2px; }

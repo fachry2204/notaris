@@ -23,6 +23,41 @@ class NotarialRegisterTest extends TestCase
         return ['auth_user' => ['id' => 'register-test', 'role' => $role, 'source' => 'user', 'fullName' => 'Pengujian Surat']];
     }
 
+    public function test_all_register_kinds_can_be_deleted_to_trash_and_restored_without_changing_data(): void
+    {
+        DB::table('user')->insert(['id' => 'register-trash-admin', 'username' => 'register-trash-admin', 'email' => 'register-trash-admin@example.test', 'fullName' => 'Admin Uji Registrasi', 'passwordHash' => bcrypt('test-password'), 'role' => 'ADMINISTRATOR', 'isActive' => true, 'createdAt' => now(), 'updatedAt' => now()]);
+        $admin = ['auth_user' => ['id' => 'register-trash-admin', 'role' => 'ADMINISTRATOR', 'source' => 'user', 'fullName' => 'Admin Uji Registrasi']];
+        foreach (\App\Http\Controllers\NotarialRegisterController::KINDS as $kind => $title) {
+            $id = (string) Str::uuid();
+            $tracking = 'REGISTER-TRASH-'.Str::random(10);
+            DB::table('notarial_registers')->insert(['id' => $id, 'kind' => $kind, 'tracking_code' => $tracking, 'letter_number' => 'UJI/'.$tracking, 'appearing_parties' => json_encode(['Penghadap Uji Satu', 'Penghadap Uji Dua']), 'decedent_names' => json_encode(['Pewaris Uji']), 'record_date' => today(), 'work_type' => 'Pekerjaan Uji', 'applicant_name' => 'Pemohon Uji', 'notes' => "Catatan uji\nBaris kedua", 'created_at' => now(), 'updated_at' => now()]);
+            $before = (array) DB::table('notarial_registers')->where('id', $id)->first();
+            $base = '/dashboard/jobs/registers/'.$kind;
+            $this->withSession($this->actor())->from($base.'/'.$id)->delete($base.'/'.$id)->assertRedirect($base)->assertSessionHasNoErrors();
+            $this->assertDatabaseMissing('notarial_registers', ['id' => $id]);
+            $this->withSession($this->actor())->get('/dashboard/jobs?search='.$tracking)->assertInertia(fn ($page) => $page->where('jobs.total', 0));
+            $trash = DB::table('trash_items')->where('source_table', 'notarial_registers')->where('source_id', $id)->first();
+            $this->assertNotNull($trash);
+            $this->assertSame($title, $trash->category);
+            $this->assertSame($base, $trash->return_url);
+            $this->assertSame($tracking, $trash->label);
+            $this->withSession($admin)->post('/dashboard/trash/'.$trash->id.'/restore')->assertSessionHasNoErrors();
+            $this->assertSame($before, (array) DB::table('notarial_registers')->where('id', $id)->first());
+            $this->withSession($this->actor())->get($base.'/'.$id)->assertOk();
+            $this->withSession($this->actor())->get('/dashboard/jobs?search='.$tracking)->assertInertia(fn ($page) => $page->where('jobs.total', 1)->where('jobs.data.0.registerKind', $kind));
+        }
+    }
+
+    public function test_register_delete_rejects_wrong_kind_and_unauthorized_role(): void
+    {
+        $id = (string) Str::uuid();
+        DB::table('notarial_registers')->insert(['id' => $id, 'kind' => 'legalisasi', 'letter_number' => 'DELETE-GUARD-TEST', 'created_at' => now(), 'updated_at' => now()]);
+        $this->withSession($this->actor('OB'))->delete('/dashboard/jobs/registers/legalisasi/'.$id)->assertForbidden();
+        $this->withSession($this->actor())->delete('/dashboard/jobs/registers/waarmerking/'.$id)->assertNotFound();
+        $this->assertDatabaseHas('notarial_registers', ['id' => $id, 'kind' => 'legalisasi']);
+        $this->assertDatabaseMissing('trash_items', ['source_id' => $id]);
+    }
+
     private function data(string $kind): array
     {
         if ($kind === 'keterangan_hak_waris') {

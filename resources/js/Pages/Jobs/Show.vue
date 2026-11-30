@@ -192,7 +192,7 @@ const sendNotification = () => {
     );
 };
 const remove = () =>
-    confirm("Hapus berkas dan seluruh datanya?") &&
+    confirm("Pindahkan berkas beserta data pendukungnya ke Trash selama 30 hari?") &&
     router.delete(`/dashboard/jobs/${props.jobType}/${props.job.id}`);
 const date = (value: any) =>
     value

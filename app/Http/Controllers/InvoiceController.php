@@ -24,7 +24,7 @@ class InvoiceController extends Controller
         $status = (string) $r->query('status');
         $q = DB::table('invoice as i')->leftJoin('badan_hukum as bh', 'bh.id', '=', 'i.badanHukumId')->leftJoin('non_badan_hukum as nb', 'nb.id', '=', 'i.nonBadanHukumId')->leftJoin('ppat as pp', 'pp.id', '=', 'i.ppatId')->leftJoin('quotation as q', 'q.id', '=', 'i.quotationId')->leftJoin('client as cb', 'cb.id', '=', 'bh.clientId')->leftJoin('client as cn', 'cn.id', '=', 'nb.clientId')->leftJoin('client as cp', 'cp.id', '=', 'pp.clientId')->leftJoin('client as cq', 'cq.id', '=', 'q.clientId')->select('i.*')->selectRaw('COALESCE(q.subject,bh.title,nb.title,pp.title) as jobTitle, COALESCE(q.clientName,cq.name,cb.name,cn.name,cp.name) as clientName')->when($search, fn ($x) => $x->where(fn ($x) => $x->where('i.invoiceNumber', 'like', "%{$search}%")->orWhereRaw('COALESCE(q.clientName,cq.name,cb.name,cn.name,cp.name) like ?', ["%{$search}%"])))->when($status, fn ($x) => $x->where('i.status', $status));
 
-        return Inertia::render('Invoices/Index', ['invoices' => $q->orderByDesc('i.createdAt')->paginate(20)->withQueryString(), 'search' => $search, 'status' => $status, 'stats' => ['paid' => DB::table('invoice')->where('status', 'Lunas')->sum('amount'), 'dp' => DB::table('invoice')->where('status', 'DP Bayar')->sum('amount'), 'unpaid' => DB::table('invoice')->where('status', 'Belum Bayar')->sum('amount')]]);
+        return Inertia::render('Invoices/Index', ['invoices' => $q->orderByDesc('i.createdAt')->orderByDesc('i.id')->paginate(20)->withQueryString(), 'search' => $search, 'status' => $status, 'stats' => ['paid' => DB::table('invoice')->where('status', 'Lunas')->sum('amount'), 'dp' => DB::table('invoice')->where('status', 'DP Bayar')->sum('amount'), 'unpaid' => DB::table('invoice')->where('status', 'Belum Bayar')->sum('amount')]]);
     }
 
     public function create(Request $r)
@@ -314,10 +314,7 @@ class InvoiceController extends Controller
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
         [$type,$jobId] = $this->invoiceJob($invoice);
-        $proofPaths = DB::table('payment_proofs')->whereIn('payment_id', DB::table('financerecord')->where('invoiceId', $id)->select('id'))->pluck('path')->all();
-        DB::transaction(function () use ($id, $type, $jobId, $invoice) {
-            DB::table('payment_proofs')->whereIn('payment_id', DB::table('financerecord')->where('invoiceId', $id)->select('id'))->delete();
-            DB::table('financerecord')->where('invoiceId', $id)->delete();
+        app(\App\Services\TrashService::class)->move('invoice', $id, function () use ($id, $type, $jobId, $invoice) {
             foreach (self::TABLES as $table) {
                 DB::table($table)->where('sourceInvoiceId', $id)->update(['sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING', 'updatedAt' => now()]);
             }
@@ -329,9 +326,8 @@ class InvoiceController extends Controller
             }
             $this->syncLinkedJobInvoiceStatus($invoice, 'Belum Bayar');
         });
-        Storage::disk('local')->delete($proofPaths);
 
-        return redirect()->route('invoices.index')->with('success', 'Invoice dihapus.');
+        return redirect()->route('invoices.index')->with('success', 'Invoice dipindahkan ke Trash selama 30 hari.');
     }
 
     private function invoiceJob(object $invoice): array

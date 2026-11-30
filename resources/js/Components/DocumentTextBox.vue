@@ -7,14 +7,14 @@ const blocks = computed(() => {
     const result: { kind: "list" | "text" | "tax" | "gap"; lines: string[] }[] = [];
     for (const line of (props.value ?? "").replace(/\r\n?/g, "\n").split("\n")) {
         const bullet = line.match(/^\s*[-•]\s+(.+)$/);
-        const kind = bullet ? "list" : /^(PPh|BPHTB|Total Pajak)\s*:/.test(line) ? "tax" : line.trim() ? "text" : "gap";
+        const kind = bullet ? "list" : /^(Total NJOP|Nilai Transaksi|Kwitansi|PPh|BPHTB|Total Pajak)\s*:/.test(line) ? "tax" : line.trim() ? "text" : "gap";
         const previous = result[result.length - 1];
         if (previous?.kind === kind && (kind === "list" || kind === "tax")) previous.lines.push(bullet ? bullet[1] : line);
         else result.push({ kind, lines: [bullet ? bullet[1] : line] });
     }
     return result;
 });
-const taxLabel = (line: string) => line.slice(0, line.indexOf(":"));
+const taxLabel = (line: string) => line.slice(0, line.indexOf(":")).replace(/^Kwitansi$/, "Nilai Transaksi");
 const taxValue = (line: string) => line.slice(line.indexOf(":") + 1).trim();
 </script>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { ref } from "vue";
 import {
@@ -220,6 +221,7 @@ const feeStatusInfo = (job: any) => {
                 </select>
             </div>
 
+            <DataPagination :data="jobs" summary-only />
             <!-- MOBILE CARDVIEW (Visible on screens smaller than md) -->
             <div class="space-y-3.5 md:hidden">
                 <div v-if="!jobs.data.length" class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -368,13 +370,8 @@ const feeStatusInfo = (job: any) => {
                     </table>
                 </div>
             </div>
-            <footer class="flex flex-wrap items-center justify-between gap-3 text-sm text-stone-600">
-                <p>{{jobs.total}} berkas · Halaman {{jobs.current_page}} dari {{jobs.last_page}}</p>
-                <div class="flex gap-3">
-                    <Link v-if="jobs.prev_page_url" :href="jobs.prev_page_url" class="inline-flex min-h-11 items-center rounded-xl border bg-white px-4">Sebelumnya</Link>
-                    <Link v-if="jobs.next_page_url" :href="jobs.next_page_url" class="inline-flex min-h-11 items-center rounded-xl border bg-white px-4">Berikutnya</Link>
-                </div>
-            </footer>
+
+        <DataPagination :data="jobs" navigation-only />
         </main>
     </AppLayout>
 </template>

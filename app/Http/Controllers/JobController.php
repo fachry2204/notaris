@@ -712,28 +712,12 @@ class JobController extends Controller
     public function destroy(Request $request, string $type, string $id)
     {
         abort_unless(isset(self::TABLES[$type]), 404);
-        $fk = $this->foreignKey($type);
-        $receiptPaths = DB::table('uploaded_job_receipts')->where('job_type', $type)->where('job_id', $id)->pluck('file_path')->all();
-        $deedIds = DB::table('signed_deeds')->where('job_type', $type)->where('job_id', $id)->pluck('id');
-        $deedPaths = DB::table('signed_deed_photos')->whereIn('deed_id', $deedIds)->pluck('file_path')->all();
-        $photoPaths = DB::table('job_progress_photos')->whereIn('progress_id', DB::table('jobprogress')->where($fk, $id)->select('id'))->pluck('file_path')->all();
-        DB::transaction(function () use ($type, $id, $fk, $request, $deedIds) {
-            DB::table('document_edit_history')->where('document_type', 'job_progress')->whereIn('document_id', DB::table('jobprogress')->where($fk, $id)->select('id'))->delete();
-            DB::table('signed_deed_photos')->whereIn('deed_id', $deedIds)->delete();
-            DB::table('signed_deeds')->where('job_type', $type)->where('job_id', $id)->delete();
-            DB::table('job_progress_photos')->whereIn('progress_id', DB::table('jobprogress')->where($fk, $id)->select('id'))->delete();
-            DB::table('uploaded_job_receipts')->where('job_type', $type)->where('job_id', $id)->delete();
-            \App\Services\TaskStatusArchive::removed(DB::table('job_employee_task')->where($fk, $id)->get());
-            foreach (['founder', 'attachment', 'jobprogress', 'job_employee_task'] as $table) {
-                DB::table($table)->where($fk, $id)->delete();
-            }DB::table($type)->where('id', $id)->delete();
-            $this->log($request, 'DELETE_JOB', "Menghapus berkas {$id}");
+        app(\App\Services\TrashService::class)->move($type, $id, function ($root, array $rows) {
+            \App\Services\TaskStatusArchive::removed(collect($rows)->where('table', 'job_employee_task')->map(fn ($entry) => (object) $entry['row']));
         });
-        \Illuminate\Support\Facades\Storage::disk('local')->delete($receiptPaths);
-        Storage::disk('local')->delete($photoPaths);
-        Storage::disk('local')->delete($deedPaths);
+        $this->log($request, 'DELETE_JOB', "Memindahkan berkas {$id} ke Trash");
 
-        return redirect()->route('jobs.index')->with('success', 'Berkas dihapus.');
+        return redirect()->route('jobs.index')->with('success', 'Berkas dipindahkan ke Trash selama 30 hari.');
     }
 
     private function validateTrackingCode(Request $request, ?string $type = null, ?string $id = null): ?string
@@ -966,17 +950,10 @@ class JobController extends Controller
 
     public function deleteAttachment(Request $request, string $id)
     {
-        $attachment = DB::table('attachment')->where('id', $id)->first();
-        if ($attachment) {
-            $filePath = ltrim((string) $attachment->filePath, '/');
-            if ($filePath && Storage::disk('public_root')->exists($filePath)) {
-                Storage::disk('public_root')->delete($filePath);
-            }
-            DB::table('attachment')->where('id', $id)->delete();
-            $this->log($request, 'DELETE_ATTACHMENT', "Menghapus lampiran {$attachment->fileName}");
-        }
+        app(\App\Services\TrashService::class)->move('attachment', $id);
+        $this->log($request, 'DELETE_ATTACHMENT', "Memindahkan lampiran {$id} ke Trash");
 
-        return back()->with('success', 'Lampiran berhasil dihapus.');
+        return back()->with('success', 'Lampiran dipindahkan ke Trash selama 30 hari.');
     }
 
     private function log(Request $r, string $activity, string $details): void

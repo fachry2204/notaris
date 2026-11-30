@@ -2,6 +2,7 @@
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import MobileHeader from "@/Components/MobileHeader.vue";
+import TrashLink from "@/Components/TrashLink.vue";
 import {
     LayoutDashboard,
     PieChart,
@@ -388,6 +389,7 @@ const mobile = computed(() => [
 
                 <!-- Right: Icons & User Profile -->
                 <div class="flex items-center gap-2.5">
+                    <TrashLink />
                     <button
                         type="button"
                         class="relative grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition"

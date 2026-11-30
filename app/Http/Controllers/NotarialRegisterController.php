@@ -89,6 +89,18 @@ class NotarialRegisterController extends Controller
         return redirect()->route('notarial-registers.show', [$kind, $id])->with('success', 'Data '.self::KINDS[$kind].' berhasil diperbarui.');
     }
 
+    public function destroy(Request $request, string $kind, string $id)
+    {
+        abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
+        DB::transaction(function () use ($kind, $id) {
+            abort_unless(isset(self::KINDS[$kind]), 404);
+            abort_unless(DB::table('notarial_registers')->where('kind', $kind)->where('id', $id)->lockForUpdate()->first(), 404);
+            app(\App\Services\TrashService::class)->move('notarial_registers', $id);
+        }, 3);
+
+        return redirect()->route('notarial-registers.index', $kind)->with('success', 'Data '.self::KINDS[$kind].' dipindahkan ke Trash selama 30 hari.');
+    }
+
     private function validated(Request $request, string $kind): array
     {
         $rules = $kind === 'pekerjaan_lainnya' ? [] : ['letter_number' => 'required|string|max:191'];

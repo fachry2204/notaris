@@ -103,7 +103,7 @@ class TaskController extends Controller
                 ->where('id', $currentUserId)
                 ->get();
 
-        $tasks = $query->orderByDesc('task.createdAt')
+        $tasks = $query->orderByDesc('task.createdAt')->orderByDesc('task.id')
             ->paginate(20)
             ->withQueryString();
 

@@ -37,7 +37,7 @@ class QuotationController extends Controller
             ->when($group, fn ($builder) => $builder->whereIn('q.status', $group === 'pending' ? ['Draft', 'Diterbitkan', 'Dikirim'] : ['Disetujui', 'Invoice Terbuat']));
 
         return Inertia::render('Quotations/Index', [
-            'quotations' => $query->orderByDesc('q.quotationDate')->orderByDesc('q.createdAt')->paginate(20)->withQueryString(),
+            'quotations' => $query->orderByDesc('q.quotationDate')->orderByDesc('q.createdAt')->orderByDesc('q.id')->paginate(20)->withQueryString(),
             'search' => $search,
             'status' => $status,
             'group' => $group,
@@ -152,12 +152,9 @@ class QuotationController extends Controller
                 'delete' => 'Quotation yang sudah menjadi Invoice tidak dapat dihapus.',
             ]);
         }
-        DB::transaction(function () use ($id) {
-            DB::table('quotation_item')->where('quotationId', $id)->delete();
-            DB::table('quotation')->where('id', $id)->delete();
-        });
+        app(\App\Services\TrashService::class)->move('quotation', $id);
 
-        return redirect()->route('quotations.index')->with('success', 'Quotation berhasil dihapus.');
+        return redirect()->route('quotations.index')->with('success', 'Quotation dipindahkan ke Trash selama 30 hari.');
     }
 
     public function publish(Request $request, string $id, QuotationPublisher $publisher)

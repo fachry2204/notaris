@@ -227,14 +227,14 @@ class UserLoginController extends Controller
         }
 
         try {
-            DB::table($table)->where('id', $id)->delete();
+            app(\App\Services\TrashService::class)->move($table, $id);
         } catch (QueryException) {
             throw ValidationException::withMessages([
                 'account' => 'Akun masih digunakan oleh data lain. Nonaktifkan akun sebagai gantinya.',
             ]);
         }
 
-        return back()->with('success', 'User login berhasil dihapus.');
+        return redirect()->route($request->routeIs('staff.destroy') ? 'staff.index' : 'user-logins.index')->with('success', 'User login dipindahkan ke Trash selama 30 hari.');
     }
 
     private function storePhoto(Request $request): string

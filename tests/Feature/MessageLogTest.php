@@ -84,15 +84,15 @@ class MessageLogTest extends TestCase
     public function test_history_is_admin_only_paginated_filterable_and_detail_is_separate(): void
     {
         $ids = [];
-        for ($i = 0; $i < 17; $i++) {
+        for ($i = 0; $i < 23; $i++) {
             $ids[] = $id = (string) Str::uuid();
             DB::table('message_logs')->insert(['id' => $id, 'category' => 'attendance', 'channel' => 'whatsapp', 'recipient_name' => 'Riwayat Uji '.$i, 'recipient_position' => 'PIMPINAN', 'phone' => '6281234567890', 'destination' => '6281234567890', 'subject' => null, 'body' => 'Isi lengkap <script>teks biasa</script>', 'status' => 'ACCEPTED', 'status_note' => 'Diterima gateway', 'created_at' => now(), 'updated_at' => now()]);
         }
         $this->get('/dashboard/settings/messages')->assertRedirect();
         $this->withSession(['auth_user' => ['id' => 'staff-test', 'role' => 'STAFFADMIN', 'source' => 'user']])->get('/dashboard/settings/messages/'.$ids[0])->assertRedirect();
-        $result = $this->withSession($this->admin())->getJson('/dashboard/settings/messages?q=Riwayat%20Uji&position=PIMPINAN&channel=whatsapp&status=ACCEPTED')->assertOk()->assertJsonPath('total', 17)->assertJsonCount(15, 'data');
+        $result = $this->withSession($this->admin())->getJson('/dashboard/settings/messages?q=Riwayat%20Uji&position=PIMPINAN&channel=whatsapp&status=ACCEPTED')->assertOk()->assertJsonPath('total', 23)->assertJsonCount(20, 'data');
         $this->assertArrayNotHasKey('body', $result->json('data.0'));
-        $this->withSession($this->admin())->getJson('/dashboard/settings/messages?q=Riwayat%20Uji&page=2')->assertOk()->assertJsonCount(2, 'data');
+        $this->withSession($this->admin())->getJson('/dashboard/settings/messages?q=Riwayat%20Uji&page=2')->assertOk()->assertJsonCount(3, 'data');
         $this->withSession($this->admin())->getJson('/dashboard/settings/messages/'.$ids[0])->assertOk()->assertJsonPath('body', 'Isi lengkap <script>teks biasa</script>');
         $this->withSession($this->admin())->getJson('/dashboard/settings/messages?q=%25')->assertOk()->assertJsonPath('total', 0);
         $this->withSession($this->admin())->getJson('/dashboard/settings/messages?status=READ')->assertUnprocessable();

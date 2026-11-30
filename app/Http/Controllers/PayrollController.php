@@ -34,7 +34,7 @@ class PayrollController extends Controller
         $query = DB::table('payroll_items')->where('payroll_period_id', $run?->id ?? 0);
         $totals = (clone $query)->selectRaw('COUNT(*) as employees, COALESCE(SUM(base_salary + allowance),0) as gross, COALESCE(SUM(late_deduction + other_deduction),0) as deductions, COALESCE(SUM(net_salary),0) as net')->first();
         $items = $query->when($data['search'] ?? null, fn ($q, $v) => $q->where('employee_name', 'like', '%'.$v.'%'))
-            ->orderBy('employee_name')->paginate(15)->withQueryString();
+            ->orderBy('employee_name')->orderBy('id')->paginate(20)->withQueryString();
         return Inertia::render('Payroll/Index', [
             'period' => $period, 'run' => $run, 'items' => $items, 'totals' => $totals,
             'search' => $data['search'] ?? '',
@@ -134,9 +134,12 @@ class PayrollController extends Controller
     public function deleteDraft(Request $request, int $id)
     {
         $this->authorizePayroll($request);
-        $deleted = DB::table('payroll_periods')->where('id', $id)->where('status', 'DRAFT')->delete();
-        if (! $deleted) throw ValidationException::withMessages(['status' => 'Hanya payroll berstatus draf yang dapat dihapus.']);
-        return redirect()->route('payroll.index')->with('success', 'Draf dihapus. Anda dapat membuat ulang payroll setelah memperbaiki data.');
+        DB::transaction(function () use ($id) {
+            $draft = DB::table('payroll_periods')->where('id', $id)->lockForUpdate()->first();
+            if (!$draft || $draft->status !== 'DRAFT') throw ValidationException::withMessages(['status' => 'Hanya payroll berstatus draf yang dapat dihapus.']);
+            app(\App\Services\TrashService::class)->move('payroll_periods', $id);
+        });
+        return redirect()->route('payroll.index')->with('success', 'Draf payroll dipindahkan ke Trash selama 30 hari.');
     }
 
     public function transition(Request $request, int $id)

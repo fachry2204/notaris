@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import DataPagination from "@/Components/DataPagination.vue";
+import { Head } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import { ref } from "vue";
 import { X } from "@lucide/vue";
@@ -30,7 +31,8 @@ const format = (value: any, column: string) =>
     <AppLayout>
         <p class="text-sm font-bold text-pink-600">Manajemen sistem</p>
         <h1 class="text-3xl font-black">{{ title }}</h1>
-        <section
+        <DataPagination :data="rows" summary-only />
+            <section
             class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
             <div class="overflow-x-auto">
@@ -71,26 +73,8 @@ const format = (value: any, column: string) =>
                 Belum ada data.
             </p>
         </section>
-        <nav
-            v-if="rows.links?.length > 3"
-            class="mt-5 flex flex-wrap justify-center gap-2"
-        >
-            <Link
-                v-for="item in rows.links"
-                :key="item.label"
-                :href="item.url || '#'"
-                preserve-scroll
-                class="rounded-lg border bg-white px-3 py-2 text-sm"
-                :class="
-                    item.active
-                        ? 'border-pink-500 bg-pink-50 font-black text-pink-600'
-                        : item.url
-                          ? ''
-                          : 'pointer-events-none opacity-40'
-                "
-                v-html="item.label"
-            />
-        </nav>
+
+        <DataPagination :data="rows" navigation-only />
         <Teleport to="body">
             <div v-if="selected" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" @click.self="selected = null" @keydown.esc="selected = null">
                 <section role="dialog" aria-modal="true" aria-labelledby="audit-detail-title" class="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-amber-700 bg-[#191919] p-6 text-white shadow-xl">

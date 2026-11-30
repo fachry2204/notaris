@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { nextTick, ref, watch } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -29,14 +30,16 @@ const decide = (status:string) => {review.status=status; review.patch(`/dashboar
 <AppLayout><main class="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
   <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Absensi</Link><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
   <div><h1 class="font-serif text-3xl font-bold text-stone-900">Data Lembur</h1><p class="mt-2 text-sm text-stone-600">Pantau absensi mulai dan selesai lembur. Hanya lembur diterima yang dihitung dalam total lembur.</p></div>
-  <article v-for="row in records.data" :key="row.id" class="rounded-2xl border border-[#e5d8c1] bg-[#fffcf6] p-5">
+  <DataPagination :data="records" summary-only />
+            <article v-for="row in records.data" :key="row.id" class="rounded-2xl border border-[#e5d8c1] bg-[#fffcf6] p-5">
     <div class="flex flex-wrap items-start justify-between gap-3"><div><h2 class="font-bold text-stone-900">{{ row.staffName || 'Pegawai' }}</h2><p class="mt-1 text-sm text-stone-600">{{ row.date }} · {{ attendanceDuration(row.minutes) }}</p></div><span class="rounded-full px-3 py-1 text-xs font-bold" :class="row.status==='APPROVED' ? 'bg-emerald-100 text-emerald-900' : row.status==='REJECTED' ? 'bg-rose-100 text-rose-900' : 'bg-amber-100 text-amber-950'">{{ labels[row.status] }}</span></div>
     <p class="mt-3 break-words text-sm text-stone-700">{{ row.reason }}</p>
     <button type="button" class="mt-4 min-h-11 rounded-xl border border-amber-700 px-4 font-bold text-amber-900" @click="selected=row;review.clearErrors();review.reset()">Lihat Detail Lembur</button>
   </article>
   <p v-if="!records.data.length" class="rounded-2xl bg-white p-6 text-stone-600">Belum ada data lembur.</p>
-  <nav class="flex flex-wrap gap-2" aria-label="Halaman lembur"><template v-for="(link,i) in records.links" :key="i"><Link v-if="link.url" :href="link.url" class="rounded-lg border border-amber-200 bg-white px-3 py-2 text-stone-900" :aria-current="link.active ? 'page' : undefined"><span v-html="link.label"/></Link></template></nav>
-</main>
+
+<DataPagination :data="records" navigation-only />
+        </main>
 <Teleport to="body"><div v-if="selected" class="fixed inset-0 z-[120] flex items-center justify-center bg-stone-950/60 p-4" @click.self="!review.processing && (selected=null)" @keydown.esc="!review.processing && (selected=null)"><section ref="dialog" @keydown="trap" role="dialog" aria-modal="true" aria-labelledby="overtime-detail-title" class="max-h-[85dvh] w-full max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-[#fffcf6] p-5 text-stone-900">
   <div class="flex items-center justify-between gap-3"><h2 id="overtime-detail-title" class="font-serif text-xl font-bold">Detail Lembur · {{ selected.staffName }}</h2><button autofocus type="button" aria-label="Tutup detail lembur" :disabled="review.processing" class="min-h-11 min-w-11 font-bold" @click="selected=null">✕</button></div>
   <p class="mt-3 font-bold">{{ labels[selected.status] }}</p><p class="mt-2 break-words">Alasan: {{ selected.reason }}</p><p class="mt-3">Mulai: {{ selected.start_at }}</p><p>Selesai: {{ selected.end_at || 'Belum selesai' }}</p><p>Durasi: {{ attendanceDuration(selected.minutes) }}</p>

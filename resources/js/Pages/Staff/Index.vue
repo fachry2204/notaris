@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { CheckCircle2, Eye, Mail, Plus, Search, Shield, Trash2, User, XCircle, ChevronRight } from '@lucide/vue';
@@ -19,7 +20,7 @@ const find = () =>
     );
 
 const remove = (id: string) =>
-    confirm('Hapus pegawai ini secara permanen?') &&
+    confirm('Hapus pegawai ini ke Trash selama 30 hari?') &&
     router.delete(`/dashboard/pegawai/data/${id}`);
 
 const roleName = (x: string) =>
@@ -62,6 +63,7 @@ const roleName = (x: string) =>
                 />
             </form>
 
+            <DataPagination :data="staff" summary-only />
             <!-- Empty state -->
             <div v-if="!list.length" class="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-400">
                 <User class="mx-auto h-12 w-12 opacity-30" />
@@ -142,6 +144,7 @@ const roleName = (x: string) =>
                     </table>
                 </div>
             </div>
+        <DataPagination :data="staff" navigation-only />
         </main>
     </AppLayout>
 </template>

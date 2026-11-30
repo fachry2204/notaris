@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
@@ -59,7 +60,7 @@ const toggleStatus = (account: any) => {
 
 const remove = (account: any) => {
     if (isCurrent(account)) return;
-    if (!confirm(`Hapus user login ${account.fullName} secara permanen?`)) return;
+    if (!confirm(`Hapus user login ${account.fullName} ke Trash selama 30 hari?`)) return;
     router.delete(`/dashboard/system/users/${account.source}/${account.id}`, {
         preserveScroll: true,
     });
@@ -144,6 +145,7 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                 <button class="h-11 rounded-xl bg-slate-900 px-6 text-sm font-black text-white">Terapkan</button>
             </form>
 
+            <DataPagination :data="accounts" summary-only />
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[980px] text-left text-sm">
@@ -231,18 +233,9 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                         </tbody>
                     </table>
                 </div>
-                <div v-if="accounts.links?.length > 3" class="flex flex-wrap justify-center gap-1 border-t border-slate-100 px-4 py-4">
-                    <Link
-                        v-for="link in accounts.links"
-                        :key="link.label"
-                        :href="link.url || '#'"
-                        class="rounded-lg border px-3 py-1.5 text-xs font-bold"
-                        :class="link.active ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : link.url ? 'border-slate-200 text-slate-600 hover:bg-slate-50' : 'pointer-events-none border-slate-100 text-slate-300'"
-                        preserve-scroll
-                        v-html="link.label"
-                    />
-                </div>
+
             </section>
+        <DataPagination :data="accounts" navigation-only />
         </main>
     </AppLayout>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
@@ -367,6 +368,7 @@ const getRowNumber = (index: number | string) => {
                 </div>
             </div>
 
+            <DataPagination :data="tasks" summary-only />
             <!-- Empty State -->
             <div v-if="!tasks.data.length" class="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-400">
                 <ClipboardList class="mx-auto h-12 w-12 opacity-30" />
@@ -383,7 +385,7 @@ const getRowNumber = (index: number | string) => {
                     <p class="mt-3 inline-flex rounded-full px-2 py-1 text-[10px] font-bold" :class="task.deedSignedDate ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">{{ task.deedSignedDate ? 'Akta Sudah Ditandatangani' : 'Akta Belum Ditandatangani' }}</p>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"><button v-if="canManagePayment" type="button" @click="openPaymentModal(task)" class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}</button><span v-else class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}</span><Link v-if="currentUser?.role !== 'OB' && task.jobId && task.jobType" :href="`/dashboard/jobs/${task.jobType}/${task.jobId}`" class="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700"><Eye class="h-4 w-4" /> Detail berkas</Link></div>
                 </article>
-                <nav v-if="tasks.links && tasks.links.length > 3" aria-label="Halaman data tugas" class="flex flex-wrap justify-center gap-1"><Component :is="link.url ? Link : 'span'" v-for="(link, i) in tasks.links" :key="i" :href="link.url || undefined" v-html="link.label" class="rounded-lg border px-3 py-2 text-xs font-bold" :class="link.active ? 'bg-[var(--primary)] text-white' : !link.url ? 'bg-slate-50 text-slate-400' : 'bg-white text-slate-700'" /></nav>
+
             </div>
 
             <!-- Tabel tugas untuk desktop -->
@@ -512,25 +514,7 @@ const getRowNumber = (index: number | string) => {
                 </div>
 
                 <!-- Pagination -->
-                <div v-if="tasks.links && tasks.links.length > 3" class="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-5 py-3">
-                    <p class="text-xs font-medium text-slate-500">
-                        Menampilkan <span class="font-bold text-slate-800">{{ tasks.from }}</span> - <span class="font-bold text-slate-800">{{ tasks.to }}</span> dari <span class="font-bold text-slate-800">{{ tasks.total }}</span> tugas
-                    </p>
-                    <div class="flex gap-1">
-                        <Component
-                            :is="link.url ? Link : 'span'"
-                            v-for="(link, i) in tasks.links"
-                            :key="i"
-                            :href="link.url || '#'"
-                            v-html="link.label"
-                            class="inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-bold transition"
-                            :class="[
-                                link.active ? 'bg-[var(--primary)] text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200',
-                                !link.url ? 'opacity-40 cursor-not-allowed' : ''
-                            ]"
-                        />
-                    </div>
-                </div>
+
             </div>
             <div v-if="statusTask" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="task-status-title" @click.self="statusTask = null" @keydown.esc="statusTask = null">
                 <form class="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 text-slate-900 shadow-xl" @submit.prevent="saveStatus">
@@ -543,6 +527,7 @@ const getRowNumber = (index: number | string) => {
                     <div class="flex justify-end gap-2"><button type="button" class="rounded-lg border px-4 py-2" @click="statusTask = null">Batal</button><button type="submit" class="save-action rounded-lg bg-amber-600 px-4 py-2 font-bold text-white">Simpan</button></div>
                 </form>
             </div>
+        <DataPagination :data="tasks" navigation-only />
         </main>
 
         <Teleport to="body">

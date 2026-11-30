@@ -44,7 +44,7 @@ class ClientController extends Controller
         $type = in_array($request->query('type'), ['individual', 'corporate'], true) ? $request->query('type') : '';
         $clients = DB::table('client')->when($search, fn ($q) => $q->where(fn ($q) => $q
             ->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")))
-            ->when($type, fn ($q) => $q->where('type', $type))->orderBy('name')->paginate(20)->withQueryString();
+            ->when($type, fn ($q) => $q->where('type', $type))->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
         $stats = [
             'total' => DB::table('client')->count(),
             'individual' => DB::table('client')->where('type', 'individual')->count(),
@@ -124,14 +124,42 @@ class ClientController extends Controller
 
     public function destroy(string $id)
     {
-        foreach (['badan_hukum', 'non_badan_hukum', 'ppat'] as $table) {
-            if (DB::table($table)->where('clientId', $id)->exists()) {
-                return back()->withErrors(['client' => 'Client tidak dapat dihapus karena masih memiliki berkas.']);
+        return DB::transaction(function () use ($id) {
+            if (!DB::table('client')->where('id', $id)->lockForUpdate()->first()) {
+                return redirect()->route('clients.index')->withErrors(['client' => 'Client sudah dihapus atau tidak tersedia.']);
             }
-        }
-        DB::table('client')->where('id', $id)->delete();
+            $usage = $this->deletionUsage($id);
+            if (!$usage['canDelete']) return back()->withErrors(['client' => $usage['message']]);
+            app(\App\Services\TrashService::class)->move('client', $id);
 
-        return back()->with('success', 'Client berhasil dihapus.');
+            return redirect()->route('clients.index')->with('success', 'Client dipindahkan ke Trash selama 30 hari.');
+        }, 3);
+    }
+
+    public function deletionCheck(string $id)
+    {
+        if (!DB::table('client')->where('id', $id)->exists()) {
+            return response()->json(['canDelete' => false, 'message' => 'Client sudah dihapus atau tidak tersedia. Silakan muat ulang daftar client.', 'counts' => []]);
+        }
+        return response()->json($this->deletionUsage($id));
+    }
+
+    private function deletionUsage(string $id): array
+    {
+        $jobs = 0;
+        $tables = ['badan_hukum' => 'badanHukumId', 'non_badan_hukum' => 'nonBadanHukumId', 'ppat' => 'ppatId'];
+        foreach ($tables as $table => $fk) $jobs += DB::table($table)->where('clientId', $id)->count();
+        $quotations = DB::table('quotation')->where('clientId', $id)->count();
+        $invoices = DB::table('invoice')->where(function ($query) use ($id, $tables) {
+            $query->whereIn('quotationId', DB::table('quotation')->where('clientId', $id)->select('id'));
+            foreach ($tables as $table => $fk) {
+                $query->orWhereIn($fk, DB::table($table)->where('clientId', $id)->select('id'))
+                    ->orWhereIn('id', DB::table($table)->where('clientId', $id)->whereNotNull('sourceInvoiceId')->select('sourceInvoiceId'));
+            }
+        })->count();
+        $counts = ['berkas' => $jobs, 'quotation' => $quotations, 'invoice' => $invoices];
+        $links = collect($counts)->filter()->map(fn ($count, $label) => "{$count} {$label}")->implode(', ');
+        return ['canDelete' => !$links, 'counts' => $counts, 'message' => $links ? "Client tidak dapat dihapus karena masih terkait dengan {$links}. Data client tetap disimpan agar keterkaitan dokumen tidak terputus." : 'Client dapat dipindahkan ke Trash selama 30 hari.'];
     }
 
     private function validated(Request $request): array

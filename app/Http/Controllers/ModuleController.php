@@ -22,7 +22,7 @@ class ModuleController extends Controller
                 $join->on(DB::raw('u.id COLLATE utf8mb4_unicode_ci'), '=', DB::raw('a.userId COLLATE utf8mb4_unicode_ci'));
             })->leftJoin('admin as ad', function ($join) {
                 $join->on(DB::raw('ad.id COLLATE utf8mb4_unicode_ci'), '=', DB::raw('a.userId COLLATE utf8mb4_unicode_ci'));
-            })->select('a.*')->selectRaw('COALESCE(u.fullName, ad.fullName) as userName')->orderByDesc('a.createdAt')->paginate(30),
+            })->select('a.*')->selectRaw('COALESCE(u.fullName, ad.fullName) as userName')->orderByDesc('a.createdAt')->orderByDesc('a.id')->paginate(20)->withQueryString(),
         ]);
     }
 
@@ -392,7 +392,7 @@ class ModuleController extends Controller
         })->select('jobs.*', 'deed.signed_date', 'deed.deed_number');
 
         return Inertia::render('Modules/Deeds', [
-            'jobs' => (clone $query)->paginate(30)->withQueryString(),
+            'jobs' => (clone $query)->paginate(20)->withQueryString(),
             'totalAkta' => (clone $query)->count(),
             'staff' => DB::table('user')->select('id', 'fullName')->orderBy('fullName')->get(),
             'filters' => $request->only('from', 'to', 'staff', 'witness'),
@@ -409,7 +409,10 @@ class ModuleController extends Controller
             }
         }
 
-        return Inertia::render('Modules/Witnesses', ['rows' => $grouped->sortBy('name')->values(), 'search' => (string) $request->query('search')]);
+        $all = $grouped->sortBy(fn ($row) => mb_strtolower($row['name']).'|'.$row['job']->jobType.'|'.$row['job']->id)->values();
+        $page = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $rows = new \Illuminate\Pagination\LengthAwarePaginator($all->forPage($page, 20)->values(), $all->count(), 20, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        return Inertia::render('Modules/Witnesses', ['rows' => $rows, 'search' => (string) $request->query('search')]);
     }
 
     private function jobs(Request $request)
@@ -418,7 +421,7 @@ class ModuleController extends Controller
         $union = $parts->shift();
         foreach ($parts as $part) {
             $union->unionAll($part);
-        }$q = DB::query()->fromSub($union, 'jobs')->orderByDesc('createdAt');
+        }$q = DB::query()->fromSub($union, 'jobs')->orderByDesc('createdAt')->orderBy('jobs.jobType')->orderBy('jobs.id');
 
         return $q->when($request->query('from'), fn ($x, $v) => $x->whereDate('createdAt', '>=', $v))->when($request->query('to'), fn ($x, $v) => $x->whereDate('createdAt', '<=', $v))->when($request->query('staff'), fn ($x, $v) => $x->where('staffId', $v))->when($request->query('witness'), fn ($x, $v) => $x->where('saksi', 'like', "%{$v}%"))->when($request->query('search'), fn ($x, $v) => $x->where(fn ($x) => $x->where('saksi', 'like', "%{$v}%")->orWhere('trackingCode', 'like', "%{$v}%")));
     }

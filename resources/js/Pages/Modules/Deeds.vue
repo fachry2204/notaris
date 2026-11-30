@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataPagination from "@/Components/DataPagination.vue";
 import { reactive } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
 import { FileText, ChevronRight } from "@lucide/vue";
@@ -99,6 +100,7 @@ const number = (value: number) =>
                 </button>
             </form>
 
+            <DataPagination :data="jobs" summary-only />
             <section class="space-y-3 md:hidden" aria-label="Daftar akta">
                 <p v-if="!jobs.data.length" class="rounded-2xl border bg-white p-8 text-center text-sm text-slate-500">Data akta tidak ditemukan.</p>
                 <Link v-for="j in jobs.data" :key="`${j.jobType}-${j.id}`" :href="`/dashboard/jobs/${j.jobType}/${j.id}`" class="block rounded-2xl border border-[#e9dfcd] bg-white p-4 shadow-sm">
@@ -164,7 +166,8 @@ const number = (value: number) =>
                     </table>
                 </div>
             </section>
-            <nav v-if="jobs.links?.length > 3" aria-label="Halaman data akta" class="flex flex-wrap justify-center gap-2"><template v-for="(link, index) in jobs.links" :key="index"><Link v-if="link.url" :href="link.url" :class="link.active ? 'bg-teal-700 text-white' : 'bg-white text-slate-700'" class="rounded-lg border px-3 py-2 text-sm" v-html="link.label" /><span v-else class="rounded-lg border bg-slate-50 px-3 py-2 text-sm text-slate-400" v-html="link.label" /></template></nav>
+
+        <DataPagination :data="jobs" navigation-only />
         </main>
     </AppLayout>
 </template>

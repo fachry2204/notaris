@@ -30,7 +30,7 @@ class MessageLogController extends Controller
         }
 
         return response()->json($query->select('id', 'category', 'channel', 'recipient_name', 'recipient_position', 'phone', 'destination', 'status', 'created_at')
-            ->orderByDesc('created_at')->orderByDesc('id')->paginate(15));
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(20));
     }
 
     public function show(string $id)

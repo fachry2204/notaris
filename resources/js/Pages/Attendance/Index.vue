@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import DataPagination from "@/Components/DataPagination.vue";
+import { computed, ref, watch, onBeforeUnmount } from "vue";
 import { Head, Link, router, useForm } from "@inertiajs/vue3";
 import {
     Clock3,
@@ -20,6 +21,7 @@ import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
 
 const p = defineProps<{
     records: any;
+    search?: string;
     activeOvertime?: any;
     today: any;
     hasStaff: boolean;
@@ -29,7 +31,13 @@ const p = defineProps<{
     personalStats: { present: number; missing: number; leave: number; period: string } | null;
 }>();
 
-const q = ref("");
+const q = ref(p.search || "");
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+watch(q, value => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => router.get('/dashboard/pegawai/absensi', { search: value, filter: p.attendanceFilter || '' }, { preserveState: true, replace: true }), 300);
+});
+onBeforeUnmount(() => clearTimeout(searchTimer));
 const detail = ref<any>(null);
 const detailLocations = computed(() => {
     try {
@@ -59,13 +67,7 @@ const saveEdit = () =>
         onSuccess: () => (editing.value = null),
     });
 
-const rows = computed(() =>
-    p.records.data.filter(
-        (x: any) =>
-            !q.value ||
-            x.staffName?.toLowerCase().includes(q.value.toLowerCase())
-    )
-);
+const rows = computed(() => p.records.data);
 
 const date = (x: any) =>
     x
@@ -186,6 +188,7 @@ const cardStatusStyle = (x: any) => {
                 />
             </div>
 
+            <DataPagination :data="records" summary-only />
             <!-- MOBILE CARDVIEW -->
             <div class="space-y-3.5 md:hidden">
                 <div v-if="!rows.length" class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -417,7 +420,7 @@ const cardStatusStyle = (x: any) => {
             <div v-if="pendingDelete && isManager" role="dialog" aria-modal="true" aria-labelledby="delete-attendance-title" class="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4" @click.self="!deleting && (pendingDelete = null)">
                 <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
                     <div class="flex items-center gap-3 text-rose-700"><Trash2 class="h-6 w-6" /><h2 id="delete-attendance-title" class="text-lg font-black">Hapus data absensi?</h2></div>
-                    <p class="mt-3 text-sm text-slate-600">Data absensi <strong>{{ pendingDelete.staffName || 'pegawai' }}</strong> pada <strong>{{ date(pendingDelete.date) }}</strong> akan dihapus dari rekap. Tindakan ini tidak dapat dibatalkan.</p>
+                    <p class="mt-3 text-sm text-slate-600">Data absensi <strong>{{ pendingDelete.staffName || 'pegawai' }}</strong> pada <strong>{{ date(pendingDelete.date) }}</strong> akan dipindahkan ke Trash selama 30 hari. Admin atau pimpinan dapat memulihkannya.</p>
                     <div class="mt-6 flex justify-end gap-3"><button type="button" :disabled="deleting" @click="pendingDelete = null" class="rounded-xl border px-4 py-2 text-sm font-bold">Batal</button><button type="button" :disabled="deleting" @click="remove" class="rounded-xl bg-rose-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{{ deleting ? 'Menghapus...' : 'Ya, hapus' }}</button></div>
                 </div>
             </div>
@@ -470,6 +473,7 @@ const cardStatusStyle = (x: any) => {
                     </div>
                 </form>
             </div>
+        <DataPagination :data="records" navigation-only />
         </main>
     </AppLayout>
 </template>

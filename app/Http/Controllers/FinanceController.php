@@ -89,6 +89,7 @@ class FinanceController extends Controller
             ->fromSub($journalQuery, 'jurnal')
             ->orderByDesc('entryDate')
             ->orderByDesc('createdAt')
+            ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -149,11 +150,11 @@ class FinanceController extends Controller
     public function destroy(Request $request, string $type, string $id)
     {
         if (strtoupper($type) === 'INCOME') {
-            DB::table('financerecord')->where('id', $id)->delete();
+            app(\App\Services\TrashService::class)->move('financerecord', $id);
         } else {
-            DB::table('expense')->where('id', $id)->delete();
+            app(\App\Services\TrashService::class)->move('expense', $id);
         }
 
-        return back()->with('success', 'Catatan transaksi berhasil dihapus.');
+        return back()->with('success', 'Transaksi dipindahkan ke Trash selama 30 hari.');
     }
 }

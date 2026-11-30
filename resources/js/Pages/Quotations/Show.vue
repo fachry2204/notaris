@@ -20,6 +20,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
+import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 
 const props = defineProps<{
     editHistory: any[];
@@ -388,10 +389,7 @@ const publish = () => {
                 <div
                     class="grid items-start gap-8 border-t border-slate-200 p-6 lg:grid-cols-[minmax(0,1fr)_24rem]"
                 >
-                    <article v-if="quotation.notes">
-                        <h2 class="font-black">Catatan</h2>
-                        <MultilineText :value="quotation.notes" class="mt-3 max-w-2xl text-sm leading-6 text-slate-600" />
-                    </article>
+                    <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
                     <div v-else></div>
                     <dl class="w-full space-y-3 text-sm">
                         <div class="flex justify-between">

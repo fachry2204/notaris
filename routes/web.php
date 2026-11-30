@@ -50,10 +50,14 @@ Route::middleware('admin.auth')->group(function () {
 });
 
 Route::middleware('legacy.auth')->group(function () {
+    Route::get('/dashboard/trash', [\App\Http\Controllers\TrashController::class, 'index'])->name('trash.index');
+    Route::post('/dashboard/trash/{id}/restore', [\App\Http\Controllers\TrashController::class, 'restore'])->whereUuid('id')->name('trash.restore');
+    Route::delete('/dashboard/trash/{id}', [\App\Http\Controllers\TrashController::class, 'destroy'])->whereUuid('id')->name('trash.destroy');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
     Route::put('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard/clients/new', [ClientController::class, 'create'])->name('clients.create');
+    Route::get('/dashboard/clients/{id}/deletion-check', [ClientController::class, 'deletionCheck'])->name('clients.deletion-check');
     Route::resource('dashboard/clients', ClientController::class)->only(['index', 'store', 'show', 'edit', 'update', 'destroy'])->names('clients');
     Route::get('/dashboard/jobs', [JobController::class, 'index'])->name('jobs.index');
     Route::get('/dashboard/jobs/inbound', [JobController::class, 'index'])->name('jobs.inbound');
@@ -66,6 +70,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/jobs/registers/{kind}/{id}/edit', [\App\Http\Controllers\NotarialRegisterController::class, 'edit'])->whereUuid('id')->name('notarial-registers.edit');
     Route::get('/dashboard/jobs/registers/{kind}/{id}', [\App\Http\Controllers\NotarialRegisterController::class, 'show'])->whereUuid('id')->name('notarial-registers.show');
     Route::put('/dashboard/jobs/registers/{kind}/{id}', [\App\Http\Controllers\NotarialRegisterController::class, 'update'])->whereUuid('id')->name('notarial-registers.update');
+    Route::delete('/dashboard/jobs/registers/{kind}/{id}', [\App\Http\Controllers\NotarialRegisterController::class, 'destroy'])->where('kind', 'legalisasi|waarmerking|keterangan_hak_waris|pekerjaan_lainnya')->whereUuid('id')->name('notarial-registers.destroy');
     Route::redirect('/dashboard/jobs/new/badan-hukum', '/dashboard/jobs/new?type=badan_hukum');
     Route::redirect('/dashboard/jobs/new/non-badan-hukum', '/dashboard/jobs/new?type=non_badan_hukum');
     Route::redirect('/dashboard/jobs/new/ppat', '/dashboard/jobs/new?type=ppat');
