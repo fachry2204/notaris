@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import {
     Search,
     Filter,
@@ -214,50 +215,11 @@ const getRowNumber = (index: number | string) => {
             <PageHeader hide-mobile-icon title="Data Tugas Karyawan" section="Pegawai / Data Tugas" description="Pantau penugasan karyawan dan riwayat penugasan."><template #icon><ClipboardList class="h-6 w-6" /></template></PageHeader>
 
             <!-- Stats Overview Cards -->
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <button type="button" @click="form.paymentStatus = ''; applyFilters()" :aria-pressed="form.paymentStatus === ''" class="text-left rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Tugas</p>
-                        <h3 class="mt-1 text-2xl font-black text-slate-900">{{ stats.totalTasks }}</h3>
-                        <p class="mt-0.5 text-[11px] text-slate-500">Penugasan tercatat</p>
-                    </div>
-                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-600">
-                        <ClipboardList class="h-6 w-6" />
-                    </div>
-                </button>
-
-                <button type="button" @click="form.paymentStatus = ''; applyFilters()" :aria-pressed="form.paymentStatus === ''" class="text-left rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Fee Pegawai</p>
-                        <h3 class="mt-1 text-2xl font-black text-slate-900">{{ formatCurrency(stats.totalFee) }}</h3>
-                        <p class="mt-0.5 text-[11px] text-slate-500">{{ canManagePayment ? "Akumulasi seluruh fee" : "Akumulasi fee Anda" }}</p>
-                    </div>
-                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-700">
-                        <DollarSign class="h-6 w-6" />
-                    </div>
-                </button>
-
-                <button type="button" @click="form.paymentStatus = 'paid'; applyFilters()" :aria-pressed="form.paymentStatus === 'paid'" class="task-paid text-left rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Fee Terbayar</p>
-                        <h3 class="mt-1 text-2xl font-black text-emerald-600">{{ formatCurrency(stats.paidFee) }}</h3>
-                        <p class="mt-0.5 text-[11px] text-emerald-600 font-semibold">Sudah diselesaikan</p>
-                    </div>
-                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-700">
-                        <CheckCircle2 class="h-6 w-6" />
-                    </div>
-                </button>
-
-                <button type="button" @click="form.paymentStatus = 'unpaid'; applyFilters()" :aria-pressed="form.paymentStatus === 'unpaid'" class="task-unpaid text-left rounded-2xl border border-rose-200 bg-rose-50/40 p-5 shadow-sm flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Fee Belum Terbayar</p>
-                        <h3 class="mt-1 text-2xl font-black text-rose-600">{{ formatCurrency(stats.unpaidFee) }}</h3>
-                        <p class="mt-0.5 text-[11px] text-rose-600 font-semibold">Belum dibayarkan</p>
-                    </div>
-                    <div class="grid h-12 w-12 place-items-center rounded-2xl bg-rose-100 text-rose-700">
-                        <Clock class="h-6 w-6" />
-                    </div>
-                </button>
+            <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatCard label="Total Tugas" note="Penugasan tercatat" :value="stats.totalTasks" :icon="ClipboardList" interactive :selected="false" @activate="form.paymentStatus = ''; applyFilters()" />
+                <StatCard label="Total Fee Pegawai" :note="canManagePayment ? 'Akumulasi seluruh fee' : 'Akumulasi fee Anda'" :value="formatCurrency(stats.totalFee)" :icon="DollarSign" tone="gold" interactive :selected="form.paymentStatus === ''" @activate="form.paymentStatus = ''; applyFilters()" />
+                <StatCard label="Fee Terbayar" note="Sudah diselesaikan" :value="formatCurrency(stats.paidFee)" :icon="CheckCircle2" tone="success" interactive :selected="form.paymentStatus === 'paid'" @activate="form.paymentStatus = 'paid'; applyFilters()" />
+                <StatCard label="Fee Belum Terbayar" note="Belum dibayarkan" :value="formatCurrency(stats.unpaidFee)" :icon="Clock" tone="danger" interactive :selected="form.paymentStatus === 'unpaid'" @activate="form.paymentStatus = 'unpaid'; applyFilters()" />
             </div>
 
             <!-- Filter Panel -->

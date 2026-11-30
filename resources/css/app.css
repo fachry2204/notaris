@@ -149,37 +149,6 @@ button, a, [role="button"] {
     border-radius: 999px;
 }
 
-/* Status-Based CardView Color Helper Classes */
-.card-status-pending {
-    background-color: rgba(254, 243, 199, 0.65) !important;
-    border-color: rgba(252, 211, 77, 0.7) !important;
-    color: #78350f !important;
-}
-
-.card-status-proses {
-    background-color: rgba(224, 242, 254, 0.65) !important;
-    border-color: rgba(186, 230, 253, 0.7) !important;
-    color: #0c4a6e !important;
-}
-
-.card-status-selesai {
-    background-color: rgba(209, 250, 229, 0.65) !important;
-    border-color: rgba(167, 243, 208, 0.7) !important;
-    color: #064e3b !important;
-}
-
-.card-status-revisi {
-    background-color: rgba(243, 232, 255, 0.65) !important;
-    border-color: rgba(233, 213, 255, 0.7) !important;
-    color: #581c87 !important;
-}
-
-.card-status-batal {
-    background-color: rgba(2ffe, 226, 226, 0.65) !important;
-    border-color: rgba(254, 202, 202, 0.7) !important;
-    color: #881337 !important;
-}
-
 @media print {
     @page { margin: 12mm; }
     body { background: white !important; }
@@ -307,12 +276,6 @@ button, a, [role="button"] {
   .desktop-workspace main a:focus-visible, .desktop-workspace main button:focus-visible { outline:2px solid #c99a3d; outline-offset:2px; }
   .desktop-workspace .ds-detail-heading { padding:1.4rem 1.5rem; border:1px solid #EAE3D2; border-radius:1rem; background:#ffffff; box-shadow:0 2px 10px rgba(0,0,0,0.03); }
   .desktop-workspace .ds-detail-heading h1 { color:#1c1917; }
-  .desktop-workspace main .finance-income { background:#ecfdf5 !important; border-color:#a7f3d0 !important; }
-  .desktop-workspace main .finance-expense { background:#fff1f2 !important; border-color:#fecdd3 !important; }
-  .desktop-workspace main .finance-balance { background:#f0f9ff !important; border-color:#bae6fd !important; }
-  .desktop-workspace main .finance-income > div p { color:#047857 !important; }
-  .desktop-workspace main .finance-expense > div p { color:#be123c !important; }
-  .desktop-workspace main .finance-balance > div p { color:#0369a1 !important; }
 }
 
 /* Consistent, high-contrast primary save actions across application themes. */

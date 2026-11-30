@@ -15,6 +15,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import OvertimeAction from '@/Components/OvertimeAction.vue';
 import { attendanceDuration } from '@/Utils/attendance';
 import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
@@ -129,7 +130,7 @@ const cardStatusStyle = (x: any) => {
             <section v-if="!isManager" aria-label="Ringkasan absensi pribadi" class="space-y-2">
                 <p class="text-xs font-semibold text-slate-500">Ringkasan {{ personalStats?.period || 'bulan ini' }}</p>
                 <div class="grid grid-cols-3 gap-2 sm:gap-4">
-                    <div v-for="card in [{ label: 'Absen Masuk', value: personalStats?.present, color: 'text-emerald-800 bg-emerald-50 border-emerald-200' }, { label: 'Tidak Absen', value: personalStats?.missing, color: 'text-rose-800 bg-rose-50 border-rose-200' }, { label: 'Izin / Sakit', value: personalStats?.leave, color: 'text-amber-800 bg-amber-50 border-amber-200' }]" :key="card.label" class="min-w-0 rounded-2xl border p-3 sm:p-4" :class="card.color"><p class="break-words text-[10px] font-bold uppercase sm:text-xs">{{ card.label }}</p><p class="mt-1 text-xl font-black sm:text-2xl">{{ card.value ?? '—' }}</p><p class="text-[10px]">hari</p></div>
+                    <StatCard v-for="card in ([{ label: 'Absen Masuk', value: personalStats?.present ?? 0, tone: 'success' }, { label: 'Tidak Absen', value: personalStats?.missing ?? 0, tone: 'danger' }, { label: 'Izin / Sakit', value: personalStats?.leave ?? 0, tone: 'warning' }] as const)" :key="card.label" :label="card.label" :value="card.value" :tone="card.tone" :max-size="22" class="!p-3 sm:!p-4" />
                 </div>
                 <p v-if="personalStats" class="text-xs text-slate-500">Tidak absen adalah perkiraan hari Senin–Jumat sampai kemarin; belum memperhitungkan hari libur dan jadwal khusus.</p>
                 <p v-else class="text-xs text-slate-500">Profil absensi belum tersedia.</p>
@@ -139,41 +140,17 @@ const cardStatusStyle = (x: any) => {
                 v-if="isManager"
                 class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
             >
-                <button type="button"
-                    v-for="x in [
-                        {
-                            l: 'Total Pegawai', filter: 'staff',
-                            v: stats.totalStaff,
-                            i: Users,
-                        },
-                        {
-                            l: 'Hadir Hari Ini', filter: 'present',
-                            v: stats.present,
-                            i: UserCheck,
-                        },
-                        {
-                            l: 'Datang Terlambat', filter: 'late',
-                            v: stats.late,
-                            i: Clock3,
-                        },
-                        {
-                            l: 'Belum Check-out', filter: 'not_checked_out',
-                            v: stats.notCheckedOut,
-                            i: TimerOff,
-                        },
-                    ]"
-                    :key="x.l" :aria-pressed="x.filter !== 'staff' && attendanceFilter === x.filter" @click="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : router.get('/dashboard/pegawai/absensi', { filter: attendanceFilter === x.filter ? '' : x.filter })"
-                    class="text-left relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                >
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        {{ x.l }}
-                    </p>
-                    <p class="mt-1 text-2xl font-black text-slate-800">{{ x.v }}</p>
-                    <component
-                        :is="x.i"
-                        class="absolute -bottom-2 -right-2 h-12 w-12 text-slate-400/15"
-                    />
-                </button>
+                <StatCard
+                    v-for="x in ([
+                        { l: 'Total Pegawai', filter: 'staff', v: stats.totalStaff, i: Users, tone: 'neutral', n: 'Pegawai wajib absen' },
+                        { l: 'Hadir Hari Ini', filter: 'present', v: stats.present, i: UserCheck, tone: 'success', n: 'Sudah check-in' },
+                        { l: 'Datang Terlambat', filter: 'late', v: stats.late, i: Clock3, tone: 'warning', n: 'Melewati jam masuk' },
+                        { l: 'Belum Check-out', filter: 'not_checked_out', v: stats.notCheckedOut, i: TimerOff, tone: 'info', n: 'Masih tercatat bekerja' },
+                    ] as const)"
+                    :key="x.l" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone"
+                    interactive :selected="x.filter !== 'staff' && attendanceFilter === x.filter"
+                    @activate="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : router.get('/dashboard/pegawai/absensi', { filter: attendanceFilter === x.filter ? '' : x.filter })"
+                />
             </div>
 
             <!-- Search bar -->

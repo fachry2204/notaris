@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import { reactive } from 'vue';
 import { Download, Filter, FileText, TrendingUp, TrendingDown, Users } from '@lucide/vue';
 
@@ -23,19 +24,19 @@ const money = (x: any) =>
         maximumFractionDigits: 0,
     }).format(Number(x || 0));
 
-const statusBadge = (s: string) => {
+const statusTone = (s: string) => {
     switch (s) {
         case "SELESAI":
-            return "bg-emerald-50 text-emerald-800 border-emerald-200";
+            return "success" as const;
         case "PROSES":
         case "VERIFIKASI":
-            return "bg-sky-50 text-sky-800 border-sky-200";
+            return "info" as const;
         case "REVISI":
-            return "bg-purple-50 text-purple-800 border-purple-200";
+            return "neutral" as const;
         case "CANCELLED":
-            return "bg-rose-50 text-rose-800 border-rose-200";
+            return "danger" as const;
         default:
-            return "bg-amber-50 text-amber-800 border-amber-200";
+            return "warning" as const;
     }
 };
 </script>
@@ -77,24 +78,10 @@ const statusBadge = (s: string) => {
             </template></PageHeader>
 
             <!-- Stats Overview Cards -->
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <article class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Client Baru</p>
-                    <p class="mt-2 text-3xl font-black text-slate-900">{{ clients }}</p>
-                    <Users class="absolute -bottom-2 -right-2 h-14 w-14 text-slate-400/15" />
-                </article>
-
-                <article class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pemasukan</p>
-                    <p class="mt-2 text-2xl sm:text-3xl font-black text-emerald-600">{{ money(income) }}</p>
-                    <TrendingUp class="absolute -bottom-2 -right-2 h-14 w-14 text-emerald-500/15" />
-                </article>
-
-                <article class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pengeluaran</p>
-                    <p class="mt-2 text-2xl sm:text-3xl font-black text-rose-600">{{ money(expenses) }}</p>
-                    <TrendingDown class="absolute -bottom-2 -right-2 h-14 w-14 text-rose-500/15" />
-                </article>
+            <div class="grid gap-3 sm:grid-cols-3">
+                <StatCard label="Client Baru" note="Terdaftar pada periode" :value="clients" :icon="Users" tone="gold" />
+                <StatCard label="Total Pemasukan" note="Uang masuk pada periode" :value="money(income)" :icon="TrendingUp" tone="success" />
+                <StatCard label="Total Pengeluaran" note="Uang keluar pada periode" :value="money(expenses)" :icon="TrendingDown" tone="danger" />
             </div>
 
             <!-- Berkas Status Breakdown -->
@@ -104,15 +91,7 @@ const statusBadge = (s: string) => {
                     <h2 class="text-base sm:text-lg font-black text-slate-900">Breakdown Status Berkas</h2>
                 </div>
                 <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    <div
-                        v-for="(n, s) in status"
-                        :key="s"
-                        class="rounded-xl border p-4 transition-all"
-                        :class="statusBadge(String(s))"
-                    >
-                        <p class="text-xs font-bold uppercase tracking-wider opacity-80">{{ s }}</p>
-                        <p class="mt-1 text-2xl font-black">{{ n }}</p>
-                    </div>
+                    <StatCard v-for="(n, s) in status" :key="s" :label="String(s)" :value="n" :tone="statusTone(String(s))" :max-size="22" />
                 </div>
             </section>
         </main>

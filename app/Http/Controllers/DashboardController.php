@@ -230,6 +230,7 @@ class DashboardController extends Controller
             'filters' => $range->filters(),
             'stats' => $stats,
             'categoryCounts' => $categoryCounts,
+            'dueSoonCount' => DB::query()->fromSub(clone $deadlines, 'due_soon')->count(),
             'deadlines' => $deadlines->orderBy('deadline')->limit(8)->get(),
             'overdueJobs' => $overdueJobs->orderBy('deadline')->limit(6)->get(),
             'recentJobs' => $recentJobs->orderByDesc('createdAt')->limit(6)->get(),

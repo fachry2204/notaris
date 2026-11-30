@@ -5,6 +5,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { CheckCircle2, Eye, Mail, Plus, Search, Shield, Trash2, User, XCircle, ChevronRight } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 const p = defineProps<{ staff: any; search: string; stats: any; status?: string }>();
 const q = ref(p.search);
@@ -35,22 +36,16 @@ const roleName = (x: string) =>
             <PageHeader hide-mobile-icon title="Data Pegawai" section="Pegawai / Data Pegawai" description="Kelola informasi dan hak akses seluruh staff kantor."><template #icon><User class="h-6 w-6" /></template><template #actions><Link href="/dashboard/pegawai/new" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md hover:opacity-90"><Plus class="h-4 w-4" /> Tambah Pegawai</Link></template></PageHeader>
 
             <!-- Stats filters -->
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <button
-                    v-for="x in [
-                        { id: 'all', l: 'Total Pegawai', v: stats.total, i: User, c: 'bg-[var(--primary)] text-white' },
-                        { id: 'active', l: 'Pegawai Aktif', v: stats.active, i: CheckCircle2, c: 'bg-emerald-600 text-white' },
-                        { id: 'inactive', l: 'Pegawai Non-Aktif', v: stats.inactive, i: XCircle, c: 'bg-rose-600 text-white' },
-                    ]"
-                    :key="x.id"
-                    @click="filter = x.id as any; find()"
-                    class="group relative overflow-hidden rounded-2xl p-4 text-left transition-all border border-slate-200"
-                    :class="filter === x.id ? `${x.c} shadow-md` : 'bg-white hover:bg-slate-50 text-slate-800'"
-                >
-                    <p class="text-[11px] font-bold uppercase tracking-wider opacity-80">{{ x.l }}</p>
-                    <h3 class="mt-1 text-2xl font-black">{{ x.v }}</h3>
-                    <component :is="x.i" class="absolute -bottom-2 -right-2 h-14 w-14 opacity-15" />
-                </button>
+            <div class="grid grid-cols-3 gap-3">
+                <StatCard
+                    v-for="x in ([
+                        { id: 'all', l: 'Total Pegawai', v: stats.total, i: User, tone: 'gold', n: 'Seluruh pegawai' },
+                        { id: 'active', l: 'Pegawai Aktif', v: stats.active, i: CheckCircle2, tone: 'success', n: 'Akun aktif' },
+                        { id: 'inactive', l: 'Pegawai Non-Aktif', v: stats.inactive, i: XCircle, tone: 'danger', n: 'Akun dinonaktifkan' },
+                    ] as const)"
+                    :key="x.id" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone"
+                    interactive :selected="filter === x.id" @activate="filter = x.id as any; find()"
+                />
             </div>
 
             <!-- Search input -->

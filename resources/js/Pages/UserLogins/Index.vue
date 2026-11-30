@@ -17,6 +17,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 const props = defineProps<{
     accounts: any;
@@ -96,37 +97,10 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                 {{ page.props.errors.account }}
             </div>
 
-            <section class="grid gap-3 sm:grid-cols-3">
-                <button
-                    type="button"
-                    class="relative overflow-hidden rounded-2xl border p-4 text-left transition"
-                    :class="status === 'all' ? 'border-[var(--primary)] bg-[var(--primary)] text-white shadow-md' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'"
-                    @click="setStatus('all')"
-                >
-                    <p class="text-[10px] font-black uppercase tracking-wider opacity-75">Total Akun</p>
-                    <p class="mt-1 text-3xl font-black">{{ stats.total }}</p>
-                    <Users class="absolute -bottom-3 -right-2 h-16 w-16 opacity-15" />
-                </button>
-                <button
-                    type="button"
-                    class="relative overflow-hidden rounded-2xl border p-4 text-left transition"
-                    :class="status === 'active' ? 'border-emerald-600 bg-emerald-600 text-white shadow-md' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'"
-                    @click="setStatus('active')"
-                >
-                    <p class="text-[10px] font-black uppercase tracking-wider opacity-75">Akun Aktif</p>
-                    <p class="mt-1 text-3xl font-black">{{ stats.active }}</p>
-                    <CheckCircle2 class="absolute -bottom-3 -right-2 h-16 w-16 opacity-15" />
-                </button>
-                <button
-                    type="button"
-                    class="relative overflow-hidden rounded-2xl border p-4 text-left transition"
-                    :class="status === 'inactive' ? 'border-rose-600 bg-rose-600 text-white shadow-md' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'"
-                    @click="setStatus('inactive')"
-                >
-                    <p class="text-[10px] font-black uppercase tracking-wider opacity-75">Akun Nonaktif</p>
-                    <p class="mt-1 text-3xl font-black">{{ stats.inactive }}</p>
-                    <XCircle class="absolute -bottom-3 -right-2 h-16 w-16 opacity-15" />
-                </button>
+            <section class="grid grid-cols-3 gap-3">
+                <StatCard label="Total Akun" note="Seluruh akun login" :value="stats.total" :icon="Users" tone="gold" interactive :selected="status === 'all'" @activate="setStatus('all')" />
+                <StatCard label="Akun Aktif" note="Dapat masuk sistem" :value="stats.active" :icon="CheckCircle2" tone="success" interactive :selected="status === 'active'" @activate="setStatus('active')" />
+                <StatCard label="Akun Nonaktif" note="Akses dinonaktifkan" :value="stats.inactive" :icon="XCircle" tone="danger" interactive :selected="status === 'inactive'" @activate="setStatus('inactive')" />
             </section>
 
             <form class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1fr_220px_auto]" @submit.prevent="applyFilters">

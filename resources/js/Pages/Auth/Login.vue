@@ -17,35 +17,46 @@ const submit = () => form.post(props.loginAction);
 
 <template>
     <Head :title="adminMode ? 'Login Administrator' : 'Masuk'" />
-    <main class="relative grid min-h-screen place-items-center overflow-hidden bg-[#0e0d0b] p-6 before:absolute before:inset-0 before:bg-[radial-gradient(circle_at_75%_20%,rgba(201,154,61,.18),transparent_35%)]">
-        <form @submit.prevent="submit" class="relative w-full max-w-md rounded-3xl border border-[#5b4825] bg-[#17140f]/95 p-8 text-[#f5ecdc] shadow-2xl shadow-black/40 backdrop-blur">
-            <div class="mb-6 flex items-center gap-3">
+    <main class="grid min-h-screen grid-rows-[auto_1fr] bg-[#F7F4EB] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1">
+        <!-- Panel merek: charcoal + emas, hanya sebagai aksen (bukan seluruh latar) -->
+        <section class="relative overflow-hidden bg-[#12110e] px-6 py-6 text-[#f5ecdc] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-12">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(201,154,61,.22),transparent_45%)]" />
+            <div class="relative flex items-center gap-3">
                 <img v-if="branding.logoUrl" :src="branding.logoUrl" :alt="branding.appName" class="h-12 w-12 shrink-0 rounded-xl object-contain" />
                 <span v-else class="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[#745b2c] bg-[#211b11] text-[#d7aa4d]">
                     <LockKeyhole class="h-6 w-6" />
                 </span>
                 <div class="min-w-0">
-                    <p class="text-xs font-black uppercase tracking-[.2em] text-[#d7aa4d]">
-                        {{ content.loginEyebrow || branding.appName }}
-                    </p>
-                    <p class="mt-1 break-words text-xs font-medium leading-relaxed text-[#D8C9AA]">{{ officeName }}</p>
-                    <p v-if="adminMode" class="mt-1 text-xs font-bold text-slate-500">BACKEND ADMINISTRATOR</p>
+                    <p class="font-serif text-lg font-bold tracking-wide text-[#E5B842]">{{ content.loginEyebrow || branding.appName || 'Notaris Digital' }}</p>
+                    <p class="break-words text-xs font-medium leading-relaxed text-[#D8C9AA]">{{ officeName }}</p>
                 </div>
             </div>
-            <h1 class="font-display text-3xl font-black text-[#fff8e9]">
-                {{ adminMode ? "Login Administrator" : content.loginTitle }}
-            </h1>
-            <p class="mt-2 text-sm text-[#aaa08f]">
-                {{ adminMode ? "Masuk untuk mengatur sistem dan seluruh halaman depan." : content.loginSubtitle }}
-            </p>
-            <label class="mt-8 block text-sm font-bold">Username</label>
-            <input v-model="form.username" autocomplete="username" autofocus class="mt-2 w-full rounded-xl border-[#4e422e] bg-[#211d17] text-[#fff8e9]" />
-            <p class="mt-1 text-xs text-red-600">{{ form.errors.username }}</p>
-            <label class="mt-5 block text-sm font-bold">Password</label>
-            <input v-model="form.password" type="password" autocomplete="current-password" class="mt-2 w-full rounded-xl border-[#4e422e] bg-[#211d17] text-[#fff8e9]" />
-            <button :disabled="form.processing" class="mt-8 w-full rounded-xl bg-[#c99a3d] px-4 py-3 font-black text-[#17120a] hover:bg-[#dfb458] disabled:opacity-50">
-                {{ form.processing ? "Memproses…" : "Masuk" }}
-            </button>
-        </form>
+            <div class="relative mt-10 hidden max-w-md lg:block">
+                <p class="font-serif text-4xl font-bold leading-tight text-[#fff8e9]">Administrasi kantor notaris yang tertib dan terpercaya.</p>
+                <p class="mt-4 text-sm leading-relaxed text-[#AFA695]">Berkas, akta, penagihan, dan absensi pegawai dikelola dalam satu sistem.</p>
+            </div>
+            <p class="relative mt-10 hidden text-xs text-[#8A8170] lg:block">© {{ new Date().getFullYear() }} {{ officeName }}</p>
+        </section>
+
+        <section class="grid place-items-center px-5 py-10 sm:px-8">
+            <form @submit.prevent="submit" class="w-full max-w-md rounded-3xl border border-[#E8DCC0] bg-white p-7 shadow-[0_14px_38px_rgba(50,38,15,0.08)] sm:p-9">
+                <p v-if="adminMode" class="mb-3 inline-flex rounded-full border border-[#E7D7AE] bg-[#FBF6EA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#8A6420]">Backend Administrator</p>
+                <h1 class="font-serif text-3xl font-bold text-stone-900">
+                    {{ adminMode ? "Login Administrator" : (content.loginTitle || "Selamat datang") }}
+                </h1>
+                <p class="mt-2 text-sm text-stone-500">
+                    {{ adminMode ? "Masuk untuk mengatur sistem dan seluruh halaman depan." : (content.loginSubtitle || "Masuk menggunakan akun Anda.") }}
+                </p>
+                <label for="login-username" class="mt-8 block text-sm font-bold text-stone-800">Username</label>
+                <input id="login-username" v-model="form.username" name="username" autocomplete="username" autofocus :aria-invalid="!!form.errors.username" aria-describedby="login-error" class="mt-2 h-12 w-full rounded-xl border-[#DED3BD]" />
+                <p id="login-error" role="alert" class="mt-1.5 min-h-[1rem] text-xs font-semibold text-rose-700">{{ form.errors.username }}</p>
+                <label for="login-password" class="mt-4 block text-sm font-bold text-stone-800">Password</label>
+                <input id="login-password" v-model="form.password" name="password" type="password" autocomplete="current-password" class="mt-2 h-12 w-full rounded-xl border-[#DED3BD]" />
+                <button :disabled="form.processing" class="mt-8 h-12 w-full rounded-xl bg-[#c99a3d] px-4 font-black text-[#17120a] shadow-md shadow-amber-900/10 transition hover:bg-[#dfb458] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c99a3d] focus-visible:ring-offset-2 disabled:opacity-50">
+                    {{ form.processing ? "Memproses…" : "Masuk" }}
+                </button>
+                <a href="/cekberkas" class="mt-5 block text-center text-xs font-semibold text-[#8A6420] hover:underline">Client? Cek status berkas tanpa login →</a>
+            </form>
+        </section>
     </main>
 </template>

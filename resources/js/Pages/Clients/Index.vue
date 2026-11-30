@@ -6,6 +6,7 @@ import { Building2, Calendar, MapPin, MessageSquare, Search, User, UserPlus, Use
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ClientDeleteButton from '@/Components/ClientDeleteButton.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
+import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 const props = defineProps<{ clients: any; search: string; stats: {total:number;individual:number;corporate:number}; type?: string }>();
 const query = ref(props.search || '');
@@ -15,9 +16,9 @@ const find = () => router.get('/dashboard/clients', { search: query.value, type:
 const clientId = (x:any) => `CL-${String(x.indexNo || 0).padStart(4, '0')}`;
 const birthday = (x:any) => x.birthday ? new Date(x.birthday).toLocaleDateString('id-ID',{day:'numeric',month:'long'}) : '';
 const cards = computed(() => [
-  {id:'all',label:'Total Client',value:props.stats.total,icon:Users, active:'bg-[var(--primary)] text-white'},
-  {id:'individual',label:'Perorangan',value:props.stats.individual,icon:User, active:'bg-purple-600 text-white'},
-  {id:'corporate',label:'Badan Hukum',value:props.stats.corporate,icon:Building2, active:'bg-sky-600 text-white'},
+  {id:'all',label:'Total Client',value:props.stats.total,icon:Users, tone:'gold' as const, note:'Seluruh client terdaftar'},
+  {id:'individual',label:'Perorangan',value:props.stats.individual,icon:User, tone:'neutral' as const, note:'Client individu'},
+  {id:'corporate',label:'Badan Hukum',value:props.stats.corporate,icon:Building2, tone:'info' as const, note:'Perusahaan & lembaga'},
 ]);
 </script>
 
@@ -29,18 +30,8 @@ const cards = computed(() => [
       <PageHeader hide-mobile-icon title="Data Client" section="Operasional / Client" description="Kelola informasi lengkap client dan riwayat kerjasamanya."><template #icon><Users class="h-6 w-6" /></template><template #actions><Link href="/dashboard/clients/new" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md transition hover:opacity-90"><UserPlus class="h-4 w-4" /> Tambah Client</Link></template></PageHeader>
 
       <!-- Stats section -->
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <button
-          v-for="card in cards"
-          :key="card.id"
-          @click="filter=card.id as any; find()"
-          class="group relative overflow-hidden rounded-2xl p-4 text-left transition-all border border-slate-200"
-          :class="filter===card.id ? `${card.active} shadow-md` : 'bg-white hover:bg-slate-50 text-slate-800'"
-        >
-          <p class="text-[11px] font-bold uppercase tracking-wider opacity-80">{{card.label}}</p>
-          <h3 class="mt-1 text-2xl font-black">{{card.value}}</h3>
-          <component :is="card.icon" class="absolute -bottom-2 -right-2 h-14 w-14 opacity-15" />
-        </button>
+      <div class="grid grid-cols-3 gap-3">
+        <StatCard v-for="card in cards" :key="card.id" :label="card.label" :value="card.value" :note="card.note" :icon="card.icon" :tone="card.tone" interactive :selected="filter===card.id" @activate="filter=card.id as any; find()" />
       </div>
 
       <!-- Search control -->
