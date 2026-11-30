@@ -106,7 +106,7 @@ class KpiAiTest extends TestCase
     {
         $this->setGemini(true, 'AIza-kpi-key');
 
-        $this->withSession($this->admin())->get('/dashboard/productivity/fx-u3?start_date=2026-11-01&end_date=2026-11-30')
+        $this->withSession($this->admin())->get('/dashboard/productivity/fx-u3?start_date=2025-01-01&end_date=2025-01-31')
             ->assertInertia(fn ($page) => $page->where('kpiAiConfigured', true)->where('kpiAi', null));
     }
 }
