@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notaris Digital · Mobile Redesign</title>
+<link rel="stylesheet" href="fonts/local.css">
+<style>
+:root{
+  --brand:#064636; --brand-2:#0f8f72; --brand-soft:#E6F2EE;
+  --gold:#C99A3D; --gold-2:#E5B842; --gold-soft:#FBF6EA; --gold-line:#E8D9B0;
+  --ivory:#F7F4EB; --card:#FFFEFA; --ink:#1c1917; --muted:#6b625a; --line:#EAE3D2;
+  --rose:#be123c; --rose-soft:#fff1f2; --sky:#075985; --sky-soft:#f0f9ff;
+  --amber:#b45309; --amber-soft:#fffbeb; --violet:#6d28d9; --violet-soft:#f5f3ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E4D8;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--ink);padding:48px 32px 64px}
+h1,h2,h3{font-family:'Fraunces',Georgia,serif;margin:0;font-weight:700}
+.board-title{max-width:1900px;margin:0 auto 8px}
+.board-title p{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8A6420;font-weight:800}
+.board-title h1{font-size:40px;margin-top:6px}
+.board-title span{display:block;margin-top:8px;color:var(--muted);font-size:15px;max-width:900px;line-height:1.5}
+.row{display:flex;gap:48px;flex-wrap:wrap;justify-content:center;margin:40px auto 0;max-width:1900px}
+.caption{width:390px;margin-top:18px;text-align:center}
+.caption b{display:block;font-size:15px}
+.caption small{color:var(--muted);font-size:12.5px;line-height:1.5;display:block;margin-top:4px}
+.stage{display:flex;flex-direction:column;align-items:center}
+
+/* device */
+.phone{width:390px;height:844px;border-radius:52px;background:#0d0d0d;padding:11px;box-shadow:0 30px 60px rgba(30,20,0,.25)}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:var(--ivory);display:flex;flex-direction:column}
+.status{height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:14px;font-weight:700;background:transparent;position:relative;z-index:3}
+.status .island{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:118px;height:34px;border-radius:20px;background:#000}
+.status .icons{display:flex;gap:6px;align-items:center}
+.status .bar{width:22px;height:10px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+.status .bar:after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--ink);border-radius:1px}
+.scroll{flex:1;overflow:hidden;position:relative}
+.pad{padding:0 18px}
+
+/* icons */
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.ico.sm{width:36px;height:36px;border-radius:11px}
+.ico svg.i{width:20px;height:20px}
+.ico.sm svg.i{width:17px;height:17px}
+
+/* header */
+.hero{background:linear-gradient(160deg,#052f25 0%,#064636 55%,#0a5a48 100%);color:#fff;padding:6px 18px 74px;position:relative;overflow:hidden;border-radius:0 0 34px 34px;flex-shrink:0}
+.hero:before{content:"";position:absolute;right:-70px;top:-60px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(229,184,66,.22),transparent 68%)}
+.hero:after{content:"";position:absolute;left:-40px;bottom:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(15,143,114,.4),transparent 70%)}
+.hero > *{position:relative;z-index:1}
+.topbar{display:flex;align-items:center;gap:10px}
+.search{flex:1;height:46px;border-radius:16px;background:rgba(255,255,255,.96);display:flex;align-items:center;gap:8px;padding:0 10px 0 12px;color:#78716c;font-size:13px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+.search span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.round{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;color:#fff;position:relative;flex-shrink:0}
+.round .dot{position:absolute;top:10px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--gold-2);border:2px solid var(--brand)}
+.greet{display:flex;align-items:center;gap:12px;margin-top:20px}
+.avatar{width:52px;height:52px;border-radius:18px;background:linear-gradient(145deg,#FDECC8,#E5B842);color:#4a3200;display:grid;place-items:center;font-weight:800;font-size:16px;border:2px solid rgba(255,255,255,.7);flex-shrink:0}
+.greet p{margin:0;font-size:12.5px;color:#cfeee4}
+.greet h1{font-size:23px;color:#fff;margin-top:2px;line-height:1.15}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em;margin-top:6px}
+.chip.gold{background:rgba(229,184,66,.18);color:#F5D77A;border:1px solid rgba(229,184,66,.35)}
+.chip.light{background:rgba(255,255,255,.14);color:#e6fff6;border:1px solid rgba(255,255,255,.2)}
+
+/* floating cards over hero */
+.float{margin:-54px 16px 0;position:relative;z-index:2}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 10px 28px rgba(40,30,10,.07)}
+.punch{padding:16px;background:linear-gradient(160deg,#0a5a48,#064636);color:#fff;border:0}
+.punch .top{display:flex;align-items:center;justify-content:space-between}
+.punch h2{font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:800}
+.punch .sub{font-size:12px;color:#c9efe0;margin-top:3px}
+.status-pill{padding:5px 11px;border-radius:999px;background:#fff;color:#065f46;font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px}
+.status-pill i{width:7px;height:7px;border-radius:50%;background:#10b981;display:block}
+.status-pill.off i{background:#f59e0b}
+.btn-gold{margin-top:14px;height:52px;border-radius:16px;background:linear-gradient(180deg,#FFDC7B,#E7A62F);color:#241b0c;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:800;font-size:15px;box-shadow:0 8px 18px rgba(120,80,10,.25)}
+.btn-gold svg.i{stroke:#241b0c}
+
+/* section */
+.sec{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 10px}
+.sec h2{font-size:18px}
+.sec a{font-size:12.5px;font-weight:800;color:#8A6420}
+
+/* stats strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:14px 6px}
+.strip > div{text-align:center;position:relative}
+.strip > div + div:before{content:"";position:absolute;left:0;top:10%;height:80%;width:1px;background:var(--line)}
+.strip .ico{margin:0 auto 6px;width:38px;height:38px;border-radius:13px}
+.strip p{margin:0;font-size:10.5px;color:var(--muted);font-weight:700}
+.strip b{display:block;font-size:15px;margin-top:2px}
+
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;padding:16px 10px}
+.grid .item{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:11px;font-weight:700;color:#292524;position:relative}
+.grid .item .ico{width:58px;height:58px;border-radius:20px;box-shadow:0 4px 12px rgba(40,30,10,.06)}
+.grid .item .ico svg.i{width:24px;height:24px}
+.grid .tag{position:absolute;top:-4px;right:6px;font-size:8.5px;font-weight:900;background:var(--gold-2);color:#3b2a00;border-radius:999px;padding:2px 6px;letter-spacing:.03em}
+.grid .tag.red{background:var(--rose);color:#fff}
+.grid .tag.blue{background:#0369a1;color:#fff}
+
+/* lists */
+.list{padding:4px 14px}
+.row-item{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid #F1ECE2}
+.row-item:last-child{border-bottom:0}
+.row-item .t{flex:1;min-width:0}
+.row-item .t b{display:block;font-size:13.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row-item .t span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.badge{font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.b-amber{background:var(--amber-soft);color:#92400e;border-color:#fde68a}
+.b-sky{background:var(--sky-soft);color:var(--sky);border-color:#bae6fd}
+.b-rose{background:var(--rose-soft);color:#9f1239;border-color:#fecdd3}
+.b-green{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.b-violet{background:var(--violet-soft);color:#5b21b6;border-color:#ddd6fe}
+
+/* approval strip */
+.approve{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px}
+.approve > div{border-radius:18px;padding:12px;border:1px solid var(--line);background:#fff}
+.approve p{margin:0;font-size:10.5px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.approve b{display:block;font-size:22px;margin-top:4px;font-family:'Fraunces',serif}
+.approve small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+
+/* bottom nav */
+.nav{position:absolute;left:12px;right:12px;bottom:14px;height:78px;border-radius:30px;background:rgba(255,254,250,.97);box-shadow:0 14px 34px rgba(20,15,5,.18);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:0 6px;z-index:5}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:#8c8377;width:62px}
+.nav a.on{color:var(--brand)}
+.nav a.on .pill{background:var(--brand-soft)}
+.nav .pill{width:44px;height:30px;border-radius:14px;display:grid;place-items:center}
+.nav .fab{width:60px;height:60px;border-radius:50%;background:linear-gradient(160deg,#0f8f72,#064636);color:#fff;display:grid;place-items:center;margin-top:-34px;box-shadow:0 10px 22px rgba(6,70,54,.4);border:4px solid var(--ivory)}
+.nav .fab svg.i{width:26px;height:26px}
+.nav .fablabel{font-size:10.5px;font-weight:800;color:var(--brand);margin-top:2px}
+.nav .fabwrap{display:flex;flex-direction:column;align-items:center;width:72px}
+
+/* role badge on nav */
+.roletag{position:absolute;left:0;right:0;top:0;height:0}
+
+/* sheets / forms */
+.topline{display:flex;align-items:center;gap:12px;padding:6px 18px 0}
+.topline h1{font-size:22px}
+.topline p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.back{width:42px;height:42px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex-shrink:0}
+.map{height:150px;border-radius:22px;overflow:hidden;position:relative;background:
+  linear-gradient(135deg,#e8f1ec 0 40%,transparent 40%),
+  repeating-linear-gradient(0deg,#f1ede3 0 1px,transparent 1px 24px),
+  repeating-linear-gradient(90deg,#f1ede3 0 1px,transparent 1px 24px),#f6f3ea;border:1px solid var(--line)}
+.map .road{position:absolute;background:#fff;box-shadow:0 0 0 1px #e7e0cf}
+.map .zone{position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(15,143,114,.16);border:2px dashed #0f8f72}
+.map .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);width:34px;height:34px;border-radius:50% 50% 50% 0;rotate:-45deg;background:var(--brand);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.map .okchip{position:absolute;left:12px;bottom:12px;background:#fff;border-radius:12px;padding:7px 10px;font-size:11.5px;font-weight:800;color:#065f46;box-shadow:0 4px 12px rgba(0,0,0,.1);display:flex;gap:6px;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:#EFEAE0;border-radius:16px;padding:4px;gap:4px}
+.seg div{height:40px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#6b625a}
+.seg div.on{background:var(--brand);color:#fff;box-shadow:0 4px 10px rgba(6,70,54,.25)}
+.selfie{height:150px;border-radius:22px;border:2px dashed #C9B68A;background:#FFFCF3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#8A6420;font-size:12.5px;font-weight:700}
+.selfie .circle{width:64px;height:64px;border-radius:50%;background:var(--gold-soft);display:grid;place-items:center;border:1px solid var(--gold-line)}
+.field{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:12.5px;color:#78716c}
+.field b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ghost{height:48px;border-radius:16px;border:1px solid var(--gold-line);background:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:12.5px;color:#7a5712}
+.ghost svg.i{stroke:#7a5712}
+.warn{display:flex;gap:10px;padding:12px 14px;border-radius:16px;background:var(--amber-soft);border:1px solid #fde68a;font-size:12px;color:#78350f;line-height:1.45}
+
+/* progress */
+.steps{display:flex;gap:6px;padding:4px 2px}
+.steps div{flex:1;height:6px;border-radius:6px;background:#E8E1D1}
+.steps div.on{background:linear-gradient(90deg,#0f8f72,#064636)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+.kv small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.kv b{display:block;font-size:14px;margin-top:3px}
+.act{display:flex;flex-direction:column;gap:8px}
+.act div{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;font-size:13px;font-weight:700}
+.act div small{margin-left:auto;font-size:11px;color:var(--muted);font-weight:600}
+
+/* menu sheet (admin) */
+.groupt{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#8A6420;margin:16px 4px 8px}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mgrid a{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:10.5px;font-weight:700;color:#292524;min-height:84px}
+.mgrid a .ico{width:38px;height:38px;border-radius:13px}
+.mgrid a .ico svg.i{width:19px;height:19px}
+.mgrid a.locked{opacity:.38}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#EFEAE0;border-radius:16px;padding:4px}
+.switch div{height:38px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#6b625a}
+.switch div.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(40,30,10,.1)}
+
+/* role matrix */
+.matrix{max-width:1100px;margin:56px auto 0;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 28px;box-shadow:0 10px 28px rgba(40,30,10,.06)}
+.matrix h2{font-size:22px;margin-bottom:12px}
+.matrix table{width:100%;border-collapse:collapse;font-size:13.5px}
+.matrix th,.matrix td{text-align:left;padding:10px 12px;border-bottom:1px solid #F1ECE2;vertical-align:top}
+.matrix th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8A6420}
+.yes{color:#065f46;font-weight:800}
+.no{color:#a8a29e}
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite (stroke icons, Lucide-style) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-fp" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.3 4M14 13c0 2.4 0 6.4-1 8.9M2 12a10 10 0 0 1 18-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .3-2M9 6.8a6 6 0 0 1 9 5.2v2M17.3 21c.1-.6.4-2.3.5-3"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2-4.5-4.4 6.2-.9z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.6-.6-3-1.7"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H4zM20 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  </defs>
+</svg>
+
+<div class="board-title">
+  <p>Notaris Digital · Mobile</p>
+  <h1>Redesign aplikasi mobile — menu per role</h1>
+  <span>Tata letak mengikuti pola aplikasi super-app modern: header gradasi, kartu utama mengambang, ringkasan, grid layanan, dan navigasi bawah dengan tombol tengah. Staff melihat tombol Absen di tengah; Admin dan Pimpinan melihat tombol Tambah Berkas dan menu lengkap. Semua alur kerja yang ada tetap tersedia.</span>
+</div>
+
+<div class="row">
+
+  <!-- ============ 1. STAFF HOME ============ -->
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>08:15</span><div class="island"></div><div class="icons"><span class="bar"></span></div></div>
+      <div class="scroll">
+        <div class="hero">
+          <div class="topbar">
+            <div class="search"><svg class="i" style="width:18px;height:18px"><use href="#i-search"/></svg><span>Cari berkas, client, akta…</span><svg class="i" style="width:18px;height:18px"><use href="#i-filter"/></svg></div>
+            <div class="round"><svg class="i"><use href="#i-bell"/></svg><i class="dot"></i></div>
+          </div>
+          <div class="greet">
+            <div class="avatar">SW</div>
+            <div>
+              <p>Selamat pagi,</p>
+              <h1>Sari Wulandari</h1>
+              <span class="chip light"><svg class="i" style="width:12px;height:12px"><use href="#i-brief"/></svg>Staff Admin · Kantor Pusat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="float">
+          <div class="card punch">
+            <div class="top">
+              <div>
+                <h2>Absensi Hari Ini</h2>
+                <p class="sub">Jam kerja 08.00 – 17.00 · Radius kantor 10 m</p>
+              </div>
+              <span class="status-pill off"><i></i>Belum absen</span>
+            </div>
+            <div class="btn-gold"><svg class="i"><use href="#i-fp"/></svg>Absen Masuk</div>
+          </div>
+        </div>
+
+        <div class="pad">
+          <div class="sec" style="margin-top:14px"><h2>Ringkasan saya</h2><a href="#">Detail ›</a></div>
+          <div class="card strip">
+            <div><span class="ico" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-folder"/></svg></span><p>Berkas saya</p><b>6</b></div>
+            <div><span class="ico" style="background:#fff1f2;color:#be123c"><svg class="i"><use href="#i-clock"/></svg></span><p>Deadline</p><b>2</b></div>
+            <div><span class="ico" style="background:#f5f3ff;color:#6d28d9"><svg class="i"><use href="#i-coin"/></svg></span><p>Fee bulan ini</p><b style="font-size:12.5px">Rp 1,2 jt</b></div>
+            <div><span class="ico" style="background:#ecfdf5;color:#047857"><svg class="i"><use href="#i-cal"/></svg></span><p>Kehadiran</p><b>20/21</b></div>
+          </div>
+        </div>
+
+        <div class="sec pad" style="margin-top:6px"><h2>Layanan</h2><a href="#">Semua ›</a></div>
+        <div class="card grid" style="margin:0 16px;border-radius:26px">
+          <a class="item" href="#"><span class="ico" style="background:#E6F2EE;color:#064636"><svg class="i"><use href="#i-fp"/></svg></span>Absensi</a>
+          <a class="item" href="#"><span class="ico" style="background:#FEF6E4;color:#8A6420"><svg class="i"><use href="#i-file"/></svg></span>Izin &amp; Lembur<span class="tag red">1</span></a>
+          <a class="item" href="#"><span class="ico" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-folder"/></svg></span>Data Berkas</a>
+          <a class="item" href="#"><span class="ico" style="background:#ecfdf5;color:#047857"><svg class="i"><use href="#i-book"/></svg></span>Data Akta</a>
+          <a class="item" href="#"><span class="ico" style="background:#eff6ff;color:#1d4ed8"><svg class="i"><use href="#i-check"/></svg></span>Data Tugas</a>
+          <a class="item" href="#"><span class="ico" style="background:#f5f3ff;color:#6d28d9"><svg class="i"><use href="#i-chart"/></svg></span>KPI Saya</a>
+          <a class="item" href="#"><span class="ico" style="background:#fff7ed;color:#c2410c"><svg class="i"><use href="#i-receipt"/></svg></span>Invoice</a>
+          <a class="item" href="#"><span class="ico" style="background:#f0f9ff;color:#0369a1"><svg class="i"><use href="#i-users"/></svg></span>Data Client</a>
+        </div>
+
+        <div class="sec pad" style="margin-top:18px"><h2>Pekerjaan saya</h2><a href="#">Semua ›</a></div>
+        <div class="card list pad" style="margin:0 16px"><div class="row-item">
+          <span class="ico sm" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-file"/></svg></span>
+          <div class="t"><b>Verifikasi dokumen PT</b><span>0008/BHM/XI/2026 · PT Sentosa</span></div>
+          <span class="badge b-amber">Hari ini</span></div>
+          <div class="row-item"><span class="ico sm" style="background:#f0f9ff;color:#075985"><svg class="i"><use href="#i-file"/></svg></span>
+          <div class="t"><b>Penyusunan akta pendirian</b><span>0009/BHM/XI/2026 · CV Maju</span></div>
+          <span class="badge b-sky">Diproses</span></div>
+        </div>
+        <div style="height:120px"></div>
+      </div>
+      <nav class="nav">
+        <a href="#" class="on"><span class="pill"><svg class="i"><use href="#i-folder"/></svg></span>Berkas</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-book"/></svg></span>Akta</a>
+        <div class="fabwrap"><span class="fab"><svg class="i"><use href="#i-fp"/></svg></span><span class="fablabel">Absen</span></div>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-check"/></svg></span>Tugas</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-clock"/></svg></span>Rekap</a>
+      </nav>
+    </div></div>
+    <div class="caption"><b>1 · Beranda Staff</b><small>Tombol tengah = Absen. Menu hanya berisi layanan staff: Absensi, Izin &amp; Lembur, berkas, akta, tugas, KPI, invoice, dan client.</small></div>
+  </div>
+
+  <!-- ============ 2. STAFF ABSEN ============ -->
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>08:15</span><div class="island"></div><div class="icons"><span class="bar"></span></div></div>
+      <div class="scroll" style="padding-top:8px">
+        <div class="topline">
+          <span class="back"><svg class="i"><use href="#i-back"/></svg></span>
+          <div><h1>Absen Masuk</h1><p>Senin, 30 Nov 2026 · 08:15 WIB</p></div>
+        </div>
+        <div class="pad" style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
+          <div class="map">
+            <span class="road" style="left:0;right:0;top:58%;height:14px"></span>
+            <span class="road" style="top:0;bottom:0;left:30%;width:12px"></span>
+            <span class="zone"></span><span class="pin"></span>
+            <span class="okchip"><svg class="i" style="width:15px;height:15px;stroke:#065f46"><use href="#i-check"/></svg>Di dalam radius · 6 m</span>
+          </div>
+
+          <div>
+            <p style="margin:0 2px 8px;font-size:12.5px;font-weight:800;color:#57534e">Jenis kehadiran</p>
+            <div class="seg"><div class="on">WFO</div><div>WFH</div><div>WFC</div><div>Dinas</div></div>
+          </div>
+
+          <div class="selfie"><span class="circle"><svg class="i" style="width:26px;height:26px;stroke:#8A6420"><use href="#i-camera"/></svg></span>Ambil foto selfie untuk verifikasi</div>
+
+          <div class="field"><b>Catatan (opsional)</b>Mis. dinas ke BPN, rapat dengan klien…</div>
+
+          <div class="warn"><svg class="i" style="width:18px;height:18px;stroke:#92400e"><use href="#i-alert"/></svg><span>Kamera dan lokasi wajib diizinkan. Dinas Luar dan WFH tidak memerlukan radius kantor.</span></div>
+
+          <div class="btn-gold" style="margin-top:0"><svg class="i"><use href="#i-fp"/></svg>Kirim Absen Masuk</div>
+
+          <div class="two">
+            <div class="ghost"><svg class="i" style="width:17px;height:17px"><use href="#i-file"/></svg>Ajukan Izin</div>
+            <div class="ghost"><svg class="i" style="width:17px;height:17px"><use href="#i-clock"/></svg>Ajukan Lembur</div>
+          </div>
+          <p style="margin:0;font-size:11.5px;color:#6b625a;text-align:center">Pulang: tombol berubah menjadi “Absen Pulang” setelah masuk tercatat.</p>
+        </div>
+        <div style="height:120px"></div>
+      </div>
+      <nav class="nav">
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-folder"/></svg></span>Berkas</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-book"/></svg></span>Akta</a>
+        <div class="fabwrap"><span class="fab"><svg class="i"><use href="#i-fp"/></svg></span><span class="fablabel" style="color:var(--brand)">Absen</span></div>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-check"/></svg></span>Tugas</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-clock"/></svg></span>Rekap</a>
+      </nav>
+    </div></div>
+    <div class="caption"><b>2 · Absen Masuk (alur kerja tetap)</b><small>Geofence, selfie, jenis WFO/WFH/WFC/Dinas Luar, catatan, izin, dan lembur tetap sama seperti sistem yang berjalan.</small></div>
+  </div>
+
+  <!-- ============ 3. ADMIN HOME ============ -->
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>08:15</span><div class="island"></div><div class="icons"><span class="bar"></span></div></div>
+      <div class="scroll">
+        <div class="hero">
+          <div class="topbar">
+            <div class="search"><svg class="i" style="width:18px;height:18px"><use href="#i-search"/></svg><span>Cari client, berkas, invoice…</span></div>
+            <div class="round"><svg class="i"><use href="#i-bell"/></svg><i class="dot"></i></div>
+          </div>
+          <div class="greet">
+            <div class="avatar">AT</div>
+            <div>
+              <p>Selamat pagi,</p>
+              <h1>Admin Test</h1>
+              <span class="chip gold"><svg class="i" style="width:12px;height:12px"><use href="#i-shield"/></svg>Kepala Notaris</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="float">
+          <div class="card" style="padding:4px 0">
+            <div class="approve">
+              <div><p>Berkas aktif</p><b>4</b><small>2 menunggu</small></div>
+              <div style="background:#fff1f2;border-color:#fecdd3"><p style="color:#9f1239">Terlambat</p><b style="color:#be123c">1</b><small>Perlu tindakan</small></div>
+              <div><p>Hadir hari ini</p><b>2/4</b><small>1 terlambat</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pad">
+          <div class="sec" style="margin-top:14px"><h2>Perlu persetujuan</h2><a href="#">Semua ›</a></div>
+          <div class="card list pad" style="margin:0 0">
+            <div class="row-item"><span class="ico sm" style="background:#FEF6E4;color:#8A6420"><svg class="i"><use href="#i-file"/></svg></span>
+              <div class="t"><b>Izin · Sari Wulandari</b><span>Sakit · 1 hari · 30 Nov</span></div><span class="badge b-amber">Review</span></div>
+            <div class="row-item"><span class="ico sm" style="background:#f5f3ff;color:#6d28d9"><svg class="i"><use href="#i-clock"/></svg></span>
+              <div class="t"><b>Lembur · Dimas Pratama</b><span>2 jam · 29 Nov</span></div><span class="badge b-violet">Review</span></div>
+            <div class="row-item"><span class="ico sm" style="background:#ecfdf5;color:#047857"><svg class="i"><use href="#i-coin"/></svg></span>
+              <div class="t"><b>Fee belum dibayar</b><span>4 tugas · Rp 2.100.000</span></div><span class="badge b-green">Bayar</span></div>
+          </div>
+
+          <div class="sec"><h2>Perlu tindakan</h2><a href="#">Berkas ›</a></div>
+          <div class="card list pad" style="margin:0"><div class="row-item">
+            <span class="ico sm" style="background:#fff1f2;color:#be123c"><svg class="i"><use href="#i-alert"/></svg></span>
+            <div class="t"><b>Pendirian PT Cahaya Nusantara</b><span>3 hari terlambat · PT Cahaya</span></div><span class="badge b-rose">Telat</span></div>
+            <div class="row-item"><span class="ico sm" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-clock"/></svg></span>
+            <div class="t"><b>Akta jual beli SHM 402</b><span>Deadline besok · Siti R.</span></div><span class="badge b-amber">Besok</span></div>
+          </div>
+
+          <div class="sec"><h2>Kehadiran</h2><a href="#">Rekap ›</a></div>
+          <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:14px">
+            <div style="width:62px;height:62px;border-radius:50%;background:conic-gradient(#064636 0 50%,#EFE8D8 0);display:grid;place-items:center"><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:14px">50%</div></div>
+            <div style="font-size:12.5px;color:#57534e;line-height:1.5"><b style="color:#1c1917;font-size:13.5px">2 dari 4 pegawai</b><br>sudah check-in · 1 terlambat<br><span style="color:#be123c;font-weight:700">Belum absen: Dimas, Rina</span></div>
+          </div>
+        </div>
+        <div style="height:120px"></div>
+      </div>
+      <nav class="nav">
+        <a href="#" class="on"><span class="pill"><svg class="i"><use href="#i-home"/></svg></span>Beranda</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-folder"/></svg></span>Berkas</a>
+        <div class="fabwrap"><span class="fab"><svg class="i"><use href="#i-plus"/></svg></span><span class="fablabel">Tambah</span></div>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-wallet"/></svg></span>Keuangan</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-grid"/></svg></span>Menu</a>
+      </nav>
+    </div></div>
+    <div class="caption"><b>3 · Beranda Admin &amp; Pimpinan</b><small>Fokus pada persetujuan, keterlambatan, dan kehadiran kantor. Tombol tengah = Tambah (berkas, invoice, atau pegawai).</small></div>
+  </div>
+
+  <!-- ============ 4. ADMIN MENU ============ -->
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>08:15</span><div class="island"></div><div class="icons"><span class="bar"></span></div></div>
+      <div class="scroll" style="padding-top:6px">
+        <div class="topline"><div><h1>Menu</h1><p>Semua modul untuk Admin &amp; Pimpinan</p></div></div>
+        <div class="pad" style="margin-top:14px">
+          <div class="switch"><div class="on">Admin</div><div>Pimpinan</div></div>
+          <p class="groupt">Utama</p>
+          <div class="mgrid">
+            <a href="#"><span class="ico" style="background:#E6F2EE;color:#064636"><svg class="i"><use href="#i-home"/></svg></span>Dashboard</a>
+            <a href="#"><span class="ico" style="background:#f5f3ff;color:#6d28d9"><svg class="i"><use href="#i-chart"/></svg></span>Statistik</a>
+          </div>
+          <p class="groupt">Billing</p>
+          <div class="mgrid">
+            <a href="#"><span class="ico" style="background:#FEF6E4;color:#8A6420"><svg class="i"><use href="#i-file"/></svg></span>Quotation</a>
+            <a href="#"><span class="ico" style="background:#fff7ed;color:#c2410c"><svg class="i"><use href="#i-receipt"/></svg></span>Invoice</a>
+            <a href="#"><span class="ico" style="background:#ecfdf5;color:#047857"><svg class="i"><use href="#i-wallet"/></svg></span>Keuangan</a>
+          </div>
+          <p class="groupt">Operasional</p>
+          <div class="mgrid">
+            <a href="#"><span class="ico" style="background:#f0f9ff;color:#0369a1"><svg class="i"><use href="#i-users"/></svg></span>Data Client</a>
+            <a href="#"><span class="ico" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-folder"/></svg></span>Data Berkas</a>
+            <a href="#"><span class="ico" style="background:#ecfdf5;color:#047857"><svg class="i"><use href="#i-book"/></svg></span>Daftar Akta</a>
+            <a href="#"><span class="ico" style="background:#eff6ff;color:#1d4ed8"><svg class="i"><use href="#i-check"/></svg></span>Data Tugas</a>
+          </div>
+          <p class="groupt">Pegawai</p>
+          <div class="mgrid">
+            <a href="#"><span class="ico" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-brief"/></svg></span>Data Pegawai</a>
+            <a href="#"><span class="ico" style="background:#E6F2EE;color:#064636"><svg class="i"><use href="#i-fp"/></svg></span>Rekap Absensi</a>
+            <a href="#"><span class="ico" style="background:#fdf2f8;color:#be185d"><svg class="i"><use href="#i-coin"/></svg></span>Payroll</a>
+            <a href="#"><span class="ico" style="background:#f5f3ff;color:#6d28d9"><svg class="i"><use href="#i-star"/></svg></span>Produktivitas</a>
+          </div>
+          <p class="groupt">Sistem</p>
+          <div class="mgrid">
+            <a href="#"><span class="ico" style="background:#f4f4f5;color:#3f3f46"><svg class="i"><use href="#i-gear"/></svg></span>Pengaturan</a>
+            <a href="#"><span class="ico" style="background:#f4f4f5;color:#3f3f46"><svg class="i"><use href="#i-shield"/></svg></span>Pengguna &amp; Akses</a>
+            <a href="#" class="locked"><span class="ico" style="background:#f4f4f5;color:#a1a1aa"><svg class="i"><use href="#i-msg"/></svg></span>Pesan WA</a>
+          </div>
+        </div>
+        <div style="height:120px"></div>
+      </div>
+      <nav class="nav">
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-home"/></svg></span>Beranda</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-folder"/></svg></span>Berkas</a>
+        <div class="fabwrap"><span class="fab"><svg class="i"><use href="#i-plus"/></svg></span><span class="fablabel">Tambah</span></div>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-wallet"/></svg></span>Keuangan</a>
+        <a href="#" class="on"><span class="pill"><svg class="i"><use href="#i-grid"/></svg></span>Menu</a>
+      </nav>
+    </div></div>
+    <div class="caption"><b>4 · Menu Admin &amp; Pimpinan</b><small>Semua modul tampil. Pimpinan melihat kelompok yang sama, kecuali Pengaturan dan Pengguna &amp; Akses yang hanya Admin.</small></div>
+  </div>
+
+  <!-- ============ 5. DETAIL BERKAS ============ -->
+  <div class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>08:15</span><div class="island"></div><div class="icons"><span class="bar"></span></div></div>
+      <div class="scroll" style="padding-top:8px">
+        <div class="topline">
+          <span class="back"><svg class="i"><use href="#i-back"/></svg></span>
+          <div style="min-width:0"><h1 style="font-size:19px">Detail Berkas</h1><p>0004/BHM/X/2026 · PT Cahaya Nusantara</p></div>
+        </div>
+        <div class="pad" style="margin-top:14px;display:flex;flex-direction:column;gap:14px">
+          <div class="card" style="padding:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between"><span class="badge b-sky">PROSES</span><span class="badge b-rose">3 hari terlambat</span></div>
+            <h2 style="font-size:18px;margin-top:10px">Pendirian PT Cahaya Nusantara</h2>
+            <p style="margin:4px 0 12px;font-size:12px;color:#6b625a">Badan Hukum · Prioritas Tinggi</p>
+            <div class="steps"><div class="on"></div><div class="on"></div><div class="on"></div><div></div><div></div></div>
+            <p style="margin:8px 0 0;font-size:11.5px;color:#6b625a">Tahap 3 dari 5 · Verifikasi dokumen</p>
+          </div>
+
+          <div class="kv">
+            <div><small>Client</small><b>PT Cahaya</b></div>
+            <div><small>PIC</small><b>Sari W.</b></div>
+            <div><small>Deadline</small><b style="color:#be123c">27 Nov</b></div>
+            <div><small>Invoice</small><b>DP Bayar</b></div>
+          </div>
+
+          <div>
+            <p class="groupt" style="margin:0 2px 8px">Aksi (sesuai role)</p>
+            <div class="act">
+              <div><svg class="i" style="stroke:#064636"><use href="#i-pen"/></svg>Update progres<small>Staff · Admin</small></div>
+              <div><svg class="i" style="stroke:#064636"><use href="#i-upload"/></svg>Unggah tanda terima<small>Staff · Admin</small></div>
+              <div><svg class="i" style="stroke:#064636"><use href="#i-file"/></svg>Tanda tangan akta<small>Staff · Admin</small></div>
+              <div><svg class="i" style="stroke:#064636"><use href="#i-receipt"/></svg>Buat / lampirkan invoice<small>Admin · Pimpinan</small></div>
+              <div><svg class="i" style="stroke:#064636"><use href="#i-coin"/></svg>Atur fee pegawai<small>Admin · Pimpinan</small></div>
+              <div><svg class="i" style="stroke:#064636"><use href="#i-msg"/></svg>Kirim notifikasi WA<small>Admin · Staff</small></div>
+            </div>
+          </div>
+
+          <div class="card list pad" style="margin:0">
+            <div class="row-item"><span class="ico sm" style="background:#E6F2EE;color:#064636"><svg class="i"><use href="#i-clock"/></svg></span>
+              <div class="t"><b>Progres: dokumen diverifikasi</b><span>Sari W. · 28 Nov, 10.20</span></div></div>
+            <div class="row-item"><span class="ico sm" style="background:#FBF0DE;color:#B8862B"><svg class="i"><use href="#i-file"/></svg></span>
+              <div class="t"><b>Tanda terima: 3 berkas fisik</b><span>Diunggah 27 Nov</span></div></div>
+          </div>
+        </div>
+        <div style="height:120px"></div>
+      </div>
+      <nav class="nav">
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-home"/></svg></span>Beranda</a>
+        <a href="#" class="on"><span class="pill"><svg class="i"><use href="#i-folder"/></svg></span>Berkas</a>
+        <div class="fabwrap"><span class="fab"><svg class="i"><use href="#i-plus"/></svg></span><span class="fablabel">Tambah</span></div>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-wallet"/></svg></span>Keuangan</a>
+        <a href="#"><span class="pill"><svg class="i"><use href="#i-grid"/></svg></span>Menu</a>
+      </nav>
+    </div></div>
+    <div class="caption"><b>5 · Detail Berkas (alur kerja)</b><small>Progres, tanda terima, tanda tangan akta, invoice, fee, dan notifikasi WA. Tombol yang tidak sesuai role disembunyikan.</small></div>
+  </div>
+
+</div>
+
+<div class="matrix">
+  <h2>Menu per role</h2>
+  <table>
+    <thead><tr><th>Menu / alur</th><th>Staff Admin</th><th>OB</th><th>Admin</th><th>Pimpinan</th></tr></thead>
+    <tbody>
+      <tr><td>Absensi masuk/pulang, izin, lembur</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>Data Berkas, Akta, Update progres</td><td class="yes">Ya</td><td class="no">Tidak</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>Data Tugas</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>Data Client, Quotation, Invoice</td><td class="yes">Ya</td><td class="no">Tidak</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>KPI saya</td><td class="yes">Ya</td><td class="yes">Ya</td><td class="no">—</td><td class="no">—</td></tr>
+      <tr><td>Keuangan, Statistik, Produktivitas, Rekap absensi</td><td class="no">Tidak</td><td class="no">Tidak</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>Data Pegawai, Payroll, Persetujuan izin &amp; lembur</td><td class="no">Tidak</td><td class="no">Tidak</td><td class="yes">Ya</td><td class="yes">Ya</td></tr>
+      <tr><td>Pengaturan, Pengguna &amp; Akses</td><td class="no">Tidak</td><td class="no">Tidak</td><td class="yes">Ya</td><td class="no">Tidak</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>
