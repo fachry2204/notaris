@@ -303,7 +303,8 @@ class JobController extends Controller
             ->get();
 
         $progress = DB::table('jobprogress')->where($fk, $id)->orderByDesc('createdAt')->get();
-        if ($progress->isEmpty()) {
+        // jobprogress.userId wajib diisi; berkas tanpa PIC tidak boleh membuat halaman detail error 500.
+        if ($progress->isEmpty() && ! empty($job->staffId)) {
             DB::table('jobprogress')->insert([
                 'id' => 'PROG-'.Str::random(12),
                 'userId' => $job->staffId,
