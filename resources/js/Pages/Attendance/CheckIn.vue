@@ -111,10 +111,10 @@ const currentDateTime = computed(() => {
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 
 const workModes = [
-    { label: 'WFO', value: 'Office' },
+    { label: 'Office', value: 'Office' },
     { label: 'WFH', value: 'WFH' },
     { label: 'WFC', value: 'WFC' },
-    { label: 'Dinas', value: 'Dinas Luar' },
+    { label: 'Dinas Luar', value: 'Dinas Luar' },
 ];
 const pageTitle = computed(() => isOvertime.value ? actionTitle.value : props.today?.checkOut ? 'Absensi Selesai' : props.checkoutRequested ? 'Absen Pulang' : 'Absen Masuk');
 const todayLabel = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(currentTime.value));
