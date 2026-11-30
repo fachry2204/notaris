@@ -265,8 +265,8 @@ const remove = () =>
                 <div class="border-b border-slate-200 p-6">
                     <h2 class="font-black">Rincian Item Invoice</h2>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-left">
+                <div class="overflow-x-auto mobile-cards">
+                    <table class="w-full  text-left">
                         <thead
                             class="bg-slate-50 text-xs uppercase text-slate-500"
                         >
@@ -284,19 +284,19 @@ const remove = () =>
                                 :key="item.id"
                                 class="border-t border-slate-100"
                             >
-                                <td class="px-6 py-4 text-slate-400">
+                                <td data-label="No." class="px-6 py-4 text-slate-400">
                                     {{ index + 1 }}
                                 </td>
-                                <td class="px-6 py-4 font-bold">
+                                <td data-label="Keterangan" class="px-6 py-4 font-bold">
                                     {{ item.description }}
                                 </td>
-                                <td class="px-6 py-4">
+                                <td data-label="Qty" class="px-6 py-4">
                                     {{ Number(item.quantity) }} {{ item.unit }}
                                 </td>
-                                <td class="px-6 py-4">
+                                <td data-label="Harga Satuan" class="px-6 py-4">
                                     {{ money(item.unitPrice) }}
                                 </td>
-                                <td class="px-6 py-4 text-right font-black">
+                                <td data-label="Jumlah" class="px-6 py-4 text-right font-black">
                                     {{ money(item.total) }}
                                 </td>
                             </tr>

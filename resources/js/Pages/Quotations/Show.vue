@@ -350,8 +350,8 @@ const publish = () => {
                 <div class="border-b border-slate-200 p-6">
                     <h2 class="text-lg font-black">Rincian Penawaran</h2>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] text-left text-sm">
+                <div class="overflow-x-auto mobile-cards">
+                    <table class="w-full  text-left text-sm">
                         <thead
                             class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"
                         >
@@ -369,17 +369,17 @@ const publish = () => {
                                 :key="item.id"
                                 class="border-t border-slate-100"
                             >
-                                <td class="p-4 pl-6 text-slate-400">
+                                <td data-label="No." class="p-4 pl-6 text-slate-400">
                                     {{ index + 1 }}
                                 </td>
-                                <td class="font-bold">
+                                <td data-label="Deskripsi" class="font-bold">
                                     {{ item.description }}
                                 </td>
-                                <td>
+                                <td data-label="Qty">
                                     {{ Number(item.quantity) }} {{ item.unit }}
                                 </td>
-                                <td>{{ money(item.unitPrice) }}</td>
-                                <td class="pr-6 text-right font-black">
+                                <td data-label="Harga Satuan">{{ money(item.unitPrice) }}</td>
+                                <td data-label="Jumlah" class="pr-6 text-right font-black">
                                     {{ money(item.total) }}
                                 </td>
                             </tr>

@@ -68,7 +68,7 @@ const roleName = (x: string) =>
 
             <!-- Staff Table View -->
             <div v-else class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto mobile-cards">
                     <table class="w-full text-left text-sm">
                         <thead class="bg-slate-50/80 border-b border-slate-200">
                             <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">
@@ -81,7 +81,7 @@ const roleName = (x: string) =>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="x in list" :key="x.id" class="transition-colors hover:bg-slate-50/70" :class="x.isActive ? '' : 'bg-slate-50/40'">
-                                <td class="px-5 py-3.5">
+                                <td data-label="Pegawai" class="px-5 py-3.5">
                                     <div class="flex items-center gap-3">
                                         <div class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--primary)]/10 font-black text-sm text-[var(--primary)]">
                                             <img v-if="x.photoPath" :src="x.photoPath" class="h-full w-full object-cover" />
@@ -93,13 +93,13 @@ const roleName = (x: string) =>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-5 py-3.5 text-slate-600 font-medium text-xs">
+                                <td data-label="Email" class="px-5 py-3.5 text-slate-600 font-medium text-xs">
                                     <div class="flex items-center gap-1.5">
                                         <Mail class="h-3.5 w-3.5 text-slate-400" />
                                         <span>{{ x.email || '-' }}</span>
                                     </div>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td data-label="Jabatan / Role" class="px-5 py-3.5">
                                     <div class="inline-flex items-center gap-1.5">
                                         <Shield class="h-3.5 w-3.5 text-[var(--primary)]" />
                                         <span class="rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-[var(--primary)]/10 text-[var(--primary)]">
@@ -107,7 +107,7 @@ const roleName = (x: string) =>
                                         </span>
                                     </div>
                                 </td>
-                                <td class="px-5 py-3.5 text-center">
+                                <td data-label="Status" class="px-5 py-3.5 text-center">
                                     <span
                                         class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold"
                                         :class="x.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
@@ -116,7 +116,7 @@ const roleName = (x: string) =>
                                         {{ x.isActive ? 'Aktif' : 'Non-Aktif' }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-3.5 text-center">
+                                <td data-label="Aksi" class="px-5 py-3.5 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
                                         <Link
                                             :href="`/dashboard/pegawai/${x.id}`"

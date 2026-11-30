@@ -121,8 +121,8 @@ const visibleFrom = computed(() => props.accounts.from || 0);
 
             <DataPagination :data="accounts" summary-only />
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[980px] text-left text-sm">
+                <div class="overflow-x-auto mobile-cards">
+                    <table class="w-full  text-left text-sm">
                         <thead class="border-b border-slate-200 bg-slate-50">
                             <tr class="text-[10px] font-black uppercase tracking-wider text-slate-500">
                                 <th class="w-16 px-5 py-4 text-center">No.</th>
@@ -136,8 +136,8 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="(account, index) in accounts.data" :key="`${account.source}-${account.id}`" class="hover:bg-slate-50/70">
-                                <td class="px-5 py-4 text-center font-bold text-slate-400">{{ visibleFrom + index }}</td>
-                                <td class="px-5 py-4">
+                                <td data-label="No." class="px-5 py-4 text-center font-bold text-slate-400">{{ visibleFrom + index }}</td>
+                                <td data-label="User" class="px-5 py-4">
                                     <div class="flex items-center gap-3">
                                         <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--primary-light)] font-black text-[var(--primary)]">
                                             {{ account.fullName?.slice(0, 1).toUpperCase() }}
@@ -151,21 +151,21 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-5 py-4">
+                                <td data-label="Kontak" class="px-5 py-4">
                                     <p class="text-xs font-semibold text-slate-700">{{ account.email }}</p>
                                     <p class="mt-1 text-xs text-slate-400">{{ account.phone || '-' }}</p>
                                 </td>
-                                <td class="px-5 py-4">
+                                <td data-label="Hak Akses" class="px-5 py-4">
                                     <span class="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-[10px] font-black uppercase text-violet-700">
                                         <ShieldCheck class="h-3.5 w-3.5" /> {{ roleLabel(account.role) }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4">
+                                <td data-label="Sumber Akun" class="px-5 py-4">
                                     <span class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-black uppercase text-slate-600">
                                         <KeyRound class="h-3.5 w-3.5" /> {{ account.source === 'admin' ? 'Admin Utama' : 'User Sistem' }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4 text-center">
+                                <td data-label="Status" class="px-5 py-4 text-center">
                                     <button
                                         type="button"
                                         :disabled="isCurrent(account)"
@@ -177,7 +177,7 @@ const visibleFrom = computed(() => props.accounts.from || 0);
                                         <Power class="h-3.5 w-3.5" /> {{ account.isActive ? 'Aktif' : 'Nonaktif' }}
                                     </button>
                                 </td>
-                                <td class="px-5 py-4">
+                                <td data-label="Aksi" class="px-5 py-4">
                                     <div class="flex items-center justify-center gap-2">
                                         <Link
                                             :href="`/dashboard/system/users/${account.source}/${account.id}/edit`"

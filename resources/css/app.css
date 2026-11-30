@@ -316,3 +316,26 @@ button.save-action svg { color: inherit; }
   .stat-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-grid-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* Tabel di mobile berubah menjadi daftar kartu. Setiap sel memakai label kolom dari data-label. */
+@media (max-width: 767px) {
+  .mobile-cards { overflow: visible; }
+  .mobile-cards table { min-width: 0 !important; width: 100%; background: transparent; }
+  .mobile-cards thead { display: none; }
+  .mobile-cards table, .mobile-cards tbody { display: block; }
+  .mobile-cards tbody { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+  .mobile-cards tbody > tr {
+    display: block; padding: 12px 14px; border-radius: 1.25rem; background: #fff;
+    border: 1px solid rgba(214, 196, 160, 0.55); box-shadow: 0 8px 22px rgba(70, 50, 15, 0.06);
+  }
+  .mobile-cards td {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 6px 0 !important; border: 0 !important; text-align: right; font-size: 13px;
+  }
+  .mobile-cards td[data-label]::before {
+    content: attr(data-label); flex-shrink: 0; text-align: left;
+    font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #78716c;
+  }
+  .mobile-cards td:not([data-label]) { justify-content: center; }
+  .mobile-cards td:empty { display: none; }
+}

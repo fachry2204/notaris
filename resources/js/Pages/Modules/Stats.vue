@@ -130,15 +130,15 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
                         </div>
                     </div>
                 </div>
-                <div v-else class="mt-4 overflow-x-auto">
-                    <table class="w-full min-w-[420px] text-left text-sm">
+                <div v-else class="mt-4 overflow-x-auto mobile-cards">
+                    <table class="w-full  text-left text-sm">
                         <thead><tr class="text-[11px] uppercase tracking-wider text-stone-500"><th class="px-3 py-2">Bulan</th><th class="px-3 py-2 text-right">Masuk</th><th class="px-3 py-2 text-right">Selesai</th><th class="px-3 py-2 text-right">Selisih</th></tr></thead>
                         <tbody class="divide-y divide-stone-100">
                             <tr v-for="month in months" :key="month.key">
-                                <td class="px-3 py-2 font-semibold text-stone-800">{{ month.name }} {{ month.year }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ month.total }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ month.completed }}</td>
-                                <td class="px-3 py-2 text-right font-bold tabular-nums" :class="month.total - month.completed > 0 ? 'text-amber-700' : 'text-emerald-700'">{{ month.total - month.completed > 0 ? "+" : "" }}{{ month.total - month.completed }}</td>
+                                <td data-label="Bulan" class="px-3 py-2 font-semibold text-stone-800">{{ month.name }} {{ month.year }}</td>
+                                <td data-label="Masuk" class="px-3 py-2 text-right tabular-nums">{{ month.total }}</td>
+                                <td data-label="Selesai" class="px-3 py-2 text-right tabular-nums">{{ month.completed }}</td>
+                                <td data-label="Selisih" class="px-3 py-2 text-right font-bold tabular-nums" :class="month.total - month.completed > 0 ? 'text-amber-700' : 'text-emerald-700'">{{ month.total - month.completed > 0 ? "+" : "" }}{{ month.total - month.completed }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -193,16 +193,16 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
                     <h2 class="text-base font-bold text-stone-900">Kinerja per Kategori Layanan</h2>
                     <p class="text-xs text-stone-500">Perbandingan volume dan tingkat penyelesaian setiap jenis layanan.</p>
                 </header>
-                <div class="mt-4 overflow-x-auto">
-                    <table class="w-full min-w-[560px] text-left text-sm">
+                <div class="mt-4 overflow-x-auto mobile-cards">
+                    <table class="w-full  text-left text-sm">
                         <thead><tr class="text-[11px] uppercase tracking-wider text-stone-500"><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-right">Total</th><th class="px-3 py-2 text-right">Aktif</th><th class="px-3 py-2 text-right">Selesai</th><th class="w-2/5 px-3 py-2">Tingkat penyelesaian</th></tr></thead>
                         <tbody class="divide-y divide-stone-100">
                             <tr v-for="category in categories" :key="category.key">
-                                <td class="px-3 py-3 font-semibold text-stone-800">{{ category.label }}</td>
-                                <td class="px-3 py-3 text-right tabular-nums">{{ category.total }}</td>
-                                <td class="px-3 py-3 text-right tabular-nums text-amber-700">{{ category.active }}</td>
-                                <td class="px-3 py-3 text-right tabular-nums text-emerald-700">{{ category.completed }}</td>
-                                <td class="px-3 py-3">
+                                <td data-label="Kategori" class="px-3 py-3 font-semibold text-stone-800">{{ category.label }}</td>
+                                <td data-label="Total" class="px-3 py-3 text-right tabular-nums">{{ category.total }}</td>
+                                <td data-label="Aktif" class="px-3 py-3 text-right tabular-nums text-amber-700">{{ category.active }}</td>
+                                <td data-label="Selesai" class="px-3 py-3 text-right tabular-nums text-emerald-700">{{ category.completed }}</td>
+                                <td data-label="Tingkat penyelesaian" class="px-3 py-3">
                                     <div class="flex items-center gap-3">
                                         <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-[#F1EBDD]"><div class="h-full rounded-full bg-[#12A07A]" :style="{ width: `${categoryRate(category)}%` }" /></div>
                                         <span class="w-10 text-right text-xs font-black tabular-nums text-stone-900">{{ categoryRate(category) }}%</span>
