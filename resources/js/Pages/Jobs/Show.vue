@@ -135,6 +135,7 @@ const mobileActions = computed(() => {
         { key: "notify", label: "Kirim notifikasi", note: "Staff · Admin", show: staffOrAdmin, run: () => sendNotification() },
         { key: "fee", label: "Atur fee pegawai", note: "Admin · Pimpinan", show: managers, run: () => openFeeEditor() },
         { key: "attach", label: "Lampiran berkas", note: "Staff · Admin", show: staffOrAdmin, run: () => scrollToSection("Lampiran berkas") },
+        { key: "invoice", label: "Buat invoice", note: "Admin · Pimpinan", show: managers && !props.invoiceHistory.length, href: `/dashboard/invoice/new?job=${encodeURIComponent(props.job.id)}&type=${encodeURIComponent(props.jobType)}`, run: () => {} },
     ].filter((item) => item.show);
 });
 const openFeeEditor = () => {
@@ -382,13 +383,13 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
             <section class="md:hidden" aria-label="Aksi berkas">
                 <p class="mb-2 px-1 text-[11px] font-black uppercase tracking-[.14em] text-[#8A6420]">Aksi</p>
                 <div class="divide-y divide-stone-100 overflow-hidden rounded-[24px] border border-[#EAE3D2] bg-white shadow-[0_10px_26px_rgba(70,50,15,.06)]">
-                    <button v-for="item in mobileActions" :key="item.key" type="button" @click="item.run()" class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[#FBF7EE]">
+                    <component :is="item.href ? Link : 'button'" v-for="item in mobileActions" :key="item.key" :href="item.href" :type="item.href ? undefined : 'button'" @click="!item.href && item.run()" class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[#FBF7EE]">
                         <span class="min-w-0 flex-1">
                             <span class="block text-sm font-bold text-slate-800">{{ item.label }}</span>
                             <span class="block text-[11px] text-slate-500">{{ item.note }}</span>
                         </span>
                         <span class="text-slate-400" aria-hidden="true">›</span>
-                    </button>
+                    </component>
                 </div>
             </section>
 
@@ -936,7 +937,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                 aria-label="Aktivitas dan pembaruan status berkas"
             >
                 <article
-                    class="rounded-2xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4 md:p-6 max-md:rounded-[24px]"
                 >
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-2"><History class="h-5 w-5 text-amber-700" /><h2 class="font-black">Detail Riwayat Aktivitas</h2></div>
