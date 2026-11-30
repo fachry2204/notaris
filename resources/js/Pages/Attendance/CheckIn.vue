@@ -6,10 +6,12 @@ import {
     Camera,
     CameraOff,
     CheckCircle2,
+    Fingerprint,
     MapPin,
     Navigation,
     RefreshCcw,
     SwitchCamera,
+    TriangleAlert,
     UserCheck,
     X,
 } from "@lucide/vue";
@@ -19,6 +21,8 @@ import AttendanceLocationMap from '@/Components/AttendanceLocationMap.vue';
 import { distanceMeters } from '@/Utils/geofence';
 import { acquireAccurateFix, GPS_MAX_ACCURACY_M } from '@/Utils/gpsFix';
 const gpsProgress = ref('');
+const gpsSamples = ref(0);
+const gpsAccuracy = ref<number | null>(null);
 
 const props = defineProps<{ today: any; hasStaff: boolean; checkoutRequested: boolean; attendanceSettings: any; activeOvertime?: any; overtimeAction?: string | null }>();
 const attendancePage = usePage<any>();
@@ -106,6 +110,30 @@ const currentDateTime = computed(() => {
 });
 let clockTimer: ReturnType<typeof setInterval> | null = null;
 
+const workModes = [
+    { label: 'WFO', value: 'Office' },
+    { label: 'WFH', value: 'WFH' },
+    { label: 'WFC', value: 'WFC' },
+    { label: 'Dinas', value: 'Dinas Luar' },
+];
+const pageTitle = computed(() => isOvertime.value ? actionTitle.value : props.today?.checkOut ? 'Absensi Selesai' : props.checkoutRequested ? 'Absen Pulang' : 'Absen Masuk');
+const todayLabel = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(currentTime.value));
+const wibTime = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(currentTime.value).replace('.', ':'));
+const gpsState = computed(() => {
+    if (locating.value) return { label: 'Mencari…', tone: 'text-amber-700' };
+    if (locationResolved.value) return f.locationAccuracy !== null && f.locationAccuracy <= GPS_MAX_ACCURACY_M
+        ? { label: 'Akurat', tone: 'text-emerald-700' }
+        : { label: 'Kurang akurat', tone: 'text-amber-700' };
+    if (locationError.value) return { label: 'Gagal', tone: 'text-rose-700' };
+    return { label: 'Belum dicari', tone: 'text-stone-500' };
+});
+const gpsBarWidth = computed(() => locationResolved.value ? '100%' : `${Math.max(8, Math.round((gpsSamples.value / 5) * 100))}%`);
+const accuracyLabel = computed(() => {
+    const value = f.locationAccuracy ?? gpsAccuracy.value;
+    return value === null || value === undefined ? '—' : `±${Math.round(value)} m`;
+});
+const distanceLabel = computed(() => officeDistance.value === null ? '—' : `${Math.round(officeDistance.value)} m`);
+
 const locate = () => {
     locationError.value = "";
     locating.value = true;
@@ -115,6 +143,8 @@ const locate = () => {
     f.latitude = null;
     f.longitude = null;
     f.locationAccuracy = null;
+    gpsSamples.value = 0;
+    gpsAccuracy.value = null;
 
     if (!navigator.geolocation || !window.isSecureContext) {
         locationError.value = "GPS tidak tersedia. Pastikan aplikasi dibuka melalui HTTPS dan izin lokasi aktif.";
@@ -122,7 +152,7 @@ const locate = () => {
         return;
     }
 
-    acquireAccurateFix({ onProgress: (n, acc) => { gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; } }).then(async (position) => {
+    acquireAccurateFix({ onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; } }).then(async (position) => {
         gpsPermission.value = 'granted';
         f.latitude = position.coords.latitude;
         f.longitude = position.coords.longitude;
@@ -380,171 +410,180 @@ onMounted(async () => {
                 </div>
             </div>
         </Teleport>
-        <main class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-            <header class="flex items-start gap-4">
+        <main class="mx-auto max-w-md space-y-4 px-4 pb-10 pt-3 sm:max-w-xl sm:px-6 sm:py-8">
+            <div class="flex items-center gap-3">
                 <Link
                     href="/dashboard/pegawai/absensi"
-                    class="mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#d8c9aa] bg-[#fffdf8] text-[#9a6b16] shadow-sm transition hover:border-[#c99a3d] hover:bg-[#f5ead1]"
+                    class="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#d8c9aa] bg-white text-[#9a6b16] shadow-sm transition hover:border-[#c99a3d]"
                     aria-label="Kembali ke daftar absensi"
                 >
                     <ArrowLeft class="h-5 w-5" />
                 </Link>
-                <div>
-                    <p class="text-[10px] font-black uppercase tracking-[0.22em] text-[#a47118]">Absensi Pegawai</p>
-                    <h1 class="mt-1 text-2xl font-black text-[#17120a] sm:text-3xl">Absenku</h1>
-                    <p class="mt-1 text-sm text-[#766d5d]">Catat kehadiran menggunakan lokasi GPS dan foto langsung dari kamera.</p>
+                <div class="min-w-0">
+                    <h1 class="font-serif text-2xl font-black leading-tight text-[#17120a] sm:text-3xl">{{ pageTitle }}</h1>
+                    <p class="mt-0.5 text-xs font-semibold text-[#766d5d]">{{ todayLabel }} · {{ wibTime }} WIB</p>
                 </div>
-            </header>
+            </div>
 
-            <p v-if="attendancePage.props.flash?.success" role="status" class="mx-auto max-w-2xl rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{{ attendancePage.props.flash.success }}</p>
-            <div v-if="!hasStaff" class="mx-auto max-w-2xl rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700 shadow-sm">
+            <p v-if="attendancePage.props.flash?.success" role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{{ attendancePage.props.flash.success }}</p>
+            <div v-if="!hasStaff" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700 shadow-sm">
                 Profil staff tidak ditemukan pada akun ini.
             </div>
 
-            <OvertimeAction v-if="hasStaff && !isOvertime" :active="activeOvertime" class="mx-auto mb-5 max-w-2xl"/>
-            <section v-if="hasStaff" class="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-[#d8c9aa] bg-[#fffdf8] shadow-[0_22px_60px_rgba(54,41,16,0.12)]">
-                <header class="relative overflow-hidden bg-[#12110e] p-6 text-[#f8f0df] sm:p-8">
-                    <div class="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full border-[32px] border-[#c99a3d]/10" />
-                    <div class="pointer-events-none absolute -bottom-20 right-24 h-36 w-36 rounded-full bg-[#c99a3d]/10 blur-2xl" />
-                    <div class="relative flex items-start justify-between gap-4">
-                        <div>
-                            <span class="grid h-12 w-12 place-items-center rounded-2xl border border-[#6e5729] bg-[#211b11] text-[#d7aa4d]">
-                                <UserCheck class="h-6 w-6" />
-                            </span>
-                            <h2 class="mt-5 text-2xl font-black sm:text-3xl">{{ isOvertime ? actionTitle : today?.checkOut ? "Absensi Selesai" : checkoutRequested ? "Absen Pulang" : "Absen Masuk" }}</h2>
-                            <p class="mt-1 text-sm font-medium text-[#b7aa94]">
-                                {{ new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }}
-                            </p>
-                        </div>
-                        <span class="rounded-full border border-[#66532d] bg-[#201b12] px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#d7aa4d]">
-                            {{ isOvertime ? 'Lembur' : today?.checkOut ? "Selesai" : checkoutRequested ? "Pulang" : "Masuk" }}
-                        </span>
-                    </div>
-                </header>
+            <OvertimeAction v-if="hasStaff && !isOvertime" :active="activeOvertime" />
 
-                <div v-if="!isOvertime && today?.checkOut" class="p-8 text-center sm:p-12">
-                    <span class="mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
-                        <CheckCircle2 class="h-10 w-10" />
-                    </span>
-                    <h3 class="mt-5 text-xl font-black text-[#17120a]">Absensi Hari Ini Selesai</h3>
-                    <p class="mt-2 text-sm text-[#766d5d]">Waktu masuk dan pulang Anda sudah tercatat.</p>
-                    <Link href="/dashboard/pegawai/absensi" class="mt-6 inline-flex h-11 items-center gap-2 rounded-xl border border-[#d8c9aa] bg-[#f5ead1] px-5 text-sm font-black text-[#8a611c] hover:border-[#c99a3d]">
-                        <ArrowLeft class="h-4 w-4" /> Lihat Riwayat Absensi
-                    </Link>
+            <section v-if="hasStaff && !isOvertime && today?.checkOut" class="rounded-[24px] border border-[#EAE3D2] bg-white p-8 text-center shadow-[0_10px_26px_rgba(70,50,15,.06)]">
+                <span class="mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600">
+                    <CheckCircle2 class="h-10 w-10" />
+                </span>
+                <h2 class="mt-5 font-serif text-xl font-bold text-[#17120a]">Absensi Hari Ini Selesai</h2>
+                <p class="mt-2 text-sm text-[#766d5d]">Waktu masuk dan pulang Anda sudah tercatat.</p>
+                <Link href="/dashboard/pegawai/absensi" class="mt-6 inline-flex h-11 items-center gap-2 rounded-xl border border-[#d8c9aa] bg-[#f5ead1] px-5 text-sm font-black text-[#8a611c]">
+                    <ArrowLeft class="h-4 w-4" /> Lihat Riwayat Absensi
+                </Link>
+            </section>
+
+            <section v-else-if="hasStaff && checkInComplete" class="rounded-[24px] border border-[#EAE3D2] bg-white p-8 text-center shadow-[0_10px_26px_rgba(70,50,15,.06)]">
+                <span class="mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600"><CheckCircle2 class="h-10 w-10" /></span>
+                <h2 class="mt-5 font-serif text-xl font-bold text-[#17120a]">Absen Masuk Berhasil</h2>
+                <p class="mt-2 text-sm text-[#766d5d]">Absen masuk hari ini sudah tercatat. Pilih tombol berikut saat waktunya absen pulang.</p>
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    <Link href="/dashboard/pegawai/absensi" class="inline-flex h-11 items-center justify-center rounded-xl border border-[#d8c9aa] bg-white px-5 text-sm font-bold text-[#514a3e]">Lihat Riwayat</Link>
+                    <Link href="/dashboard/pegawai/absensi/absenku?action=checkout" class="inline-flex h-11 items-center justify-center rounded-xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] px-5 text-sm font-black text-[#241b0c]">Absen Pulang</Link>
+                </div>
+            </section>
+
+            <form v-else-if="hasStaff" class="space-y-4" @submit.prevent="submit">
+                <div v-if="isOvertime" class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                    <p>Waktu {{ overtimeAction === 'overtime-finish' ? 'selesai' : 'mulai' }} dicatat otomatis saat absensi berhasil. Hasil lembur diperiksa setelah selesai.</p>
+                    <p v-if="activeOvertime" class="mt-2 font-semibold">Alasan: {{ activeOvertime.reason }}</p>
+                    <label v-if="overtimeAction === 'overtime-start'" class="mt-3 block font-bold">Alasan lembur<textarea v-model="f.reason" required minlength="5" maxlength="2000" rows="3" class="mt-2 w-full rounded-xl border border-amber-300 bg-white p-3 text-stone-900"/></label>
+                    <p v-if="f.errors.reason" role="alert" class="mt-2 text-rose-700">{{ f.errors.reason }}</p>
                 </div>
 
-                <div v-else-if="checkInComplete" class="p-8 text-center sm:p-12">
-                    <span class="mx-auto grid h-20 w-20 place-items-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600"><CheckCircle2 class="h-10 w-10" /></span>
-                    <h3 class="mt-5 text-xl font-black text-[#17120a]">Absen Masuk Berhasil</h3>
-                    <p class="mt-2 text-sm text-[#766d5d]">Absen masuk hari ini sudah tercatat. Pilih tombol berikut saat waktunya absen pulang.</p>
-                    <div class="mt-6 flex flex-wrap justify-center gap-3">
-                        <Link href="/dashboard/pegawai/absensi" class="inline-flex h-11 items-center justify-center rounded-xl border border-[#d8c9aa] bg-white px-5 text-sm font-bold text-[#514a3e]">Lihat Riwayat</Link>
-                        <Link href="/dashboard/pegawai/absensi/absenku?action=checkout" class="inline-flex h-11 items-center justify-center rounded-xl bg-[#c99a3d] px-5 text-sm font-black text-[#17120a]">Absen Pulang</Link>
+                <!-- Sinyal GPS -->
+                <section class="rounded-[18px] border border-[#EAE3D2] bg-white p-4">
+                    <div class="flex items-center justify-between text-[13px] font-extrabold">
+                        <span>Sinyal GPS</span>
+                        <span :class="gpsState.tone">{{ gpsState.label }}</span>
                     </div>
-                </div>
-
-                <form v-else class="space-y-6 p-5 sm:p-8" @submit.prevent="submit">
-                    <div v-if="isOvertime" class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                        <p>Waktu {{ overtimeAction === 'overtime-finish' ? 'selesai' : 'mulai' }} dicatat otomatis saat absensi berhasil. Hasil lembur diperiksa setelah selesai.</p>
-                        <p v-if="activeOvertime" class="mt-2 font-semibold">Alasan: {{ activeOvertime.reason }}</p>
-                        <label v-if="overtimeAction === 'overtime-start'" class="mt-3 block font-bold">Alasan lembur<textarea v-model="f.reason" required minlength="5" maxlength="2000" rows="3" class="mt-2 w-full rounded-xl border border-amber-300 bg-white p-3 text-stone-900"/></label>
-                        <p v-if="f.errors.reason" role="alert" class="mt-2 text-rose-700">{{ f.errors.reason }}</p>
+                    <div class="mt-3 h-2 overflow-hidden rounded-full bg-[#EFE8D8]">
+                        <div class="h-full rounded-full bg-gradient-to-r from-[#0f8f72] to-[#064636] transition-all duration-500" :style="{ width: gpsBarWidth }"></div>
                     </div>
-                    <div class="grid gap-5">
-                        <label>
-                            <span class="label"><MapPin class="h-4 w-4" />Lokasi Kerja</span>
-                            <select v-model="f.workLocationType" required class="h-12 w-full rounded-xl border border-[#d8c9aa] bg-[#fffefb] px-4 font-bold text-[#1d1a15]">
-                                <option value="Office">Office</option>
-                                <option value="Dinas Luar">Dinas Luar</option>
-                                <option value="WFC">WFC</option>
-                                <option value="WFH">WFH</option>
-                            </select>
-                        </label>
-                        <div v-if="f.workLocationType==='Office'" class="rounded-xl border p-4 text-sm" :class="officeWarning ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-200 bg-amber-50 text-amber-950'">
-                            <p v-if="officeWarning" role="alert" class="font-bold">{{ officeWarning }}</p>
-                            <p v-if="officeDistance!==null" class="mt-1">Jarak ke kantor {{ officeDistance.toFixed(1) }} meter · Radius {{ attendanceSettings.office_radius_meters }} meter.</p>
-                            <p v-else-if="!officeWarning">Aktifkan GPS untuk memeriksa jarak ke kantor.</p>
-                            <p v-if="f.locationAccuracy!==null" class="mt-1 text-xs">Akurasi GPS ±{{ Math.round(f.locationAccuracy) }} meter. Perbarui lokasi jika posisi belum akurat.</p>
-                        </div>
-                        <p v-if="f.errors.workLocationType" role="alert" class="text-sm font-bold text-rose-700">{{ f.errors.workLocationType }}</p>
-
-                        <div v-if="f.latitude !== null && f.longitude !== null" class="overflow-hidden rounded-xl border border-[#d8c9aa] bg-white">
-                            <AttendanceLocationMap :latitude="f.latitude" :longitude="f.longitude" title="Peta lokasi GPS saat ini"/>
-                        </div>
-                        <label>
-                            <span class="label text-xs"><Navigation class="h-4 w-4" />Alamat Saat Ini</span>
-                            <textarea
-                                v-model="f.locationLabel"
-                                :readonly="!manualAddress"
-                                :disabled="locating"
-                                maxlength="255"
-                                rows="2"
-                                :placeholder="locating ? 'Sedang mendeteksi lokasi GPS dan alamat...' : manualAddress ? 'Masukkan alamat lokasi Anda saat ini' : 'Alamat akan terisi otomatis dari GPS'"
-                                class="w-full resize-none rounded-xl border border-[#d8c9aa] bg-[#f4efe5] px-4 py-2 text-xs font-normal leading-relaxed text-[#514a3e] read-only:cursor-not-allowed"
-                            ></textarea>
-                        </label>
+                    <div class="mt-3 grid grid-cols-3 gap-1.5">
+                        <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Akurasi<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ accuracyLabel }}</b></div>
+                        <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Jarak kantor<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ distanceLabel }}</b></div>
+                        <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Sampel<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ gpsSamples }}/5</b></div>
                     </div>
-
-                    <div v-if="locationResolved" class="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
-                        <CheckCircle2 class="h-4 w-4" />{{ manualAddress ? "GPS terdeteksi · alamat diisi manual" : "Lokasi dan alamat terdeteksi otomatis" }}
-                    </div>
-                    <div v-if="f.latitude !== null && f.longitude !== null" class="rounded-xl border border-[#e0c58f] bg-[#fffaf0] p-3 text-xs leading-relaxed text-[#665330]">
-                        <p class="font-bold">Koordinat GPS: {{ f.latitude.toFixed(6) }}, {{ f.longitude.toFixed(6) }}</p>
-                        <p class="mt-1">{{ f.locationAccuracy !== null ? `Perkiraan akurasi perangkat: ±${Math.ceil(f.locationAccuracy)} meter.` : 'Akurasi GPS tidak tersedia dari perangkat.' }} Alamat otomatis adalah objek terdekat di peta dan dapat berbeda dari titik GPS.</p>
-                    </div>
-                    <div v-if="locationError" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">
-                        {{ locationError }}
-                    </div>
-                    <button type="button" :disabled="locating" class="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#e0c58f] bg-[#f5ead1] font-black text-[#8a611c] transition hover:border-[#c99a3d] hover:bg-[#efe0c0] disabled:opacity-50" @click="locate">
-                        <Navigation class="h-4 w-4" :class="locating ? 'animate-pulse' : ''" />
-                        {{ locating ? "Mendeteksi Lokasi..." : locationResolved ? "Perbarui Lokasi GPS" : "Coba Deteksi Lokasi" }}
                     <p v-if="locating && gpsProgress" class="mt-2 text-center text-xs font-bold text-[#8a611c]">{{ gpsProgress }}</p>
+                </section>
+
+                <!-- Peta -->
+                <section v-if="f.latitude !== null && f.longitude !== null" class="h-[150px] overflow-hidden rounded-[22px] border border-[#EAE3D2] bg-white">
+                    <AttendanceLocationMap :latitude="f.latitude" :longitude="f.longitude" title="Peta lokasi GPS saat ini" />
+                </section>
+                <section v-else class="relative h-[150px] overflow-hidden rounded-[22px] border border-[#EAE3D2] bg-[#EEF3E6]" aria-hidden="true">
+                    <span class="absolute inset-x-0 top-[58%] h-3.5 bg-white shadow-[0_0_0_1px_#e7e0cf]"></span>
+                    <span class="absolute inset-y-0 left-[30%] w-3 bg-white shadow-[0_0_0_1px_#e7e0cf]"></span>
+                    <span class="absolute left-1/2 top-1/2 h-[120px] w-[120px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-[#0f8f72] bg-[#0f8f72]/15"></span>
+                    <span class="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-full -rotate-45 rounded-[50%_50%_50%_0] border-[3px] border-white bg-[#064636] shadow-lg"></span>
+                    <span class="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-xl bg-white px-2.5 py-1.5 text-[11.5px] font-extrabold text-emerald-800 shadow-md">
+                        <CheckCircle2 class="h-4 w-4 text-emerald-700" />{{ locating ? 'Menunggu GPS akurat' : 'Belum ada lokasi' }}
+                    </span>
+                </section>
+
+                <!-- Jenis kehadiran -->
+                <div>
+                    <p class="mb-2 text-[12.5px] font-extrabold text-stone-600">Jenis kehadiran</p>
+                    <div class="grid grid-cols-4 gap-1 rounded-2xl bg-[#EFEAE0] p-1">
+                        <button
+                            v-for="mode in workModes"
+                            :key="mode.value"
+                            type="button"
+                            :aria-pressed="f.workLocationType === mode.value"
+                            class="h-10 rounded-xl text-xs font-extrabold transition"
+                            :class="f.workLocationType === mode.value ? 'bg-[#064636] text-white shadow-md' : 'text-stone-500 hover:text-stone-800'"
+                            @click="f.workLocationType = mode.value"
+                        >{{ mode.label }}</button>
+                    </div>
+                    <p v-if="f.errors.workLocationType" role="alert" class="mt-2 text-sm font-bold text-rose-700">{{ f.errors.workLocationType }}</p>
+                </div>
+
+                <div v-if="f.workLocationType === 'Office' && officeWarning" role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-bold text-rose-800">{{ officeWarning }}</div>
+
+                <!-- Alamat -->
+                <label class="block">
+                    <span class="label"><Navigation class="h-3.5 w-3.5" />Alamat saat ini</span>
+                    <textarea
+                        v-model="f.locationLabel"
+                        :readonly="!manualAddress"
+                        :disabled="locating"
+                        maxlength="255"
+                        rows="2"
+                        :placeholder="locating ? 'Sedang mendeteksi lokasi GPS dan alamat...' : manualAddress ? 'Masukkan alamat lokasi Anda saat ini' : 'Alamat akan terisi otomatis dari GPS'"
+                        class="w-full resize-none rounded-xl border border-[#d8c9aa] bg-[#f4efe5] px-4 py-2 text-xs leading-relaxed text-[#514a3e] read-only:cursor-not-allowed"
+                    ></textarea>
+                </label>
+
+                <div v-if="locationResolved" class="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
+                    <CheckCircle2 class="h-4 w-4" />{{ manualAddress ? "GPS terdeteksi · alamat diisi manual" : "Lokasi dan alamat terdeteksi otomatis" }}
+                </div>
+                <div v-if="locationError" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{{ locationError }}</div>
+                <p v-if="f.errors.locationLabel || f.errors.latitude || f.errors.longitude" class="text-sm font-bold text-rose-600">
+                    {{ f.errors.locationLabel || f.errors.latitude || f.errors.longitude }}
+                </p>
+
+                <div class="flex items-center justify-between gap-3">
+                    <button type="button" :disabled="locating" class="flex h-11 items-center gap-2 rounded-xl border border-[#e0c58f] bg-[#f5ead1] px-4 text-sm font-black text-[#8a611c] transition hover:border-[#c99a3d] disabled:opacity-50" @click="locate">
+                        <Navigation class="h-4 w-4" :class="locating ? 'animate-pulse' : ''" />
+                        {{ locating ? "Mendeteksi..." : locationResolved ? "Perbarui GPS" : "Coba Deteksi Lokasi" }}
                     </button>
-                    <button type="button" @click="permissionDialog = true" class="w-full text-center text-xs font-bold text-teal-700 underline">Bantuan izin kamera dan lokasi</button>
-                    <p v-if="f.errors.locationLabel || f.errors.latitude || f.errors.longitude" class="text-sm font-bold text-rose-600">
-                        {{ f.errors.locationLabel || f.errors.latitude || f.errors.longitude }}
-                    </p>
+                    <button type="button" class="text-xs font-bold text-teal-700 underline" @click="permissionDialog = true">Bantuan izin</button>
+                </div>
 
-                    <p v-if="photoNotice" class="text-sm font-bold text-amber-800">{{ photoNotice }}</p>
-                    <div class="overflow-hidden rounded-2xl border-2 border-dashed border-[#d8c9aa] bg-[#f7f1e5]">
-                        <div v-if="photoPreview" class="relative bg-[#12110e]">
-                            <img :src="photoPreview" alt="Hasil foto selfie" class="aspect-[4/3] w-full object-cover" />
-                            <div class="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/80 to-transparent p-4 pt-16">
-                                <button type="button" class="flex h-11 items-center gap-2 rounded-full border border-[#d8c9aa] bg-[#fffdf8] px-5 text-sm font-black text-[#1d1a15] shadow-xl" @click="retakePhoto">
-                                    <RefreshCcw class="h-4 w-4 text-[#9a6b16]" />Ambil Ulang
-                                </button>
-                            </div>
-                            <div class="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow">
-                                <CheckCircle2 class="h-3.5 w-3.5" />Foto siap
-                            </div>
-                        </div>
-
-                        <div v-else class="p-8 text-center sm:p-10">
-                            <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-[#e0c58f] bg-[#f5ead1] text-[#9a6b16]">
-                                <Camera class="h-7 w-7" />
-                            </span>
-                            <p class="mt-4 font-black text-[#1d1a15]">Ambil Foto Selfie Langsung</p>
-                            <p class="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#766d5d]">Foto wajib diambil melalui kamera perangkat dan tidak dapat dipilih dari galeri.</p>
-                            <button type="button" :disabled="cameraLoading" class="mx-auto mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-[#c99a3d] px-6 text-sm font-black text-[#17120a] shadow-lg shadow-[#c99a3d]/20 transition hover:bg-[#d9ad52] disabled:opacity-50" @click="startCamera">
-                                <CameraOff v-if="cameraLoading" class="h-4 w-4 animate-pulse" />
-                                <Camera v-else class="h-4 w-4" />
-                                {{ cameraLoading ? "Membuka Kamera..." : "Buka Kamera" }}
+                <!-- Selfie -->
+                <p v-if="photoNotice" class="text-sm font-bold text-amber-800">{{ photoNotice }}</p>
+                <div class="overflow-hidden rounded-[22px] border-2 border-dashed border-[#C9B68A] bg-[#FFFCF3]">
+                    <div v-if="photoPreview" class="relative bg-[#12110e]">
+                        <img :src="photoPreview" alt="Hasil foto selfie" class="aspect-[4/3] w-full object-cover" />
+                        <div class="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/80 to-transparent p-4 pt-16">
+                            <button type="button" class="flex h-11 items-center gap-2 rounded-full border border-[#d8c9aa] bg-[#fffdf8] px-5 text-sm font-black text-[#1d1a15] shadow-xl" @click="retakePhoto">
+                                <RefreshCcw class="h-4 w-4 text-[#9a6b16]" />Ambil Ulang
                             </button>
                         </div>
+                        <div class="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow">
+                            <CheckCircle2 class="h-3.5 w-3.5" />Foto siap
+                        </div>
                     </div>
-                    <canvas ref="canvasElement" class="hidden"></canvas>
-
-                    <div v-if="cameraError" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">
-                        {{ cameraError }}
-                    </div>
-                    <p v-if="f.errors.attendanceAction" class="text-sm font-bold text-rose-600">{{ f.errors.attendanceAction }}</p>
-                    <p v-if="f.errors.photo" class="text-sm font-bold text-rose-600">{{ f.errors.photo }}</p>
-
-                    <button :disabled="f.processing || !f.photo || !locationResolved || Boolean(officeWarning)" class="h-14 w-full rounded-2xl bg-[#12110e] text-base font-black text-[#f7efdf] shadow-xl shadow-black/15 transition hover:bg-[#292319] disabled:cursor-not-allowed disabled:opacity-40 sm:text-lg">
-                        {{ f.processing ? "Mengirim..." : isOvertime ? `Absen ${actionTitle}` : checkoutRequested ? "Kirim Absen Pulang" : "Kirim Absen Masuk" }}
+                    <button v-else type="button" :disabled="cameraLoading" class="flex h-[150px] w-full flex-col items-center justify-center gap-2 px-4 text-center text-[#8A6420] transition hover:bg-[#fbf3df] disabled:opacity-50" @click="startCamera">
+                        <span class="grid h-16 w-16 place-items-center rounded-full border border-[#e0c58f] bg-[#f5ead1]">
+                            <Camera class="h-7 w-7" />
+                        </span>
+                        <span class="text-[12.5px] font-bold">{{ cameraLoading ? "Membuka Kamera..." : "Ambil foto selfie untuk verifikasi" }}</span>
+                        <span class="text-[11px] font-semibold text-[#766d5d]">Wajib dari kamera, tidak dapat dipilih dari galeri.</span>
                     </button>
-                </form>
-            </section>
+                </div>
+                <canvas ref="canvasElement" class="hidden"></canvas>
+
+                <div v-if="cameraError" class="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{{ cameraError }}</div>
+                <p v-if="f.errors.attendanceAction" class="text-sm font-bold text-rose-600">{{ f.errors.attendanceAction }}</p>
+                <p v-if="f.errors.photo" class="text-sm font-bold text-rose-600">{{ f.errors.photo }}</p>
+
+                <div class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
+                    <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                    <span>Akurasi GPS harus ≤ {{ GPS_MAX_ACCURACY_M }} m. Jika sinyal lemah, pindah ke area terbuka. WFH dan Dinas Luar tetap mencatat lokasi.</span>
+                </div>
+
+                <button
+                    type="submit"
+                    :disabled="f.processing || !f.photo || !locationResolved || Boolean(officeWarning)"
+                    class="flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] text-[15px] font-black text-[#241b0c] shadow-[0_8px_18px_rgba(120,80,10,.25)] transition disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    <Fingerprint class="h-5 w-5" />
+                    {{ f.processing ? "Mengirim..." : isOvertime ? `Absen ${actionTitle}` : checkoutRequested ? "Kirim Absen Pulang" : "Kirim Absen Masuk" }}
+                </button>
+                <p class="text-center text-[11.5px] text-stone-500">Urutan: Absen Masuk → Absen Pulang → Absen Lembur → Pulang Lembur.</p>
+            </form>
         </main>
 
         <Teleport to="body">
