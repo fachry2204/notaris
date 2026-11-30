@@ -82,7 +82,7 @@ const badgeStyle = (status: string) => {
             <PageHeader title="Invoice" section="Billing / Invoice" description="Kelola tagihan dan pembayaran client."><template #icon><Receipt class="h-6 w-6" /></template><template #actions><a href="/dashboard/reports/export" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm"><Download class="h-4 w-4" /> Export CSV</a><Link href="/dashboard/invoice/new" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md"><Plus class="h-4 w-4" /> Buat Invoice</Link></template></PageHeader>
 
             <!-- Stats section -->
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="stat-grid-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard
                     v-for="x in [
                         { l: 'Sudah Lunas', v: stats.paid, i: CircleDollarSign, status: 'Lunas' },

@@ -47,8 +47,8 @@ const tag = computed(() => (props.href ? Link : props.interactive ? 'button' : '
 >
   <div class="flex min-w-0 items-start justify-between gap-3">
     <p class="min-w-0 text-[10px] font-bold uppercase leading-snug tracking-wider text-stone-500 md:text-[11px]">{{ label }}</p>
-    <span v-if="icon" class="grid h-6 w-6 shrink-0 place-items-center rounded-lg md:h-7 md:w-7" :class="tones.icon" aria-hidden="true">
-      <component :is="icon" class="h-3 w-3 md:h-3.5 md:w-3.5" />
+    <span v-if="icon" class="hidden h-7 w-7 shrink-0 place-items-center rounded-lg md:grid" :class="tones.icon" aria-hidden="true">
+      <component :is="icon" class="h-3.5 w-3.5" />
     </span>
   </div>
   <AutoFitMetric :value="value" :max-size="maxSize" class="mt-1 font-black tracking-tight" :class="tones.value" />

@@ -78,7 +78,7 @@ const statusTone = (s: string) => {
             </template></PageHeader>
 
             <!-- Stats Overview Cards -->
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="stat-grid-2 grid gap-3 sm:grid-cols-3">
                 <StatCard label="Client Baru" note="Terdaftar pada periode" :value="clients" :icon="Users" tone="gold" />
                 <StatCard label="Total Pemasukan" note="Uang masuk pada periode" :value="money(income)" :icon="TrendingUp" tone="success" />
                 <StatCard label="Total Pengeluaran" note="Uang keluar pada periode" :value="money(expenses)" :icon="TrendingDown" tone="danger" />

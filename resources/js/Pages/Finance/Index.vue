@@ -177,7 +177,7 @@ const getRowNumber = (index: number | string) => {
             </div>
 
             <!-- Stat Summary Cards -->
-            <section class="grid gap-3 md:grid-cols-3">
+            <section class="stat-grid-2 grid gap-3 md:grid-cols-3">
                 <StatCard label="Uang Masuk" note="Pemasukan pada periode" :value="money(income)" :icon="TrendingUp" tone="success" interactive :selected="dateFilter.entryType === 'INCOME'" @activate="filterType('INCOME')" />
                 <StatCard label="Uang Keluar" note="Pengeluaran pada periode" :value="money(expense)" :icon="TrendingDown" tone="danger" interactive :selected="dateFilter.entryType === 'EXPENSE'" @activate="filterType('EXPENSE')" />
                 <StatCard label="Saldo Kas (Netto)" :note="balance >= 0 ? 'Pemasukan dikurangi pengeluaran' : 'Pengeluaran melebihi pemasukan'" :value="money(balance)" :icon="Wallet" :tone="balance >= 0 ? 'gold' : 'danger'" interactive :selected="dateFilter.entryType === 'ALL'" @activate="filterType('ALL')" />
