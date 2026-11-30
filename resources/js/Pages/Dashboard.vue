@@ -24,6 +24,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileDashboard from "@/Components/MobileDashboard.vue";
+import AutoFitMetric from "@/Components/AutoFitMetric.vue";
 
 type DashboardJob = {
     id: string;
@@ -293,9 +294,13 @@ const upcomingDeadlines = computed(() => (props.deadlines ?? []).slice(0, 4));
             </section>
 
             <section aria-label="Ringkasan pekerjaan" class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="canViewFinance ? 'xl:grid-cols-6' : 'xl:grid-cols-5'">
-                <Link v-for="card in summaryCards" :key="card.label" :href="card.href" :class="!canViewFinance && card.label === 'Deadline Terlewat' ? 'sm:col-span-2 xl:col-span-1' : ''" class="summary-card flex min-w-0 items-start gap-3 rounded-2xl border p-4 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md" :style="{ backgroundColor:card.background, borderColor:card.border }">
-                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" :style="{ backgroundColor:card.iconBackground, color:card.color }"><component :is="card.icon" class="h-5 w-5" aria-hidden="true"/></span>
-                    <div class="min-w-0 flex-1"><p class="text-xs font-semibold leading-snug text-stone-700">{{ card.label }}</p><p class="my-1 break-words font-black leading-tight tracking-tight text-stone-900 tabular-nums" :class="card.label==='Piutang Invoice' ? 'text-lg' : 'text-2xl'">{{ card.value }}</p><p class="text-[11px] leading-relaxed text-stone-600">{{ card.note }}</p></div>
+                <Link v-for="card in summaryCards" :key="card.label" :href="card.href" :class="!canViewFinance && card.label === 'Deadline Terlewat' ? 'sm:col-span-2 xl:col-span-1' : ''" class="summary-card grid min-w-0 content-start gap-0.5 rounded-2xl border p-2.5 shadow-xs transition hover:-translate-y-0.5 hover:shadow-md" :style="{ backgroundColor:card.background, borderColor:card.border }">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="grid h-5 w-5 shrink-0 place-items-center rounded-md" :style="{ backgroundColor:card.iconBackground, color:card.color }"><component :is="card.icon" class="h-3.5 w-3.5" aria-hidden="true"/></span>
+                        <p class="text-xs font-semibold leading-snug text-stone-700">{{ card.label }}</p>
+                    </div>
+                    <AutoFitMetric :value="card.value" :max-size="card.label==='Piutang Invoice' ? 16 : 20" class="text-stone-900" />
+                    <p class="text-[11px] leading-snug text-stone-600">{{ card.note }}</p>
                 </Link>
             </section>
             <!-- 3. Grafik dan distribusi pekerjaan -->
