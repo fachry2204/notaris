@@ -195,6 +195,17 @@ const sendNotification = () => {
 const remove = () =>
     confirm("Pindahkan berkas beserta data pendukungnya ke Trash selama 30 hari?") &&
     router.delete(`/dashboard/jobs/${props.jobType}/${props.job.id}`);
+const jobStages = [
+    { key: 'PENDING', label: 'Menunggu' },
+    { key: 'PROSES', label: 'Dalam proses' },
+    { key: 'VERIFIKASI', label: 'Verifikasi' },
+    { key: 'SELESAI', label: 'Selesai' },
+];
+const jobStageIndex = computed(() => {
+    const status = String(props.job.status || '');
+    const map: Record<string, number> = { PENDING: 0, TERCATAT: 0, PROSES: 1, REVISI: 1, REVISI_PROSES: 1, VERIFIKASI: 2, SELESAI: 3 };
+    return map[status] ?? 0;
+});
 const date = (value: any) =>
     value
         ? new Date(value).toLocaleDateString("id-ID", {
@@ -267,7 +278,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                         {{ job.staffName || "Belum ada PIC" }}
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible">
                     <Link
                         href="/dashboard/jobs/inbound"
                         aria-label="Kembali" title="Kembali"
@@ -329,6 +340,26 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
             >
                 {{ notificationForm.errors.notification }}
             </div>
+
+            <!-- Ringkasan mobile: progres tahap dan informasi utama -->
+            <section class="md:hidden">
+                <div class="rounded-[24px] border border-[#EAE3D2] bg-white p-4 shadow-[0_10px_26px_rgba(70,50,15,.06)]">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+                        <span>Progres berkas</span>
+                        <span class="text-[#8A6420]">Tahap {{ jobStageIndex + 1 }} dari {{ jobStages.length }}</span>
+                    </div>
+                    <div class="mt-2 flex gap-1.5">
+                        <span v-for="(stage, i) in jobStages" :key="stage.key" class="h-1.5 flex-1 rounded-full" :class="i <= jobStageIndex ? 'bg-gradient-to-r from-emerald-500 to-[#064636]' : 'bg-[#E8E1D1]'"></span>
+                    </div>
+                    <p class="mt-2 text-sm font-bold text-slate-800">{{ jobStages[jobStageIndex].label }}</p>
+                    <div class="mt-3 grid grid-cols-2 gap-2">
+                        <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Client</p><p class="mt-0.5 truncate text-sm font-bold text-slate-900">{{ job.clientName || '-' }}</p></div>
+                        <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">PIC</p><p class="mt-0.5 truncate text-sm font-bold text-slate-900">{{ job.staffName || 'Belum ada' }}</p></div>
+                        <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Deadline</p><p class="mt-0.5 text-sm font-bold text-slate-900">{{ job.deadline ? date(job.deadline) : 'Belum ditentukan' }}</p></div>
+                        <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Invoice</p><p class="mt-0.5 truncate text-sm font-bold text-slate-900">{{ invoiceHistory?.[0]?.invoiceNumber || 'Belum ada' }}</p></div>
+                    </div>
+                </div>
+            </section>
 
             <section class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="font-bold">{{ signedDeed ? 'Akta sudah ditandatangani' : 'Akta belum ditandatangani' }}</p><p v-if="signedDeed" class="mt-1 text-slate-600">Tanggal: {{ signedDeed.signed_date }} · No Reportorium: {{ signedDeed.repertorium_number || 'Belum diisi' }} · Nomor akta: {{ signedDeed.deed_number || 'Belum diisi' }}</p></div><button type="button" @click="openDeed" class="font-bold text-teal-700 underline">{{ signedDeed ? 'Lihat / edit' : 'Catat tanda tangan' }}</button></div></section>
             <section class="grid gap-6 lg:grid-cols-3">
