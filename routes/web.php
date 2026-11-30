@@ -54,6 +54,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/trash/{id}/restore', [\App\Http\Controllers\TrashController::class, 'restore'])->whereUuid('id')->name('trash.restore');
     Route::delete('/dashboard/trash/{id}', [\App\Http\Controllers\TrashController::class, 'destroy'])->whereUuid('id')->name('trash.destroy');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/menu', fn () => \Inertia\Inertia::render('Menu/Index'))->name('menu.index');
     Route::get('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
     Route::put('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard/clients/new', [ClientController::class, 'create'])->name('clients.create');

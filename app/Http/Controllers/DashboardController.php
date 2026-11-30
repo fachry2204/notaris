@@ -254,6 +254,7 @@ class DashboardController extends Controller
             'months' => $months->values(),
             'attendanceToday' => $attendanceToday,
             'attendanceNotifications' => $attendanceNotifications,
+            'pendingOvertimeCount' => $canViewFinance ? DB::table('overtime_requests')->where('status', 'PENDING')->count() : 0,
             'canViewFinance' => $canViewFinance,
             'invoiceSummary' => $invoiceSummary,
             'recentPayments' => $recentPayments,

@@ -24,6 +24,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileDashboard from "@/Components/MobileDashboard.vue";
+import MobileAdminHome from "@/Components/MobileAdminHome.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 type DashboardJob = {
@@ -51,6 +52,7 @@ const props = defineProps<{
     staffCount: number;
     months: Array<{ key: string; label: string; incoming: number; completed: number }>;
     attendanceNotifications: { missing: string[]; wfh: string[]; wfc: string[]; dinas: string[] } | null;
+    pendingOvertimeCount?: number;
     attendanceToday: { present: number; late: number; notCheckedOut: number; totalStaff: number };
     canViewFinance: boolean;
     invoiceSummary: { outstandingCount: number; outstandingAmount: number; overdueCount: number; paidThisMonth: number } | null;
@@ -157,7 +159,19 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
             :staff-work="staffWork"
         />
 
-        <div class="mx-auto max-w-[1600px] space-y-4" :class="{ 'hidden md:block': staffLanding }">
+        <MobileAdminHome
+            v-if="isManager"
+            :user="user"
+            :stats="stats"
+            :alerts="alerts"
+            :deadlines="deadlines"
+            :overdue-jobs="overdueJobs"
+            :attendance-today="attendanceToday"
+            :attendance-notifications="attendanceNotifications"
+            :pending-overtime-count="pendingOvertimeCount ?? 0"
+        />
+
+        <div class="mx-auto max-w-[1600px] space-y-4" :class="{ 'hidden md:block': staffLanding || isManager }">
             <!-- 1. Sapaan & tanggal -->
             <section class="relative overflow-hidden rounded-2xl border border-[#E8DFC9] bg-gradient-to-r from-[#FFFDF9] via-[#FAF4E6] to-[#F1E4C3] p-5 shadow-xs sm:p-6">
                 <div class="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 items-center justify-end overflow-hidden lg:flex">
