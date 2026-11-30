@@ -95,7 +95,8 @@ const downloadPdf = async () => {
         }
         const response = await fetch(`${window.location.pathname}?${params}`, { headers: { Accept: "application/json" }, credentials: "same-origin" });
         if (!response.ok) throw new Error("Gagal mengambil data laporan");
-        const report = await createEmployeeKpiPdf(await response.json(), page.props.branding);
+        const reportData = await response.json();
+        const report = await createEmployeeKpiPdf({ ...reportData, kpiAi: props.kpiAi ?? null }, page.props.branding);
         closePreview();
         previewFilename.value = report.filename;
         previewPages.value = report.pages;
@@ -163,7 +164,20 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
     <div class="flex flex-wrap gap-2"><Link v-if="canViewStaff" :href="`/dashboard/pegawai/${encodeURIComponent(employee.id)}`" class="kpi-button-secondary">Data Pegawai</Link><button type="button" class="kpi-button" :disabled="exporting" @click="downloadPdf"><FileDown class="h-4 w-4" /> {{ exporting ? 'Menyiapkan PDF...' : 'Preview & Download PDF' }}</button></div>
   </header>
   <p v-if="exportError" role="alert" class="rounded-xl bg-red-50 p-3 text-sm text-red-800">{{ exportError }}</p>
-  <section class="kpi-card"><div class="flex items-center gap-2"><CalendarDays class="h-5 w-5 text-amber-700" /><h2 class="kpi-title">Periode dan urutan</h2></div><p class="kpi-muted mt-1 text-sm">Untuk satu hari, pilih tanggal yang sama pada kedua kolom. Maksimal 24 bulan.</p><form @submit.prevent="applyFilter" class="mt-4 flex flex-wrap items-end gap-3"><label>Dari<input v-model="filter.start_date" type="date" class="mt-1" /></label><label>Sampai<input v-model="filter.end_date" type="date" class="mt-1" /></label><label>Urutan tanggal<select v-model="filter.sort" class="mt-1"><option value="desc">Terbaru dulu</option><option value="asc">Terlama dulu</option></select></label><button class="kpi-button">Terapkan</button><button type="button" class="kpi-button-secondary" @click="resetFilter">Reset</button></form><p v-if="error" role="alert" class="mt-2 text-sm text-red-700">{{ error }}</p><p class="kpi-note mt-4">{{ filters.start_date ? `Periode ${periodLabel}. Berkas dan tugas berdasarkan tanggal dibuat; status dan deadline adalah kondisi saat ini.` : `Berkas dan tugas sepanjang waktu; absensi ${periodLabel}.` }} Absensi dibatasi sampai hari ini.</p></section>
+  <section class="kpi-card !p-4" aria-label="Periode dan urutan">
+    <form @submit.prevent="applyFilter" class="flex flex-wrap items-end gap-3">
+      <div class="mr-auto min-w-0">
+        <p class="kpi-title flex items-center gap-2 text-base"><CalendarDays class="h-4 w-4 text-amber-700" /> Periode</p>
+        <p class="kpi-muted mt-1 text-xs">{{ filters.start_date ? periodLabel : 'Sepanjang waktu' }} · maksimal 24 bulan</p>
+      </div>
+      <label class="text-xs font-bold">Dari<input v-model="filter.start_date" type="date" class="mt-1 block" /></label>
+      <label class="text-xs font-bold">Sampai<input v-model="filter.end_date" type="date" class="mt-1 block" /></label>
+      <label class="text-xs font-bold">Urutan<select v-model="filter.sort" class="mt-1 block"><option value="desc">Terbaru dulu</option><option value="asc">Terlama dulu</option></select></label>
+      <button class="kpi-button">Terapkan</button>
+      <button type="button" class="kpi-button-secondary" @click="resetFilter">Reset</button>
+    </form>
+    <p v-if="error" role="alert" class="mt-2 text-sm text-red-700">{{ error }}</p>
+  </section>
   <section aria-labelledby="kpi-score-title" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
     <div class="kpi-card">
       <h2 id="kpi-score-title" class="kpi-title">Skor KPI</h2>

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { attendanceDuration, attendanceTime } from './attendance';
 
-type ReportData = { employee: any; periodLabel: string; filters: { start_date: string | null; end_date: string | null; sort: string }; jobs: any[]; tasks: any[]; attendance: any[]; attendanceStartTime?: string; attendanceGraceMinutes?: number; overtimeRequests?: any[]; insights: string[]; kpiScore: any; evaluation: any | null; comparison?: { previousStart: string; previousEnd: string; currentStart: string; currentEnd: string; previousCompletions: number; currentCompletions: number; previous: any } | null };
+type ReportData = { kpiAi?: { generatedAt: string; model: string; result: { ringkasan: string; kekuatan: string[]; perbaikan: string[]; target: string[] } } | null; employee: any; periodLabel: string; filters: { start_date: string | null; end_date: string | null; sort: string }; jobs: any[]; tasks: any[]; attendance: any[]; attendanceStartTime?: string; attendanceGraceMinutes?: number; overtimeRequests?: any[]; insights: string[]; kpiScore: any; evaluation: any | null; comparison?: { previousStart: string; previousEnd: string; currentStart: string; currentEnd: string; previousCompletions: number; currentCompletions: number; previous: any } | null };
 type Branding = { appName?: string; officeName?: string; logoUrl?: string | null };
 
 async function loadImage(path?: string | null, fit?: 'cover' | 'contain' | 'banner'): Promise<string | null> {
@@ -27,7 +27,7 @@ async function loadImage(path?: string | null, fit?: 'cover' | 'contain' | 'bann
 export async function createEmployeeKpiPdf(data: ReportData, branding: Branding = {}): Promise<{ blob: Blob; filename: string; pages: number }> {
     const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
     const employee = data.employee;
-    const [photo, logo, legalBanner] = await Promise.all([loadImage(employee.photoPath, 'cover'), loadImage(branding.logoUrl || '/images/dashboard/nr-gold-logo.png', 'contain'), loadImage('/images/dashboard/law-scale-books.jpg', 'banner')]);
+    const [photo, logo, legalBanner] = await Promise.all([loadImage(employee.photoPath, 'cover'), loadImage(branding.logoUrl, 'contain'), loadImage('/images/dashboard/law-scale-books.jpg', 'banner')]);
     const width = 210, height = 297, margin = 17, content = width - margin * 2;
     const ivory: [number, number, number] = [247, 243, 234];
     const gold: [number, number, number] = [170, 123, 32];
@@ -39,6 +39,13 @@ export async function createEmployeeKpiPdf(data: ReportData, branding: Branding 
     const clean = (value: unknown) => String(value ?? '-').replace(/[\u2013\u2014]/g, '-').replace(/\u00b7/g, '|').replace(/\u00a0/g, ' ');
     const date = (value: unknown) => value ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
     const time = (value: unknown) => attendanceTime(value == null ? null : String(value));
+    // Logo default memakai monogram yang digambar langsung; file lama memuat potongan teks.
+    const drawLogo = (x: number, y: number, size: number) => {
+        if (logo) { doc.addImage(logo, 'PNG', x, y, size, size, undefined, 'FAST'); return; }
+        doc.setFillColor(36, 27, 15); doc.roundedRect(x, y, size, size, size * 0.22, size * 0.22, 'F');
+        doc.setFont('times', 'bold'); doc.setFontSize(size * 2.1); doc.setTextColor(239, 199, 92);
+        doc.text('NR', x + size / 2, y + size * 0.66, { align: 'center' });
+    };
     let position = 0;
     let currentTitle = '';
     const font = (size = 9, bold = false, color = dark) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color); };
@@ -46,7 +53,7 @@ export async function createEmployeeKpiPdf(data: ReportData, branding: Branding 
         if (doc.getNumberOfPages() > 0 && currentTitle) doc.addPage();
         currentTitle = title;
         doc.setFillColor(...ivory); doc.rect(0, 0, width, height, 'F');
-        if (logo) doc.addImage(logo, 'PNG', margin, 10, 13, 13, undefined, 'FAST');
+        drawLogo(margin, 10, 13);
         font(10, true, gold); doc.text(clean(branding.appName || 'NOTARIS DIGITAL'), margin + 17, 15);
         font(8, false, muted); doc.text(clean(branding.officeName || 'Kantor Notaris'), margin + 17, 20, { maxWidth: 115 });
         font(8, true, muted); doc.text('DOKUMEN INTERNAL', width - margin, 16, { align: 'right' });
@@ -184,7 +191,7 @@ export async function createEmployeeKpiPdf(data: ReportData, branding: Branding 
     doc.setFillColor(...ivory);
     doc.path([{op:'m',c:[0,23]},{op:'c',c:[79,8,126,57,210,25]},{op:'l',c:[210,41]},{op:'l',c:[0,41]},{op:'h',c:[]}]); doc.fill();
     ribbon([22,79,7,126,51,20],[23,79,8,126,57,25]);
-    if (logo) doc.addImage(logo, 'PNG', 8, 3, 15, 15, undefined, 'FAST');
+    drawLogo(8, 3, 15);
     text(branding.appName || 'NOTARIS DIGITAL', 26, 10, 12, true, [239, 199, 92], 93);
     wrapped(branding.officeName || 'Profesional | Transparan | Modern', 26, 15, 67, 6.2, 2, [245, 232, 202]);
     serif('Laporan Evaluasi Kinerja Pegawai', 8, 36, 18);
@@ -280,7 +287,7 @@ export async function createEmployeeKpiPdf(data: ReportData, branding: Branding 
     data.attendance.slice(0,3).forEach((a,i)=>{const y=236+i*6;doc.setFillColor(...gold);doc.circle(143,y-1, .7,'F');text(date(a.date),146,y,6.3,true);text(`${time(a.checkIn)} - ${time(a.checkOut)}`,174,y,6,false,muted);});
     if(!data.attendance.length) wrapped('Belum ada catatan absensi pada periode ini.',143,238,54,7,3,muted);
     sectionTitle('Catatan Evaluasi',8,264,9.5);
-    wrapped(data.evaluation?.notes || 'Laporan berbasis data sistem; klarifikasi hambatan tugas dan hari tanpa absensi sebelum mengambil keputusan evaluasi.',14,269,119,6.8,3);
+    wrapped(data.evaluation?.notes || (data.kpiAi ? `Penilaian AI (Gemini, bahan tinjauan): ${data.kpiAi.result.ringkasan}` : 'Laporan berbasis data sistem; klarifikasi hambatan tugas dan hari tanpa absensi sebelum mengambil keputusan evaluasi.'),14,269,119,6.8,3);
     text('Ditinjau oleh,',153,265,7,false,muted);doc.setDrawColor(...gold);doc.line(147,279,199,279);text('Pimpinan / evaluator',155,283,6.5,false,muted);
 
     // Full records are appended only when present. Sections share remaining space.
