@@ -10,7 +10,7 @@ const canManageTrash = computed(() => (page.props.auth as any)?.canManageTrash =
 </script>
 
 <template>
-    <header aria-label="Header kantor" class="office-mobile-header flex shrink-0 items-center gap-3 bg-gradient-to-r from-[#06362b] to-[#064636] px-5 py-6 font-sans text-white md:hidden">
+    <header aria-label="Header kantor" class="office-mobile-header flex shrink-0 items-center gap-3 bg-[#064636] px-5 py-6 font-sans text-white md:hidden">
         <Link href="/dashboard" aria-label="Buka dashboard" class="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
             <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-amber-400 bg-[#fffdfa]">
                 <img :src="branding.logoUrl || '/images/dashboard/nr-gold-logo.png'" alt="Logo kantor" :class="branding.logoUrl ? 'h-full w-full object-contain' : 'h-[140%] w-full self-start object-cover object-top'" />

@@ -35,25 +35,31 @@ const checkInTime = computed(() => {
 
 <template>
 <main class="-m-4 pb-28 font-sans md:hidden">
-  <div class="relative overflow-hidden bg-gradient-to-br from-[#052f25] via-[#064636] to-[#0a5a48] px-5 pb-16 pt-6 text-white">
-    <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(229,184,66,.25),transparent_68%)]"></div>
-    <MobileHeader class="-mx-5 -mt-6" />
-    <div class="relative mt-6 flex items-center gap-4">
-      <Link href="/dashboard/profile" aria-label="Buka profil saya" class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white/80 bg-emerald-50 text-lg font-black text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+  <!-- Header: warna sama dengan header kantor -->
+  <div class="bg-[#064636]">
+    <MobileHeader />
+  </div>
+
+  <!-- Kartu profil: gambar Notaris dengan lapisan krem agar teks tetap jelas -->
+  <div class="relative mx-4 mt-4 overflow-hidden rounded-[28px] shadow-[0_14px_34px_rgba(40,30,10,.14)]">
+    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('/images/dashboard/law-scale-books.jpg')" aria-hidden="true"></div>
+    <div class="absolute inset-0" style="background: linear-gradient(90deg, rgba(255,253,248,.98) 0%, rgba(255,253,248,.92) 45%, rgba(255,253,248,.55) 100%)" aria-hidden="true"></div>
+    <div class="relative flex items-center gap-4 p-5">
+      <Link href="/dashboard/profile" aria-label="Buka profil saya" class="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#064636] text-lg font-black text-[#F5D77A] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#064636]">
         <img v-if="photo" :src="photo" alt="Foto profil" class="h-full w-full object-cover" />
         <template v-else>{{ (user?.fullName || 'U').slice(0, 2).toUpperCase() }}</template>
       </Link>
       <div class="min-w-0">
-        <p class="text-sm text-emerald-100">Selamat datang,</p>
-        <h1 class="mt-0.5 break-words text-2xl font-black leading-tight">{{ user?.fullName }}</h1>
-        <p class="mt-1 text-xs text-emerald-100">{{ date }}</p>
+        <p class="text-sm font-semibold text-stone-600">Selamat datang,</p>
+        <h1 class="mt-0.5 break-words font-serif text-2xl font-bold leading-tight text-stone-900">{{ user?.fullName }}</h1>
+        <p class="mt-1 text-xs font-semibold text-[#8A6420]">{{ date }}</p>
       </div>
     </div>
   </div>
 
-  <div class="px-4">
+  <div class="px-4 pb-4">
     <!-- Kartu absensi: status dan tombol mengikuti tahap hari ini -->
-    <section v-if="attendanceEnabled" class="relative z-10 -mt-10 rounded-3xl border border-white/20 bg-gradient-to-br from-[#0a5a48] to-[#053a2e] p-5 text-white shadow-xl shadow-emerald-950/25">
+    <section v-if="attendanceEnabled" class="relative z-10 mt-4 rounded-[28px] bg-[#064636] p-5 text-white shadow-[0_14px_30px_rgba(6,70,54,.25)]">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <span class="grid h-10 w-10 place-items-center rounded-2xl bg-white/15"><Clock3 class="h-5 w-5 text-amber-200" /></span>
@@ -88,7 +94,7 @@ const checkInTime = computed(() => {
     </section>
 
     <!-- Ringkasan -->
-    <div :class="attendanceEnabled ? 'mt-4' : '-mt-10'" class="relative z-10 grid grid-cols-3 gap-2.5">
+    <div :class="'mt-4'" class="relative z-10 grid grid-cols-3 gap-2.5">
       <Link href="/dashboard/jobs/inbound" class="rounded-2xl border border-amber-100 bg-gradient-to-b from-[#FFF8EA] to-white p-3.5 shadow-sm">
         <span class="block h-11 w-11"><Icon3D name="folder" /></span>
         <p class="mt-2 text-[11px] font-bold text-stone-600">Berkas Saya</p>

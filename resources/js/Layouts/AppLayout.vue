@@ -455,10 +455,10 @@ const mobile = computed(() => [
 
             <!-- Main Content Slot -->
             <main
-                class="workspace-scroll flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#F7F4EB] p-4 md:p-6"
+                class="workspace-scroll flex min-h-0 flex-1 flex-col overflow-y-auto bg-[linear-gradient(180deg,#EADFC8_0px,#F3ECDD_200px,#F7F3EA_420px)] p-4 md:bg-[#F7F4EB] md:p-6"
             >
                 <div class="min-w-0 flex-1"><slot /></div>
-                <footer class="mt-6 flex shrink-0 flex-col gap-2 border-t border-[#E5DCCB] pt-4 text-xs leading-relaxed text-stone-600 lg:flex-row lg:items-center lg:justify-between" aria-label="Informasi hak cipta">
+                <footer class="mt-6 hidden shrink-0 flex-col gap-2 md:flex border-t border-[#E5DCCB] pt-4 text-xs leading-relaxed text-stone-600 lg:flex-row lg:items-center lg:justify-between" aria-label="Informasi hak cipta">
                     <p class="min-w-0 break-words">Copyright {{ new Date().getFullYear() }} © {{ officeName }}</p>
                     <p class="min-w-0 break-words lg:text-right">System Develover by Fachry Hidayat | Garuda Sever</p>
                 </footer>
