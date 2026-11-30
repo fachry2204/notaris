@@ -56,6 +56,7 @@ class SettingsController extends Controller
                 ->orderBy('fullName')
                 ->get(),
             'initialTab' => request()->routeIs('admin.frontend') ? 'frontend' : 'system',
+            'geminiModels' => config('gemini.models'),
         ]);
     }
 
@@ -111,6 +112,9 @@ class SettingsController extends Controller
             'notificationTemplates.*.subject' => ['required_with:notificationTemplates', 'string', 'max:200', 'not_regex:/[\r\n]/'],
             'notificationTemplates.*.email' => 'required_with:notificationTemplates|string|max:10000',
             'notificationTemplates.*.whatsapp' => 'required_with:notificationTemplates|string|max:10000',
+            'gemini.enabled' => 'sometimes|boolean',
+            'gemini.model' => ['sometimes', 'nullable', \Illuminate\Validation\Rule::in(array_keys(config('gemini.models')))],
+            'gemini.apiKey' => 'nullable|string|max:255',
         ]);
         foreach ($data['notificationTemplates'] ?? [] as $type => $templates) {
             $allowed = NotificationGateway::templatePlaceholders()[$type] ?? null;
@@ -191,7 +195,7 @@ class SettingsController extends Controller
         $row = DB::table('app_settings')->where('settings_key', self::KEY)->first();
         $settings = $row ? json_decode($row->settings_value, true) ?: [] : [];
 
-        foreach ([['email', 'appPassword'], ['whatsapp', 'apiToken']] as [$section, $key]) {
+        foreach ([['email', 'appPassword'], ['whatsapp', 'apiToken'], ['gemini', 'apiKey']] as [$section, $key]) {
             $value = (string) ($settings[$section][$key] ?? '');
             if (str_starts_with($value, 'encrypted:')) {
                 try {
@@ -207,7 +211,7 @@ class SettingsController extends Controller
 
     private function encryptSecrets(array &$settings): void
     {
-        foreach ([['email', 'appPassword'], ['whatsapp', 'apiToken']] as [$section, $key]) {
+        foreach ([['email', 'appPassword'], ['whatsapp', 'apiToken'], ['gemini', 'apiKey']] as [$section, $key]) {
             $value = trim((string) ($settings[$section][$key] ?? ''));
             $settings[$section][$key] = $value === ''
                 ? ''

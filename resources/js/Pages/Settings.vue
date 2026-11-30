@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { Head, Link, useForm } from "@inertiajs/vue3";
 import {
+    Sparkles,
     Building2,
     CheckCircle2,
     CreditCard,
@@ -20,7 +21,7 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import MessageHistory from "@/Components/MessageHistory.vue";
-const p = defineProps<{ settings: any; admins: any[]; initialTab?: string }>();
+const p = defineProps<{ settings: any; admins: any[]; initialTab?: string; geminiModels: Record<string, string> }>();
 const defaults = [
     {
         id: "ADMINISTRATOR",
@@ -144,6 +145,11 @@ const f = useForm({
             p.settings.whatsapp?.endpointUrl || "https://api.fonnte.com/send",
         apiToken: p.settings.whatsapp?.apiToken || "",
     },
+    gemini: {
+        enabled: Boolean(p.settings.gemini?.enabled),
+        model: p.settings.gemini?.model || "gemini-2.5-flash",
+        apiKey: p.settings.gemini?.apiKey || "",
+    },
     notificationTemplates: p.settings.notificationTemplates as Record<string, { subject: string; email: string; whatsapp: string }>,
 });
 const tab = ref(p.initialTab || "system");
@@ -247,6 +253,7 @@ const save = () =>
                         { id: 'admins', l: 'Administrator', i: Users },
                         { id: 'roles', l: 'Role & Akses', i: Shield },
                         { id: 'whatsapp', l: 'WhatsApp', i: MessageSquare },
+                        { id: 'ai', l: 'AI Gemini', i: Sparkles },
                     ]"
                     @click="tab = x.id"
                     class="flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-bold"
@@ -799,6 +806,44 @@ const save = () =>
                         <label class="block"><span class="input-label">Isi Pesan {{ templateChannel === 'email' ? 'Email' : 'WhatsApp' }}</span><textarea v-model="f.notificationTemplates[templateType][templateChannel]" rows="12" maxlength="10000" class="field min-h-52 resize-y"></textarea><span v-if="f.errors[`notificationTemplates.${templateType}.${templateChannel}`]" class="text-sm text-rose-500">{{ f.errors[`notificationTemplates.${templateType}.${templateChannel}`] }}</span></label>
                     </section>
                     <aside class="space-y-3 rounded-3xl border bg-white p-6"><h2 class="font-black">Placeholder yang tersedia</h2><p class="text-sm text-slate-500">Placeholder akan diganti otomatis dengan data sebenarnya. Klik untuk menambahkannya di akhir isi pesan.</p><button v-for="name in placeholders[templateType]" :key="name" type="button" @click="insertPlaceholder(name)" class="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-sm"><code class="font-bold text-amber-500">{{ '{' + name + '}' }}</code><span class="text-xs text-slate-500">{{ templateFields[name] }}</span></button><p class="text-xs text-slate-500">Untuk WhatsApp, gunakan tanda * di sekitar kata untuk membuat teks tebal.</p></aside>
+                </div>
+                <div v-else-if="tab === 'ai'" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <section class="space-y-5 rounded-3xl border bg-white p-6 shadow-sm">
+                        <div class="flex items-start gap-3">
+                            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-700"><Sparkles class="h-5 w-5" /></span>
+                            <div>
+                                <h2 class="text-lg font-black text-slate-900">Penilaian AI dengan Gemini</h2>
+                                <p class="mt-1 text-sm text-slate-500">Digunakan untuk membuat ringkasan dan saran pada Detail KPI Pegawai. Data yang dikirim hanya angka dan catatan KPI pada periode yang dipilih.</p>
+                            </div>
+                        </div>
+                        <label class="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 p-4">
+                            <span>
+                                <span class="block text-sm font-black text-slate-800">Aktifkan penilaian AI</span>
+                                <span class="block text-xs text-slate-500">Tombol penilaian muncul di Detail KPI setelah API key diisi.</span>
+                            </span>
+                            <input v-model="f.gemini.enabled" type="checkbox" class="h-5 w-5 rounded border-slate-300 text-[var(--primary)]" />
+                        </label>
+                        <div class="space-y-2">
+                            <label for="gemini-api-key" class="input-label">API Key Gemini</label>
+                            <input id="gemini-api-key" v-model="f.gemini.apiKey" type="password" autocomplete="off" placeholder="AIza…" class="field" />
+                            <p class="text-xs text-slate-500">Dapatkan dari Google AI Studio. Disimpan terenkripsi di server.</p>
+                        </div>
+                        <div class="space-y-2">
+                            <label for="gemini-model" class="input-label">Model</label>
+                            <select id="gemini-model" v-model="f.gemini.model" class="field">
+                                <option v-for="(label, id) in geminiModels" :key="id" :value="id">{{ label }}</option>
+                            </select>
+                            <p class="text-xs text-slate-500">Model yang lebih besar memberi analisis lebih dalam, tetapi biaya dan waktu respons juga lebih besar.</p>
+                        </div>
+                    </section>
+                    <aside class="space-y-3 rounded-3xl border bg-white p-6 shadow-sm">
+                        <h2 class="font-black text-slate-900">Catatan privasi</h2>
+                        <ul class="list-disc space-y-2 pl-5 text-sm text-slate-600">
+                            <li>Nama pegawai dan angka KPI dikirim ke Google untuk diproses.</li>
+                            <li>Data pribadi lain, seperti foto, nomor KTP, dan isi berkas klien, tidak dikirim.</li>
+                            <li>Hasil penilaian AI adalah bahan pertimbangan. Keputusan tetap di tangan pimpinan.</li>
+                        </ul>
+                    </aside>
                 </div>
                 <div
                     v-else-if="tab === 'whatsapp'"
