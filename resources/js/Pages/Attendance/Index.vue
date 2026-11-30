@@ -200,7 +200,6 @@ const cardStatusStyle = (x: any) => {
                             <span class="font-bold">{{ hours(x.checkIn, x.checkOut) }}</span>
                         </div>
                     </div>
-                    <p class="mt-3 text-xs font-bold text-emerald-900">Lembur diterima: {{ attendanceDuration(Number(x.overtimeMinutes || 0)) }}</p>
                     <div class="mt-3 flex items-center justify-end gap-2 border-t border-black/5 pt-3">
                         <button
                             @click="detail = x"

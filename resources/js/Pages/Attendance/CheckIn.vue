@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Head, Link, useForm, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
     ArrowLeft,
     Camera,
     CameraOff,
     CheckCircle2,
+    Clock,
     Fingerprint,
     MapPin,
     Navigation,
@@ -131,6 +132,25 @@ const accuracyLabel = computed(() => {
     const value = f.locationAccuracy ?? gpsAccuracy.value;
     return value === null || value === undefined ? '—' : `±${Math.round(value)} m`;
 });
+// Setelah jam pulang lebih dari 1 jam, pegawai diminta memilih: lembur atau absen pulang.
+const overtimeChoiceDone = ref(false);
+const jakartaMinutes = computed(() => {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(currentTime.value);
+    const hour = Number(parts.find((x) => x.type === 'hour')?.value ?? 0);
+    const minute = Number(parts.find((x) => x.type === 'minute')?.value ?? 0);
+    return hour * 60 + minute;
+});
+const endMinutes = computed(() => {
+    const value = props.attendanceSettings?.end_time;
+    if (!value) return null;
+    const [hour, minute] = String(value).split(':').map(Number);
+    return Number.isFinite(hour) ? hour * 60 + (minute || 0) : null;
+});
+const needsOvertimeChoice = computed(() =>
+    Boolean(props.checkoutRequested && !isOvertime.value && !overtimeChoiceDone.value && endMinutes.value !== null && jakartaMinutes.value > endMinutes.value + 60)
+);
+const chooseOvertime = () => router.get('/dashboard/pegawai/absensi/absenku', { action: 'overtime-start' }, { preserveState: false });
+const chooseCheckout = () => { overtimeChoiceDone.value = true; };
 const distanceLabel = computed(() => officeDistance.value === null ? '—' : `${Math.round(officeDistance.value)} m`);
 
 const locate = () => {
@@ -447,6 +467,21 @@ onMounted(async () => {
                 <div class="mt-6 flex flex-wrap justify-center gap-3">
                     <Link href="/dashboard/pegawai/absensi" class="inline-flex h-11 items-center justify-center rounded-xl border border-[#d8c9aa] bg-white px-5 text-sm font-bold text-[#514a3e]">Lihat Riwayat</Link>
                     <Link href="/dashboard/pegawai/absensi/absenku?action=checkout" class="inline-flex h-11 items-center justify-center rounded-xl bg-gradient-to-b from-[#FFDC7B] to-[#E7A62F] px-5 text-sm font-black text-[#241b0c]">Absen Pulang</Link>
+                </div>
+            </section>
+
+            <section v-else-if="hasStaff && needsOvertimeChoice" class="rounded-[24px] border border-amber-200 bg-amber-50 p-6 shadow-[0_10px_26px_rgba(70,50,15,.06)]" role="dialog" aria-labelledby="overtime-choice-title">
+                <span class="grid h-12 w-12 place-items-center rounded-2xl border border-amber-200 bg-white text-amber-800"><Clock class="h-6 w-6" /></span>
+                <h2 id="overtime-choice-title" class="mt-4 font-serif text-xl font-bold text-[#17120a]">Anda sudah melewati jam pulang</h2>
+                <p class="mt-2 text-sm leading-relaxed text-amber-950">Jam pulang kantor sudah lewat lebih dari 1 jam. Apakah Anda ingin mengajukan lembur?</p>
+                <p class="mt-2 text-xs text-amber-900">Jika ya, Anda melakukan absen lembur. Jika tidak, Anda melakukan absen pulang.</p>
+                <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#064636] px-4 text-sm font-black text-white shadow-md" @click="chooseOvertime">
+                        <Clock class="h-4 w-4" /> Ya, ajukan lembur
+                    </button>
+                    <button type="button" class="flex h-12 items-center justify-center gap-2 rounded-2xl border border-[#d8c9aa] bg-white px-4 text-sm font-black text-[#514a3e]" @click="chooseCheckout">
+                        <Fingerprint class="h-4 w-4" /> Tidak, absen pulang
+                    </button>
                 </div>
             </section>
 
