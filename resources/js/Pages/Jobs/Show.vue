@@ -120,6 +120,23 @@ const feeModalOpen = ref(false);
 const feeForm = useForm({
     employeeTasks: [] as Array<{ id: string; fee: number }>,
 });
+const currentRole = computed(() => String(page.props.auth?.user?.role || "").toUpperCase());
+const scrollToSection = (label: string) => {
+    document.querySelector<HTMLElement>(`[aria-label="${label}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+const mobileActions = computed(() => {
+    const role = currentRole.value;
+    const staffOrAdmin = ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN"].includes(role);
+    const managers = ["ADMINISTRATOR", "PIMPINAN"].includes(role);
+    return [
+        { key: "progress", label: "Update progres", note: "Staff · Admin", show: staffOrAdmin, run: () => openProgressDialog() },
+        { key: "receipt", label: "Tanda terima", note: "Staff · Admin", show: staffOrAdmin, run: () => { receiptMode.value = "choose"; receiptDialog.value = true; } },
+        { key: "deed", label: props.signedDeed ? "Edit tanda tangan akta" : "Tanda tangan akta", note: "Staff · Admin", show: staffOrAdmin, run: () => openDeed() },
+        { key: "notify", label: "Kirim notifikasi", note: "Staff · Admin", show: staffOrAdmin, run: () => sendNotification() },
+        { key: "fee", label: "Atur fee pegawai", note: "Admin · Pimpinan", show: managers, run: () => openFeeEditor() },
+        { key: "attach", label: "Lampiran berkas", note: "Staff · Admin", show: staffOrAdmin, run: () => scrollToSection("Lampiran berkas") },
+    ].filter((item) => item.show);
+});
 const openFeeEditor = () => {
     feeForm.clearErrors();
     feeForm.employeeTasks = props.employeeTasks.map((task) => ({
@@ -358,6 +375,20 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                         <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Deadline</p><p class="mt-0.5 text-sm font-bold text-slate-900">{{ job.deadline ? date(job.deadline) : 'Belum ditentukan' }}</p></div>
                         <div class="rounded-2xl border border-slate-100 bg-[#FBF8F1] p-3"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Invoice</p><p class="mt-0.5 truncate text-sm font-bold text-slate-900">{{ invoiceHistory?.[0]?.invoiceNumber || 'Belum ada' }}</p></div>
                     </div>
+                </div>
+            </section>
+
+            <!-- Aksi mobile: daftar sesuai role -->
+            <section class="md:hidden" aria-label="Aksi berkas">
+                <p class="mb-2 px-1 text-[11px] font-black uppercase tracking-[.14em] text-[#8A6420]">Aksi</p>
+                <div class="divide-y divide-stone-100 overflow-hidden rounded-[24px] border border-[#EAE3D2] bg-white shadow-[0_10px_26px_rgba(70,50,15,.06)]">
+                    <button v-for="item in mobileActions" :key="item.key" type="button" @click="item.run()" class="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-[#FBF7EE]">
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-sm font-bold text-slate-800">{{ item.label }}</span>
+                            <span class="block text-[11px] text-slate-500">{{ item.note }}</span>
+                        </span>
+                        <span class="text-slate-400" aria-hidden="true">›</span>
+                    </button>
                 </div>
             </section>
 
