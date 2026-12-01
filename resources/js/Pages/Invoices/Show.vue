@@ -127,7 +127,7 @@ const remove = () =>
                         <p class="font-mono text-sm font-bold text-pink-600">
                             {{ invoice.invoiceNumber }}
                         </p>
-                        <h1 class="text-3xl font-black">
+                        <h1 class="text-2xl font-black">
                             {{ money(invoice.amount) }}
                         </h1>
                         <p class="text-sm text-slate-500">
@@ -263,10 +263,10 @@ const remove = () =>
                 class="overflow-hidden rounded-3xl border border-slate-200 bg-white"
             >
                 <div class="border-b border-slate-200 p-6">
-                    <h2 class="font-black">Rincian Item Invoice</h2>
+                    <h2 class="text-sm font-black">Rincian Item Invoice</h2>
                 </div>
                 <div class="overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left">
+                    <table class="w-full  text-left text-xs">
                         <thead
                             class="bg-slate-50 text-xs uppercase text-slate-500"
                         >
