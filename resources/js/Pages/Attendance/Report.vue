@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
-import { CalendarRange, ClockAlert, FileSpreadsheet, UserCheck, Users } from '@lucide/vue';
+import { CalendarRange, ClockAlert, FileSpreadsheet, UserCheck, UserX, Users } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
 import StatCard from '@/Components/DesignSystem/StatCard.vue';
@@ -9,13 +9,15 @@ import StatCard from '@/Components/DesignSystem/StatCard.vue';
 const props = defineProps<{ rows: any[]; month: string }>();
 
 const month = ref(props.month);
-const activeFilter = ref<'all' | 'present' | 'late'>('all');
+const activeFilter = ref<'all' | 'present' | 'late' | 'absent'>('all');
 
 const totalPresent = computed(() => props.rows.reduce((a, x) => a + Number(x.presentDays), 0));
 const totalLate = computed(() => props.rows.reduce((a, x) => a + Number(x.lateDays), 0));
+const totalAbsent = computed(() => props.rows.filter((x) => Number(x.presentDays) === 0).length);
 
 const visibleRows = computed(() => {
     if (activeFilter.value === 'all') return props.rows;
+    if (activeFilter.value === 'absent') return props.rows.filter((x) => Number(x.presentDays) === 0);
     return props.rows.filter((x) => Number(activeFilter.value === 'present' ? x.presentDays : x.lateDays) > 0);
 });
 
@@ -37,10 +39,11 @@ const load = () => router.get('/dashboard/pegawai/laporan', { month: month.value
                 </template>
             </PageHeader>
 
-            <section class="stat-grid-2 grid gap-3 md:grid-cols-3">
+            <section class="stat-grid-2 grid gap-3 md:grid-cols-4">
                 <StatCard label="Jumlah Pegawai" note="Pegawai aktif pada laporan" :value="rows.length" :icon="Users" tone="neutral" interactive :selected="activeFilter === 'all'" @activate="activeFilter = 'all'" />
                 <StatCard label="Total Hari Hadir" note="Akumulasi hari hadir" :value="totalPresent" :icon="UserCheck" tone="success" interactive :selected="activeFilter === 'present'" @activate="activeFilter = activeFilter === 'present' ? 'all' : 'present'" />
                 <StatCard label="Total Keterlambatan" note="Akumulasi hari terlambat" :value="totalLate" :icon="ClockAlert" tone="warning" interactive :selected="activeFilter === 'late'" @activate="activeFilter = activeFilter === 'late' ? 'all' : 'late'" />
+                <StatCard label="Tidak Hadir" note="Belum pernah check-in bulan ini" :value="totalAbsent" :icon="UserX" tone="danger" interactive :selected="activeFilter === 'absent'" @activate="activeFilter = activeFilter === 'absent' ? 'all' : 'absent'" />
             </section>
 
             <section class="overflow-hidden rounded-2xl border border-[#EAE3D2] bg-white shadow-sm">
