@@ -56,4 +56,31 @@ class StaffPasswordTest extends TestCase
         $this->withSession($this->admin())->post('/dashboard/system/users', [...$account, 'password' => 'abc1234'])->assertSessionHasErrors('password');
         $this->withSession($this->admin())->post('/dashboard/system/users', [...$account, 'password' => 'abc12345'])->assertSessionHasNoErrors();
     }
+
+    public function test_new_staff_must_change_the_default_password_on_first_login(): void
+    {
+        $this->withSession($this->admin())->post(route('staff.store'), ['fullName' => 'Pegawai Wajib Ganti', 'username' => 'pw-wajib', 'email' => 'pw-wajib@example.invalid', 'role' => 'STAFFADMIN'])->assertSessionHasNoErrors();
+        $this->assertSame(1, (int) DB::table('user')->where('username', 'pw-wajib')->value('must_change_password'));
+
+        $this->flushSession();
+        $this->post('/login', ['username' => 'pw-wajib', 'password' => 'user1234'])->assertSessionHasNoErrors();
+        $this->get('/dashboard')->assertRedirect(route('profile.show'));
+        $this->get('/dashboard/pegawai/absensi')->assertRedirect(route('profile.show'));
+        $this->get('/dashboard/profile')->assertOk();
+
+        $profile = ['fullName' => 'Pegawai Wajib Ganti', 'email' => 'pw-wajib@example.invalid', 'phone' => '', 'current_password' => 'user1234'];
+        $this->put('/dashboard/profile', $profile)->assertSessionHasErrors('password');
+        $this->put('/dashboard/profile', [...$profile, 'password' => 'user1234', 'password_confirmation' => 'user1234'])->assertSessionHasErrors('password');
+        $this->put('/dashboard/profile', [...$profile, 'password' => 'baru-12345', 'password_confirmation' => 'baru-12345'])->assertSessionHasNoErrors();
+
+        $this->assertSame(0, (int) DB::table('user')->where('username', 'pw-wajib')->value('must_change_password'));
+        $this->get('/dashboard')->assertOk();
+    }
+
+    public function test_reset_password_also_requires_a_change_but_existing_accounts_are_unaffected(): void
+    {
+        $this->assertSame(0, (int) DB::table('user')->where('id', 'pw-user')->value('must_change_password'));
+        $this->withSession($this->admin())->post('/dashboard/pegawai/data/pw-user/reset-password');
+        $this->assertSame(1, (int) DB::table('user')->where('id', 'pw-user')->value('must_change_password'));
+    }
 }

@@ -18,7 +18,7 @@ class ProfileController extends Controller
     public function show(Request $request) {
         [$source, $id, $account] = $this->account($request);
         $photo = $source === 'user' ? DB::table('staff')->where('userId', $id)->value('photoPath') : $account->photoPath;
-        return Inertia::render('Profile/Show', ['profile' => ['fullName'=>$account->fullName, 'email'=>$account->email, 'phone'=>$account->phone, 'username'=>$account->username, 'role'=>$account->role, 'photoPath'=>$photo]]);
+        return Inertia::render('Profile/Show', ['mustChangePassword' => (bool) $request->session()->get('auth_user.mustChangePassword'), 'profile' => ['fullName'=>$account->fullName, 'email'=>$account->email, 'phone'=>$account->phone, 'username'=>$account->username, 'role'=>$account->role, 'photoPath'=>$photo]]);
     }
     public function update(Request $request) {
         [$source, $id, $account] = $this->account($request);
@@ -26,15 +26,18 @@ class ProfileController extends Controller
         foreach (['admin','user'] as $table) foreach (['email','phone'] as $field) {
             if (!empty($data[$field]) && DB::table($table)->where($field, $data[$field])->when($table === $source, fn($q) => $q->where('id','<>',$id))->exists()) throw ValidationException::withMessages([$field=>'Data sudah digunakan akun lain.']);
         }
+        $mustChange = (bool) $request->session()->get('auth_user.mustChangePassword');
+        if ($mustChange && empty($data['password'])) throw ValidationException::withMessages(['password'=>'Anda wajib mengganti password awal sebelum melanjutkan.']);
         if (!empty($data['password'])) {
+            if ($data['password'] === StaffController::DEFAULT_PASSWORD || (!empty($data['current_password']) && $data['password'] === $data['current_password'])) throw ValidationException::withMessages(['password'=>'Password baru harus berbeda dari password sebelumnya dan bukan password awal.']);
             $hash = preg_replace('/^\\$2[ab]\\$/', '$2y$', $account->passwordHash);
             if (empty($data['current_password']) || !password_verify($data['current_password'], $hash)) throw ValidationException::withMessages(['current_password'=>'Password saat ini tidak sesuai.']);
         }
         $photo = $request->hasFile('photo') ? $request->file('photo')->store('uploads/staff','public_root') : null;
         if ($request->hasFile('photo') && ! $photo) throw ValidationException::withMessages(['photo'=>'Foto tidak dapat disimpan.']);
-        DB::transaction(function() use($source,$id,$data,$photo) {
+        DB::transaction(function() use($source,$id,$data,$photo,$mustChange) {
             $payload=['fullName'=>$data['fullName'],'email'=>$data['email'],'phone'=>$data['phone']??null,'updatedAt'=>now()];
-            if (!empty($data['password'])) $payload['passwordHash']=Hash::make($data['password']);
+            if (!empty($data['password'])) { $payload['passwordHash']=Hash::make($data['password']); if ($source === 'user') $payload['must_change_password']=false; }
             if ($photo && $source === 'admin') $payload['photoPath']='/'.$photo;
             DB::table($source)->where('id',$id)->update($payload);
             if ($photo && $source === 'user') {
@@ -44,6 +47,7 @@ class ProfileController extends Controller
             }
         });
         foreach (['fullName','email'] as $field) $request->session()->put('auth_user.'.$field,$data[$field]);
+        if (!empty($data['password'])) $request->session()->put('auth_user.mustChangePassword', false);
         return back()->with('success','Profil berhasil diperbarui.');
     }
 }

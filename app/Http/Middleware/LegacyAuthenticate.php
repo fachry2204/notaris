@@ -22,6 +22,11 @@ class LegacyAuthenticate
                 ->withErrors(['username' => 'Akun Anda sudah tidak aktif. Silakan hubungi Administrator.']);
         }
 
+        // Password awal/reset: satu-satunya halaman yang boleh dibuka adalah Profil sampai password diganti.
+        if ($request->session()->get('auth_user.mustChangePassword') && ! $request->is('dashboard/profile')) {
+            return redirect()->route('profile.show')->with('success', 'Ganti password awal Anda terlebih dahulu sebelum memakai aplikasi.');
+        }
+
         // Sesi yang dibuat sebelum rename role masih membawa kunci lama 'OB'.
         if ($request->session()->get('auth_user.role') === 'OB') {
             $request->session()->put('auth_user.role', 'SUPPORT_OFFICER');

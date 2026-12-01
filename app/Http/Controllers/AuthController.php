@@ -97,6 +97,8 @@ class AuthController extends Controller
             'email' => $account->email,
             'role' => $account->role,
             'source' => $source,
+            // Pegawai dengan password awal/reset wajib menggantinya dulu (lihat LegacyAuthenticate).
+            'mustChangePassword' => $source === 'user' && (bool) ($account->must_change_password ?? false),
         ]);
 
         return redirect()->intended($adminOnly ? route('admin.frontend') : route('dashboard'));
