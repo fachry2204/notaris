@@ -68,4 +68,23 @@ class AttendanceDateRangeTest extends TestCase
         $this->withSession($staff)->get('/dashboard/pegawai/absensi?start_date=2020-01-01&end_date=2020-02-28')
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 2));
     }
+
+    public function test_stat_cards_follow_the_selected_range(): void
+    {
+        DB::table('staff')->where('id', '!=', 'range-staff')->update(['attendance_enabled' => false]);
+        DB::table('staff')->where('id', 'range-staff')->update(['createdAt' => '2019-01-01 00:00:00']);
+        DB::table('attendance')->insert(['id' => 'range-att-late', 'staffId' => 'range-staff', 'date' => '2020-02-11 00:00:00', 'checkIn' => '2020-02-11 09:30:00', 'status' => 'Hadir', 'createdAt' => now(), 'updatedAt' => now()]);
+
+        // 10-14 Feb 2020 (Senin-Jumat): hadir 10 dan 11 (11 terlambat), 12-14 tanpa check-in.
+        $this->withSession($this->manager())->get('/dashboard/pegawai/absensi?search=Rentang+Uji&start_date=2020-02-10&end_date=2020-02-14')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('stats.mode', 'range')
+                ->where('stats.present', 2)
+                ->where('stats.late', 1)
+                ->where('stats.notCheckedOut', 2)
+                ->where('stats.absent', 3));
+
+        $this->withSession($this->manager())->get('/dashboard/pegawai/absensi?search=Rentang+Uji')
+            ->assertInertia(fn (Assert $page) => $page->where('stats.mode', 'today'));
+    }
 }

@@ -121,14 +121,54 @@ class AttendanceController extends Controller
             'hasStaff' => (bool) $staff,
             'isManager' => $isManager,
             'personalStats' => $personalStats,
-            'stats' => [
-                'present' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->where('status', 'Hadir')->count(),
-                'late' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereRaw('TIME_TO_SEC(TIME(checkIn)) > ?', [$lateThreshold])->count(),
-                'notCheckedOut' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNull('checkOut')->count(),
-                'absent' => max(0, $eligibleStaffIds->count() - DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNotNull('checkIn')->distinct()->count('staffId')),
-                'totalStaff' => $eligibleStaffIds->count(),
-            ],
+            'stats' => $range->start && $range->end
+                ? [...$this->rangeStats($range, $eligibleStaffIds, $lateThreshold), 'totalStaff' => $eligibleStaffIds->count(), 'mode' => 'range']
+                : [
+                    'present' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->where('status', 'Hadir')->count(),
+                    'late' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereRaw('TIME_TO_SEC(TIME(checkIn)) > ?', [$lateThreshold])->count(),
+                    'notCheckedOut' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNull('checkOut')->count(),
+                    'absent' => max(0, $eligibleStaffIds->count() - DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNotNull('checkIn')->distinct()->count('staffId')),
+                    'totalStaff' => $eligibleStaffIds->count(),
+                    'mode' => 'today',
+                ],
         ]);
+    }
+
+    /**
+     * Statistik untuk rentang tanggal: hari hadir, terlambat, tanpa check-out, dan hari kerja tanpa check-in
+     * (dihitung per pegawai sejak tanggal bergabung, hanya pada hari kerja dan sampai hari ini; izin/sakit tidak dihitung absen).
+     *
+     * @return array{present: int, late: int, notCheckedOut: int, absent: int}
+     */
+    private function rangeStats(\App\Support\JobDateRange $range, \Illuminate\Support\Collection $staffIds, int $lateThreshold): array
+    {
+        $records = DB::table('attendance')->whereIn('staffId', $staffIds)->whereBetween('date', [$range->start, $range->end])->get(['staffId', 'date', 'checkIn', 'checkOut', 'status']);
+        $checkedIn = $records->filter(fn ($row) => ! empty($row->checkIn));
+        $late = $checkedIn->filter(function ($row) use ($lateThreshold) {
+            [$h, $m, $sec] = array_map('intval', explode(':', substr((string) $row->checkIn, 11, 8)));
+            return $h * 3600 + $m * 60 + $sec > $lateThreshold;
+        })->count();
+
+        $known = [];
+        foreach ($records as $row) {
+            if (! empty($row->checkIn) || in_array(mb_strtolower(trim((string) $row->status)), ['izin', 'sakit'], true)) {
+                $known[$row->staffId][substr((string) $row->date, 0, 10)] = true;
+            }
+        }
+        $workdays = app(\App\Services\AttendanceAlertService::class)->workdays();
+        $last = $range->end->copy()->min(today()->endOfDay());
+        $joined = DB::table('staff')->whereIn('id', $staffIds)->pluck('createdAt', 'id');
+        $absent = 0;
+        foreach ($staffIds as $id) {
+            $from = $range->start->copy()->startOfDay();
+            $created = ! empty($joined[$id]) ? \Illuminate\Support\Carbon::parse($joined[$id])->startOfDay() : null;
+            if ($created && $created->gt($from)) $from = $created;
+            for ($day = $from->copy(); $day->lte($last); $day->addDay()) {
+                if (in_array($day->dayOfWeekIso, $workdays, true) && ! isset($known[$id][$day->toDateString()])) $absent++;
+            }
+        }
+
+        return ['present' => $checkedIn->count(), 'late' => $late, 'notCheckedOut' => $checkedIn->filter(fn ($row) => empty($row->checkOut))->count(), 'absent' => $absent];
     }
 
     public function checkIn(Request $request)

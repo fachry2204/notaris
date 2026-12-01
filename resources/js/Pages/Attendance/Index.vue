@@ -177,10 +177,10 @@ const cardStatusStyle = (x: any) => {
                 <StatCard
                     v-for="x in ([
                         { l: 'Total Pegawai', filter: 'staff', v: stats.totalStaff, i: Users, tone: 'neutral', n: 'Pegawai wajib absen' },
-                        { l: 'Hadir Hari Ini', filter: 'present', v: stats.present, i: UserCheck, tone: 'success', n: 'Sudah check-in' },
-                        { l: 'Tidak Hadir', filter: 'absent', v: stats.absent, i: UserX, tone: 'danger', n: 'Belum check-in' },
-                        { l: 'Datang Terlambat', filter: 'late', v: stats.late, i: Clock3, tone: 'warning', n: 'Melewati jam masuk' },
-                        { l: 'Belum Check-out', filter: 'not_checked_out', v: stats.notCheckedOut, i: TimerOff, tone: 'info', n: 'Masih tercatat bekerja' },
+                        { l: stats.mode === 'range' ? 'Total Hadir' : 'Hadir Hari Ini', filter: 'present', v: stats.present, i: UserCheck, tone: 'success', n: stats.mode === 'range' ? 'Hari hadir pada periode' : 'Sudah check-in' },
+                        { l: 'Tidak Hadir', filter: 'absent', v: stats.absent, i: UserX, tone: 'danger', n: stats.mode === 'range' ? 'Hari kerja tanpa check-in' : 'Belum check-in' },
+                        { l: 'Datang Terlambat', filter: 'late', v: stats.late, i: Clock3, tone: 'warning', n: stats.mode === 'range' ? 'Melewati jam masuk pada periode' : 'Melewati jam masuk' },
+                        { l: 'Belum Check-out', filter: 'not_checked_out', v: stats.notCheckedOut, i: TimerOff, tone: 'info', n: stats.mode === 'range' ? 'Tanpa catatan pulang' : 'Masih tercatat bekerja' },
                     ] as const)"
                     :key="x.l" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone" :max-size="16"
                     :interactive="x.filter !== 'absent'" :selected="x.filter !== 'staff' && x.filter !== 'absent' && attendanceFilter === x.filter"
