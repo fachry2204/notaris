@@ -68,6 +68,12 @@ const presets = [
     { label: "Bulan lalu", get: () => { const t = new Date(); return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)]; } },
 ];
 const applyPreset = (preset: (typeof presets)[number]) => { const [s, e] = preset.get(); range.start = iso(s); range.end = iso(e); applyRange(); };
+// Terapkan otomatis begitu kedua tanggal terisi (atau keduanya dikosongkan); satu tanggal saja ditunggu sampai pasangannya dipilih.
+const autoApply = () => {
+    localDateError.value = "";
+    if (range.start && range.end) applyRange();
+    else if (!range.start && !range.end && hasRange.value) resetRange();
+};
 const resetRange = () => { range.start = ""; range.end = ""; localDateError.value = ""; go(); };
 watch(q, () => {
     clearTimeout(searchTimer);
@@ -204,12 +210,11 @@ const cardStatusStyle = (x: any) => {
                 <DataPagination :data="records" summary-only class="!py-0 min-[1400px]:!pt-2" />
                 <MobileCollapsible class="min-[1400px]:ml-auto" :summary="hasRange ? `${date(p.dateRange?.start_date)} – ${date(p.dateRange?.end_date)}` : 'Semua tanggal'" open-label="Ubah rentang">
                     <form class="flex flex-wrap items-center gap-2 min-[1400px]:justify-end" @submit.prevent="applyRange">
-                        <input v-model="range.start" type="date" aria-label="Tanggal mulai" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
-                        <input v-model="range.end" type="date" aria-label="Tanggal akhir" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
-                        <button type="submit" class="h-10 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white hover:brightness-105">Terapkan</button>
+                        <input v-model="range.start" type="date" aria-label="Tanggal mulai" @change="autoApply" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
+                        <input v-model="range.end" type="date" aria-label="Tanggal akhir" @change="autoApply" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
                         <button v-if="hasRange || range.start || range.end" type="button" class="h-10 rounded-xl border border-[#c8ad7f] bg-white px-4 text-sm font-bold text-[#806329]" @click="resetRange">Reset</button>
                     </form>
-                    <div class="mt-2 flex flex-wrap gap-2 min-[1400px]:justify-end" role="group" aria-label="Pilihan cepat rentang tanggal">
+                    <div class="mt-2 hidden flex-wrap gap-2 md:flex min-[1400px]:justify-end" role="group" aria-label="Pilihan cepat rentang tanggal">
                         <button v-for="preset in presets" :key="preset.label" type="button" class="rounded-full border border-[#EAE3D2] bg-[#FBF7EE] px-3 py-1.5 text-xs font-bold text-[#806329] hover:border-[#c8ad7f]" @click="applyPreset(preset)">{{ preset.label }}</button>
                     </div>
                     <p v-if="dateError" role="alert" class="mt-2 text-sm font-semibold text-rose-700 min-[1400px]:text-right">{{ dateError }}</p>
