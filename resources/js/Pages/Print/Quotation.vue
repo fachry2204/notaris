@@ -121,30 +121,28 @@ const date = (value: any) =>
         </section>
                 </template>
             </div>
-            <dl class="w-full space-y-2 text-sm">
-                <div class="flex justify-between">
-                    <dt>Subtotal</dt>
-                    <dd class="font-bold">{{ money(quotation.subtotal) }}</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt>Diskon</dt>
-                    <dd class="font-bold">- {{ money(quotation.discount) }}</dd>
-                </div>
-                <div class="flex justify-between">
-                    <dt>Pajak ({{ Number(quotation.taxPercent) }}%)</dt>
-                    <dd class="font-bold">{{ money(quotation.taxAmount) }}</dd>
-                </div>
-                <div class="flex justify-between border-t-2 pt-3 text-lg">
-                    <dt class="font-black">Total Penawaran</dt>
-                    <dd class="font-black text-pink-600">
-                        {{ money(quotation.grandTotal) }}
-                    </dd>
-                </div>
-            </dl>
-        </div>
-        <div v-if="hasBank && quotation.notes" class="mt-5 grid grid-cols-1 items-start sm:grid-cols-[minmax(0,1fr)_16rem]">
-            <div></div>
-            <section class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
+            <div class="flex w-full min-w-0 flex-col gap-4">
+                <dl class="w-full space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <dt>Subtotal</dt>
+                        <dd class="font-bold">{{ money(quotation.subtotal) }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt>Diskon</dt>
+                        <dd class="font-bold">- {{ money(quotation.discount) }}</dd>
+                    </div>
+                    <div class="flex justify-between">
+                        <dt>Pajak ({{ Number(quotation.taxPercent) }}%)</dt>
+                        <dd class="font-bold">{{ money(quotation.taxAmount) }}</dd>
+                    </div>
+                    <div class="flex justify-between border-t-2 pt-3 text-lg">
+                        <dt class="font-black">Total Penawaran</dt>
+                        <dd class="font-black text-pink-600">
+                            {{ money(quotation.grandTotal) }}
+                        </dd>
+                    </div>
+                </dl>
+                <section v-if="hasBank && quotation.notes" class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
         <h4 class="font-black">Rekening Pembayaran</h4>
         <div class="mt-2 space-y-2">
             <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
@@ -152,6 +150,7 @@ const date = (value: any) =>
             <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
         </div>
     </section>
+            </div>
         </div>
         </PrintBodyFrame>
         <div class="document-signoff mb-6 mt-auto flex justify-end">
