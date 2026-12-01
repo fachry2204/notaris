@@ -82,7 +82,7 @@ const date = (value: any) =>
                 </p>
                 <h2 class="mt-2 font-black">{{ quotation.picName }}</h2>
                 <p class="text-sm text-slate-600">
-                    {{ quotation.picPhone || quotation.picEmail }}
+                    {{ quotation.picEmail }}
                 </p>
             </div>
         </section>
@@ -115,24 +115,8 @@ const date = (value: any) =>
             </tbody>
         </table>
         </div>
-        <div
-            class="mt-6 grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]"
-        >
-            <div class="flex w-full min-w-0 flex-col gap-5">
-                <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
-                <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
-                <template v-if="hasBank && !quotation.notes">
-    <section class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
-            <h4 class="font-black">Rekening Pembayaran</h4>
-            <div class="mt-2 space-y-2">
-                <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
-                <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
-                <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
-            </div>
-        </section>
-                </template>
-            </div>
-            <div class="flex w-full min-w-0 flex-col gap-4">
+        <div class="quotation-tail mt-6 flex flex-col gap-5">
+            <div class="quotation-totals ml-auto flex w-full flex-col gap-4 sm:w-64">
                 <dl class="w-full space-y-2 text-sm">
                     <div class="flex justify-between">
                         <dt>Subtotal</dt>
@@ -153,18 +137,19 @@ const date = (value: any) =>
                         </dd>
                     </div>
                 </dl>
-                <section v-if="hasBank && quotation.notes" class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
-        <h4 class="font-black">Rekening Pembayaran</h4>
-        <div class="mt-2 space-y-2">
-            <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
-            <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
-            <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
-        </div>
-    </section>
+                <section v-if="hasBank" class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
+                    <h4 class="font-black">Rekening Pembayaran</h4>
+                    <div class="mt-2 space-y-2">
+                        <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
+                        <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
+                        <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
+                    </div>
+                </section>
             </div>
+            <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+            <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
         </div>
-        </PrintBodyFrame>
-        <div class="document-signoff mb-6 mt-auto flex justify-end">
+        <div class="document-signoff mt-8 flex justify-end">
             <div class="w-full max-w-60 text-center text-xs">
                 <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
                 <p>Hormat kami,</p>
@@ -173,6 +158,7 @@ const date = (value: any) =>
                 <p class="text-xs text-slate-500">PIC Quotation</p>
             </div>
         </div>
+        </PrintBodyFrame>
         <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
 
     </main>
@@ -182,6 +168,8 @@ const date = (value: any) =>
 .document-footer { margin-top: 24px; }
 .document-signoff { break-inside: avoid; }
 .signature-qr { margin: 0 auto 8px; }
+.quotation-totals, .quotation-bank { break-inside: avoid; }
+.quotation-tail :deep(.document-text-box) { break-inside: auto; }
 .quotation-closing { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 20px; break-inside: avoid; }
 @media (min-width: 640px), print { .quotation-closing { grid-template-columns: minmax(0, 1fr) 190px; } }
 @media screen {
