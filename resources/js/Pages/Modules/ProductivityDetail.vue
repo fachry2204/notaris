@@ -71,7 +71,7 @@ const renderPreview = async () => {
         await renderJob.promise;
         if (version === renderVersion) previewRenderError.value = "";
     } catch (error: any) {
-        if (version === renderVersion && error?.name !== "RenderingCancelledException") previewRenderError.value = "Pratinjau tidak dapat ditampilkan. Unduh PDF untuk membukanya.";
+        if (version === renderVersion && error?.name !== "RenderingCancelledException") previewRenderError.value = "Pratinjau belum dapat dimuat. Muat ulang halaman lalu coba lagi, atau gunakan Download PDF.";
     } finally { if (version === renderVersion) { previewRendering.value = false; renderJob = null; } }
 };
 const movePreview = (delta: number) => { previewPage.value = Math.min(previewPages.value, Math.max(1, previewPage.value + delta)); void renderPreview(); };
@@ -111,7 +111,7 @@ const downloadPdf = async () => {
             if (previewUrl.value !== currentUrl) { await document.destroy(); return; }
             pdfDocument = document;
             await renderPreview();
-        } catch { if (previewUrl.value === currentUrl) previewRenderError.value = "Pratinjau tidak dapat ditampilkan. Unduh PDF untuk membukanya."; }
+        } catch { if (previewUrl.value === currentUrl) previewRenderError.value = "Pratinjau belum dapat dimuat. Muat ulang halaman lalu coba lagi, atau gunakan Download PDF."; }
     } catch {
         exportError.value = "PDF tidak dapat dibuat. Silakan coba kembali.";
     } finally {

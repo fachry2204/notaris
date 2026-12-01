@@ -336,10 +336,19 @@ const save = () =>
                         <h2 id="gemini-settings-title" class="flex items-center gap-2 font-black">
                             <Sparkles class="h-5 w-5 text-pink-500" />API Gemini
                         </h2>
-                        <label class="flex items-center gap-3 text-sm font-bold">
-                            <input v-model="f.gemini.enabled" type="checkbox" class="h-5 w-5 rounded border-slate-300" />
-                            Aktifkan fitur AI Gemini
-                        </label>
+                        <button
+                            type="button"
+                            role="switch"
+                            :aria-checked="f.gemini.enabled"
+                            @click="f.gemini.enabled = !f.gemini.enabled"
+                            class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm font-bold transition"
+                            :class="f.gemini.enabled ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-[#E2D8C6] bg-white text-stone-700'"
+                        >
+                            <span>Aktifkan fitur AI Gemini</span>
+                            <span class="relative inline-flex h-6 w-11 shrink-0 rounded-full transition" :class="f.gemini.enabled ? 'bg-emerald-600' : 'bg-stone-300'" aria-hidden="true">
+                                <span class="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all" :class="f.gemini.enabled ? 'left-[22px]' : 'left-0.5'"></span>
+                            </span>
+                        </button>
                         <div class="space-y-2">
                             <label for="gemini-api-key" class="block text-sm font-bold">API Key Gemini</label>
                             <input id="gemini-api-key" v-model="f.gemini.apiKey" type="password" autocomplete="off" placeholder="AIza…" class="field" />

@@ -7,6 +7,20 @@ import { createApp, DefineComponent, h } from "vue";
 import PwaInstall from "@/Components/PwaInstall.vue";
 import { ZiggyVue } from "../../vendor/tightenco/ziggy";
 
+// Setelah deploy, file JavaScript lama bisa sudah dihapus dari server. Browser yang masih terbuka
+// lalu gagal memuat halaman berikutnya (layar kosong). Muat ulang sekali agar memakai bundle terbaru.
+window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    try {
+        const last = Number(sessionStorage.getItem('chunk-reload-at') || 0);
+        if (Date.now() - last < 10_000) return;
+        sessionStorage.setItem('chunk-reload-at', String(Date.now()));
+    } catch {
+        // Penyimpanan sesi tidak tersedia: tetap muat ulang, tetapi hanya sekali per pemuatan.
+    }
+    window.location.reload();
+});
+
 let appName = "Notaris Digital";
 
 const syncInstallBranding = (pwa: any) => {
