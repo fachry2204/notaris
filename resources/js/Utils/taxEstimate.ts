@@ -3,7 +3,7 @@ export type TaxEstimate = { totalNjop: number; receiptAmount: number; pphBase: n
 export const emptyTaxEstimate = (): TaxEstimate => ({ totalNjop: 0, receiptAmount: 0, pphBase: 0, pphRate: 0, bphtbBase: 0, bphtbRate: 0 });
 const amount = (value: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
 const tax = (base: number, rate: number) => Math.round(base * rate) / 100;
-const blockPattern = /Estimasi Pajak-pajak\r?\n(?:Total NJOP : Rp ([\d.,]+)\r?\n(?:Nilai Transaksi|Kwitansi) : Rp ([\d.,]+)\r?\n)?PPh : Rp ([\d.,]+) x ([\d.,]+)% = Rp [\d.,]+\r?\nBPHTB : Rp ([\d.,]+) x ([\d.,]+)% = Rp [\d.,]+\r?\nTotal Pajak : Rp [\d.,]+\r?\n\(Perda DKI Jkt 1\/2024, NPOPTKP 250 juta hanya berlaku untuk perolehan hak pertama kali\)/;
+const blockPattern = /Estimasi Pajak-pajak\r?\n(?:Total NJOP : Rp ([\d.,]+)\r?\n(?:Nilai Transaksi|Kwitansi) : Rp ([\d.,]+)\r?\n)?PPh : Rp ([\d.,]+) x ([\d.,]+)%(?: = Rp [\d.,]+)?\r?\n(?:Total : Rp [\d.,]+\r?\n)?BPHTB : Rp ([\d.,]+) x ([\d.,]+)%(?: = Rp [\d.,]+)?\r?\n(?:Total : Rp [\d.,]+\r?\n)?Total Pajak : Rp [\d.,]+\r?\n\(Perda DKI Jkt 1\/2024, NPOPTKP 250 juta hanya berlaku untuk perolehan hak pertama kali\)/;
 const fromIndonesian = (value: string) => Number(value.replace(/\./g, "").replace(",", "."));
 const valuationPattern = /^Total NJOP : Rp ([\d.,]+)\r?\n(?:Nilai Transaksi|Kwitansi) : Rp ([\d.,]+)(?=\r?\n|$)/m;
 export function readTaxEstimate(notes: string): TaxEstimate {
@@ -44,7 +44,7 @@ export function taxEstimateTotals(value: Pick<TaxEstimate, 'pphBase' | 'pphRate'
 }
 export function taxEstimateText(value: TaxEstimate): string {
     const { pph, bphtb, total } = taxEstimateTotals(value);
-    return ["Estimasi Pajak-pajak", `PPh : Rp ${amount(value.pphBase)} x ${amount(value.pphRate)}% = Rp ${amount(pph)}`, `BPHTB : Rp ${amount(value.bphtbBase)} x ${amount(value.bphtbRate)}% = Rp ${amount(bphtb)}`, `Total Pajak : Rp ${amount(total)}`, TAX_ESTIMATE_NOTE].join("\n");
+    return ["Estimasi Pajak-pajak", `PPh : Rp ${amount(value.pphBase)} x ${amount(value.pphRate)}%`, `Total : Rp ${amount(pph)}`, `BPHTB : Rp ${amount(value.bphtbBase)} x ${amount(value.bphtbRate)}%`, `Total : Rp ${amount(bphtb)}`, `Total Pajak : Rp ${amount(total)}`, TAX_ESTIMATE_NOTE].join("\n");
 }
 export function updateTaxEstimate(notes: string, value: TaxEstimate): string {
     const block = taxEstimateText(value);
