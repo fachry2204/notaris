@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Head, router, usePage } from "@inertiajs/vue3";
-import { computed, ref, watch } from "vue";
+import { Head, usePage } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import Icon3D from "@/Components/Icon3D.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 import DocumentLanguageSwitch from "@/Components/DocumentLanguageSwitch.vue";
-import { docDate, docMoney, docText, initialDocLang, translateDoc, type DocLang, type DocTranslations } from "@/Utils/documentLanguage";
+import { docDate, docMoney, docText, initialDocLang, readTemporaryTranslations, translateDoc, type DocLang } from "@/Utils/documentLanguage";
 import { invoiceTerms } from "@/Utils/documentTerms";
 
 const page = usePage();
@@ -22,7 +22,6 @@ const props = defineProps<{
     invoice: any;
     job: any;
     terms: string;
-    translations?: DocTranslations;
     items: any[];
     payments: any[];
     finance: {
@@ -44,11 +43,9 @@ const lang = ref<DocLang>(initialDocLang(page.url));
 const t = computed(() => docText(lang.value));
 const money = (value: any) => docMoney(lang.value, value);
 const date = (value: any) => docDate(lang.value, value);
-const tr = (value: any) => translateDoc(props.translations, lang.value, value);
-// Pemilih bahasa di halaman: saat beralih ke English tanpa ?lang=en, minta terjemahan ke server (sekali).
-watch(lang, (value) => {
-    if (value === "en" && !Object.keys(props.translations || {}).length) router.reload({ only: ["translations"], data: { lang: "en" } });
-});
+// Terjemahan isian (judul, deskripsi, syarat) yang diisi pengguna saat cetak/unduh; hanya sementara di browser.
+const translations = readTemporaryTranslations(page.url);
+const tr = (value: any) => translateDoc(translations, lang.value, value);
 </script>
 
 <template>

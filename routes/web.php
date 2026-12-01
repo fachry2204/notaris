@@ -109,8 +109,6 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/invoice/{id}/kwitansi', [InvoiceController::class, 'receipt'])->name('invoices.receipt');
     Route::post('/dashboard/invoice/{id}/notify', [InvoiceController::class, 'notify'])->name('invoices.notify');
     Route::delete('/dashboard/invoice/{id}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
-    Route::post('/dashboard/terjemahan', [\App\Http\Controllers\DocumentTranslationController::class, 'save'])->name('translations.save');
-    Route::post('/dashboard/terjemahan/otomatis', [\App\Http\Controllers\DocumentTranslationController::class, 'auto'])->name('translations.auto');
     Route::get('/dashboard/quotation', [QuotationController::class, 'index'])->name('quotations.index');
     Route::get('/dashboard/quotation/new', [QuotationController::class, 'create'])->name('quotations.create');
     Route::post('/dashboard/quotation', [QuotationController::class, 'store'])->name('quotations.store');

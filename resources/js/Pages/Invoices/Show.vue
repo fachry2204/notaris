@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import {
     ArrowLeft,
     Edit3,
@@ -21,8 +21,8 @@ import RegisterClientModal from "@/Components/RegisterClientModal.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
-import DocumentTranslationPanel from "@/Components/DocumentTranslationPanel.vue";
 import { invoiceTerms } from "@/Utils/documentTerms";
+import { documentFreeTexts } from "@/Utils/documentLanguage";
 
 const props = defineProps<{
     invoice: any;
@@ -32,9 +32,9 @@ const props = defineProps<{
     jobType: string;
     masterClient?: any | null;
     editHistory: any[];
-    translations: { source: string; translation: string | null; origin: string | null }[];
-    translationAi: boolean;
 }>();
+// Isian bebas yang tampil pada dokumen; ditanyakan terjemahannya saat cetak/unduh dalam English.
+const freeTexts = computed(() => documentFreeTexts([props.job?.title, invoiceTerms(props.invoice.description), ...props.items.map((item) => item.description)]));
 const form = useForm({
     amount: 0,
     date: new Date().toISOString().slice(0, 10),
@@ -153,9 +153,10 @@ const remove = () =>
                     </button>
                     <PrintLanguageButton
                         :print-url="`/print/invoice/${invoice.id}`"
+                        :texts="freeTexts"
                         button-class="flex h-10 items-center gap-2 rounded-xl border bg-white px-4 font-bold"
                     />
-                    <PdfDownloadButton :print-url="`/print/invoice/${encodeURIComponent(invoice.id)}`" :default-filename="`Invoice-${String(invoice.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
+                    <PdfDownloadButton :texts="freeTexts" :print-url="`/print/invoice/${encodeURIComponent(invoice.id)}`" :default-filename="`Invoice-${String(invoice.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <a
                         v-if="invoice.status === 'Lunas'"
                         :href="`/dashboard/invoice/${invoice.id}/kwitansi`"
@@ -317,7 +318,6 @@ const remove = () =>
                 <h2 class="font-black">Syarat dan Ketentuan</h2>
                 <MultilineText :value="invoiceTerms(invoice.description)" class="mt-3 text-sm leading-6 text-slate-600" />
             </section>
-            <DocumentTranslationPanel type="invoice" :document-id="invoice.id" :rows="translations" :ai-enabled="translationAi" />
             <div class="flex flex-col gap-6">
                 <section
                     class="order-2 rounded-3xl border border-slate-200 bg-white p-6"

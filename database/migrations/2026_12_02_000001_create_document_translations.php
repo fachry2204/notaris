@@ -8,8 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Terjemahan teks bebas pada dokumen cetak (judul, deskripsi item, catatan, syarat). Kuncinya adalah teks sumber,
-        // sehingga satu terjemahan dipakai ulang oleh semua dokumen yang memuat teks yang sama.
+        // TIDAK DIPAKAI LAGI: terjemahan English kini hanya berlaku sementara saat cetak/unduh dan tidak disimpan di server.
+        // Tabel ini sudah sempat ter-deploy, jadi migrasinya dibiarkan; tabelnya kosong dan boleh dihapus manual bila perlu.
         Schema::create('document_translations', function (Blueprint $table) {
             $table->id();
             $table->char('source_hash', 64);

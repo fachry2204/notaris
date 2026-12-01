@@ -1,22 +1,30 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { ChevronDown, Printer } from "@lucide/vue";
-import { DOC_LANGUAGES, withDocLang, type DocLang } from "@/Utils/documentLanguage";
+import { DOC_LANGUAGES, saveTemporaryTranslations, withDocLang, type DocLang, type DocTranslations } from "@/Utils/documentLanguage";
+import EnglishTranslationPrompt from "@/Components/EnglishTranslationPrompt.vue";
 
 /**
  * Tombol Cetak yang menawarkan pilihan bahasa dokumen sebelum halaman cetak dibuka di tab baru.
  * Kelas tombol diteruskan dari halaman agar tampilannya mengikuti tombol di sekitarnya.
  */
-const props = defineProps<{ printUrl: string; buttonClass?: string; iconClass?: string }>();
+const props = defineProps<{ printUrl: string; buttonClass?: string; iconClass?: string; texts?: string[] }>();
+const prompting = ref(false);
 const root = ref<HTMLElement | null>(null);
 const open = ref(false);
 
 const descriptions: Record<DocLang, string> = { id: "Cetak dalam Bahasa Indonesia", en: "Print in English" };
 
+const openPrint = (lang: DocLang, translations: DocTranslations = {}) => {
+    window.open(withDocLang(props.printUrl, lang, saveTemporaryTranslations(translations)), "_blank", "noopener");
+};
 const choose = (lang: DocLang) => {
     open.value = false;
-    window.open(withDocLang(props.printUrl, lang), "_blank", "noopener");
+    // English dengan isian bebas berbahasa Indonesia: tanyakan dulu apakah ingin mengisi terjemahannya.
+    if (lang === "en" && props.texts?.length) { prompting.value = true; return; }
+    openPrint(lang);
 };
+const proceed = (translations: DocTranslations) => { prompting.value = false; openPrint("en", translations); };
 const onDocumentClick = (event: MouseEvent) => {
     if (open.value && root.value && !root.value.contains(event.target as Node)) open.value = false;
 };
@@ -37,5 +45,6 @@ onBeforeUnmount(() => { document.removeEventListener("click", onDocumentClick); 
                 <span class="text-xs text-stone-500">{{ descriptions[language.value] }}</span>
             </button>
         </div>
+        <EnglishTranslationPrompt :open="prompting" :texts="texts || []" action="cetak" @proceed="proceed" @cancel="prompting = false" />
     </div>
 </template>

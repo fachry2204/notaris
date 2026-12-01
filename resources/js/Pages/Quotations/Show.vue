@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import type { PageProps } from "@/types";
 import {
@@ -20,7 +20,7 @@ import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
-import DocumentTranslationPanel from "@/Components/DocumentTranslationPanel.vue";
+import { documentFreeTexts } from "@/Utils/documentLanguage";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 
 const props = defineProps<{
@@ -34,9 +34,9 @@ const props = defineProps<{
         whatsapp: boolean;
     };
     convertedInvoice?: any | null;
-    translations: { source: string; translation: string | null; origin: string | null }[];
-    translationAi: boolean;
 }>();
+// Isian bebas yang tampil pada dokumen; ditanyakan terjemahannya saat cetak/unduh dalam English.
+const freeTexts = computed(() => documentFreeTexts([props.quotation.subject, props.quotation.notes, props.quotation.terms, ...props.items.map((item) => item.description)]));
 const page = usePage<PageProps<{ flash?: { success?: string } }>>();
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {
@@ -177,10 +177,11 @@ const publish = () => {
                     <PrintLanguageButton
                         v-if="quotation.status !== 'Dibatalkan'"
                         :print-url="`/print/quotation/${quotation.id}`"
+                        :texts="freeTexts"
                         button-class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold"
                         icon-class="h-3.5 w-3.5"
                     />
-                    <PdfDownloadButton :print-url="`/print/quotation/${encodeURIComponent(quotation.id)}`" :default-filename="`Quotation-${String(quotation.quotationNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
+                    <PdfDownloadButton :texts="freeTexts" :print-url="`/print/quotation/${encodeURIComponent(quotation.id)}`" :default-filename="`Quotation-${String(quotation.quotationNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <Link
                         v-if="
                             quotation.status !== 'Dibatalkan' &&
@@ -434,7 +435,6 @@ const publish = () => {
                     <MultilineText :value="quotation.terms" class="mt-3 text-sm leading-6 text-slate-600" />
                 </article>
             </section>
-            <DocumentTranslationPanel type="quotation" :document-id="quotation.id" :rows="translations" :ai-enabled="translationAi" />
 
             <Teleport to="body">
                 <div

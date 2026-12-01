@@ -7,7 +7,7 @@ use Inertia\Inertia;
 
 class PrintController extends Controller
 {
-    public function invoice(\Illuminate\Http\Request $request, string $id, \App\Services\DocumentTranslationService $translations)
+    public function invoice(string $id)
     {
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless((bool) $invoice, 404);
@@ -31,16 +31,12 @@ class PrintController extends Controller
             }
         }
 
-        $items = DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get();
-
         return Inertia::render('Print/Invoice', [
             'verificationUrl' => DocumentVerificationController::url('invoice', $id),
             'invoice' => $invoice,
             'job' => $job,
             'terms' => $invoice->description ?: ($job->terms ?? ''),
-            'items' => $items,
-            // Terjemahan English: Gemini hanya diminta saat dokumen dicetak dalam English (?lang=en); selain itu hanya yang sudah tersimpan.
-            'translations' => (object) $translations->translations($translations->invoiceTexts($invoice, $job, $items), $request->query('lang') === 'en'),
+            'items' => DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get(),
             'payments' => DB::table('financerecord')->where('invoiceId', $id)->get(),
             'finance' => [
                 'bankName' => $settings['finance']['bankName'] ?? '',
