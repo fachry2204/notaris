@@ -24,6 +24,7 @@ class AttendanceController extends Controller
         $lateThreshold = app(\App\Services\AttendanceSettingsService::class)->lateThresholdSeconds();
         $user = $request->session()->get('auth_user');
         $attendanceFilter = in_array($request->query('filter'), ['present', 'late', 'not_checked_out'], true) ? $request->query('filter') : '';
+        $range = \App\Support\JobDateRange::fromRequest($request); // rentang tanggal rekap (opsional, maksimal 24 bulan)
         $staff = DB::table('staff')->where('userId', $user['id'])->where('attendance_enabled', true)->first();
 
         // attendance was created later with utf8mb4_general_ci, while the
@@ -57,8 +58,13 @@ class AttendanceController extends Controller
             }
         }
 
+        if ($range->start && $range->end) {
+            $range->apply($query, 'a.date');
+        }
+
         if (in_array($user['role'], ['ADMINISTRATOR', 'PIMPINAN'], true) && $attendanceFilter) {
-            $query->whereDate('a.date', today());
+            // Filter kartu statistik berlaku untuk hari ini, kecuali rentang tanggal dipilih.
+            if (! ($range->start && $range->end)) $query->whereDate('a.date', today());
             if ($attendanceFilter === 'present') $query->where('a.status', 'Hadir');
             if ($attendanceFilter === 'late') $query->whereRaw('TIME_TO_SEC(TIME(a.checkIn)) > ?', [$lateThreshold]);
             if ($attendanceFilter === 'not_checked_out') $query->whereNull('a.checkOut');
@@ -109,6 +115,7 @@ class AttendanceController extends Controller
                 return $row;
             }),
             'attendanceFilter' => $attendanceFilter,
+            'dateRange' => $range->filters(),
             'search' => $search,
             'today' => $today,
             'hasStaff' => (bool) $staff,

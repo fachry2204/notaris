@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import DataPagination from "@/Components/DataPagination.vue";
-import { computed, ref, watch, onBeforeUnmount } from "vue";
-import { Head, Link, router, useForm } from "@inertiajs/vue3";
+import { computed, reactive, ref, watch, onBeforeUnmount } from "vue";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
+    CalendarRange,
     Clock3,
     Edit3,
     Eye,
@@ -15,6 +16,7 @@ import {
     Users,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import MobileCollapsible from "@/Components/MobileCollapsible.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import { attendanceDuration } from '@/Utils/attendance';
@@ -28,15 +30,49 @@ const p = defineProps<{
     hasStaff: boolean;
     isManager: boolean;
     attendanceFilter?: string;
+    dateRange?: { start_date: string | null; end_date: string | null };
     stats: any;
     personalStats: { present: number; missing: number; leave: number; period: string } | null;
 }>();
 
 const q = ref(p.search || "");
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
-watch(q, value => {
+// Rentang tanggal rekap: kosong = semua tanggal (atau hari ini bila filter kartu dipilih).
+const range = reactive({ start: p.dateRange?.start_date || "", end: p.dateRange?.end_date || "" });
+const hasRange = computed(() => Boolean(p.dateRange?.start_date && p.dateRange?.end_date));
+const localDateError = ref("");
+const serverDateError = computed(() => { const e = (usePage().props.errors || {}) as Record<string, string>; return e.start_date || e.end_date || ""; });
+const dateError = computed(() => localDateError.value || serverDateError.value);
+const params = (extra: Record<string, any> = {}) => ({
+    search: q.value || undefined,
+    filter: p.attendanceFilter || undefined,
+    start_date: range.start || undefined,
+    end_date: range.end || undefined,
+    ...extra,
+});
+const go = (extra: Record<string, any> = {}) => router.get('/dashboard/pegawai/absensi', params(extra), { preserveState: true, replace: true });
+const applyRange = () => {
+    localDateError.value = "";
+    if ((range.start && !range.end) || (!range.start && range.end)) { localDateError.value = "Isi tanggal mulai dan tanggal akhir."; return; }
+    if (range.start && range.end) {
+        if (range.start > range.end) { localDateError.value = "Tanggal akhir tidak boleh sebelum tanggal mulai."; return; }
+        const [sy, sm] = range.start.split("-").map(Number); const [ey, em] = range.end.split("-").map(Number);
+        if ((ey - sy) * 12 + (em - sm) > 23) { localDateError.value = "Rentang tanggal maksimal 24 bulan."; return; }
+    }
+    go();
+};
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const presets = [
+    { label: "Hari ini", get: () => { const t = new Date(); return [t, t]; } },
+    { label: "7 hari terakhir", get: () => { const t = new Date(); const s = new Date(); s.setDate(t.getDate() - 6); return [s, t]; } },
+    { label: "Bulan ini", get: () => { const t = new Date(); return [new Date(t.getFullYear(), t.getMonth(), 1), t]; } },
+    { label: "Bulan lalu", get: () => { const t = new Date(); return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)]; } },
+];
+const applyPreset = (preset: (typeof presets)[number]) => { const [s, e] = preset.get(); range.start = iso(s); range.end = iso(e); applyRange(); };
+const resetRange = () => { range.start = ""; range.end = ""; localDateError.value = ""; go(); };
+watch(q, () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => router.get('/dashboard/pegawai/absensi', { search: value, filter: p.attendanceFilter || '' }, { preserveState: true, replace: true }), 300);
+    searchTimer = setTimeout(() => go(), 300);
 });
 onBeforeUnmount(() => clearTimeout(searchTimer));
 const detail = ref<any>(null);
@@ -148,7 +184,7 @@ const cardStatusStyle = (x: any) => {
                     ] as const)"
                     :key="x.l" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone" :max-size="16"
                     :interactive="x.filter !== 'absent'" :selected="x.filter !== 'staff' && x.filter !== 'absent' && attendanceFilter === x.filter"
-                    @activate="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : x.filter === 'absent' ? null : router.get('/dashboard/pegawai/absensi', { filter: attendanceFilter === x.filter ? '' : x.filter })"
+                    @activate="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : x.filter === 'absent' ? null : go({ filter: attendanceFilter === x.filter ? undefined : x.filter })"
                 />
             </div>
 
@@ -163,6 +199,30 @@ const cardStatusStyle = (x: any) => {
                     placeholder="Cari nama pegawai..."
                 />
             </div>
+
+            <!-- Rentang tanggal rekap -->
+            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Rentang tanggal rekap">
+                <div class="flex items-center gap-2">
+                    <CalendarRange class="h-4 w-4 text-[#A9802F]" aria-hidden="true" />
+                    <h2 class="text-sm font-black text-slate-800">Rentang tanggal</h2>
+                </div>
+                <MobileCollapsible :summary="hasRange ? `${date(p.dateRange?.start_date)} – ${date(p.dateRange?.end_date)}` : 'Semua tanggal'" open-label="Ubah rentang">
+                    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="applyRange">
+                        <label class="text-xs font-bold text-slate-600">Dari
+                            <input v-model="range.start" type="date" class="mt-1 block h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">Sampai
+                            <input v-model="range.end" type="date" class="mt-1 block h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
+                        </label>
+                        <button type="submit" class="h-11 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white hover:brightness-105">Terapkan</button>
+                        <button v-if="hasRange || range.start || range.end" type="button" class="h-11 rounded-xl border border-[#c8ad7f] bg-white px-4 text-sm font-bold text-[#806329]" @click="resetRange">Reset</button>
+                    </form>
+                    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pilihan cepat rentang tanggal">
+                        <button v-for="preset in presets" :key="preset.label" type="button" class="rounded-full border border-[#EAE3D2] bg-[#FBF7EE] px-3 py-1.5 text-xs font-bold text-[#806329] hover:border-[#c8ad7f]" @click="applyPreset(preset)">{{ preset.label }}</button>
+                    </div>
+                    <p v-if="dateError" role="alert" class="mt-3 text-sm font-semibold text-rose-700">{{ dateError }}</p>
+                </MobileCollapsible>
+            </section>
 
             <DataPagination :data="records" summary-only />
             <!-- MOBILE CARDVIEW -->
