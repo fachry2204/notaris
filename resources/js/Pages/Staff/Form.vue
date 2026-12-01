@@ -105,7 +105,7 @@ const input =
                                 placeholder="Tidak diubah"
                                 :class="input" /></label
                         ><div v-else class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                            Akun login dibuat otomatis dengan password awal <strong>123456789</strong>.
+                            Akun login dibuat otomatis dengan password awal <strong>user1234</strong>; pegawai dapat menggantinya di menu Profil.
                         </div
                         ><label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Hak Akses</span

@@ -150,7 +150,7 @@ const inputClass =
                                     :required="!account"
                                     :type="showPassword ? 'text' : 'password'"
                                     :class="`${inputClass} pr-12`"
-                                    :placeholder="account ? 'Kosongkan bila tidak diubah' : 'Minimal 4 karakter'"
+                                    :placeholder="account ? 'Kosongkan bila tidak diubah' : 'Minimal 8 karakter'"
                                     autocomplete="new-password"
                                 />
                                 <button type="button" class="absolute right-3 top-[22px] grid h-8 w-8 place-items-center text-slate-400" @click="showPassword = !showPassword">

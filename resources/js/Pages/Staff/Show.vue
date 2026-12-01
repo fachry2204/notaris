@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Head, Link, router } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { ref, watch } from "vue";
 import {
     ArrowLeft,
     CalendarDays,
@@ -14,6 +15,13 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 const p = defineProps<{ staff: any; attendance: any[] }>();
+// Password baru hasil reset dikirim server sekali saja; tampilkan di dialog sampai ditutup.
+const page = usePage();
+const flashPassword = () => ((page.props as any).flash?.newPassword as string | null | undefined) || null;
+const newPassword = ref<string | null>(null);
+const copied = ref(false);
+watch(flashPassword, (value) => { if (value) { newPassword.value = value; copied.value = false; } }, { immediate: true });
+const copyPassword = async () => { try { await navigator.clipboard.writeText(newPassword.value || ""); copied.value = true; } catch { copied.value = false; } };
 const dt = (x: any) =>
     x
         ? new Date(x).toLocaleDateString("id-ID", {
@@ -37,7 +45,7 @@ const toggle = () =>
         `${p.staff.isActive ? "Nonaktifkan" : "Aktifkan"} akun pegawai ini?`,
     ) && router.patch(`/dashboard/pegawai/data/${p.staff.id}/status`);
 const reset = () =>
-    confirm("Reset password pegawai menjadi 1234?") &&
+    confirm("Reset password pegawai? Sistem membuat password acak baru yang ditampilkan sekali.") &&
     router.post(`/dashboard/pegawai/data/${p.staff.id}/reset-password`);
 </script>
 <template>
@@ -195,6 +203,17 @@ const reset = () =>
                     </tbody>
                 </table>
             </section>
-        </main></AppLayout
+        </main>
+        <div v-if="newPassword" class="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="new-password-title">
+            <div class="w-full max-w-md rounded-2xl border border-[#c8ad7f] bg-[#fffcf6] p-6 shadow-2xl">
+                <h2 id="new-password-title" class="text-lg font-black">Password baru pegawai</h2>
+                <p class="mt-2 text-sm text-stone-600">Catat dan berikan kepada <strong>{{ staff.fullName }}</strong>. Password ini hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah dialog ditutup.</p>
+                <p class="mt-4 select-all rounded-xl border border-[#e9decd] bg-white px-4 py-3 text-center font-mono text-xl font-black tracking-wider">{{ newPassword }}</p>
+                <div class="mt-5 flex flex-wrap justify-end gap-3">
+                    <button type="button" class="min-h-11 rounded-xl border border-[#c8ad7f] bg-white px-4 text-sm font-bold text-[#806329]" @click="copyPassword">{{ copied ? "Tersalin" : "Salin password" }}</button>
+                    <button type="button" class="min-h-11 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white" @click="newPassword = null">Sudah dicatat, tutup</button>
+                </div>
+            </div>
+        </div></AppLayout
     >
 </template>

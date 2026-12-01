@@ -87,7 +87,7 @@ class ApplicationTest extends TestCase
 
         $user = DB::table('user')->where('username', $username)->first();
         $this->assertNotNull($user);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('123456789', $user->passwordHash));
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('user1234', $user->passwordHash));
         $this->assertDatabaseHas('staff', ['userId' => $user->id]);
     }
 

@@ -82,7 +82,7 @@ class HandleInertiaRequests extends Middleware
                     return ($user['source'] ?? null) === 'user' ? DB::table('staff')->where('userId', $user['id'])->value('photoPath') : null;
                 },
             ],
-            'flash' => ['success' => fn () => $request->session()->get('success')],
+            'flash' => ['success' => fn () => $request->session()->get('success'), 'newPassword' => fn () => $request->session()->get('new_password')],
         ];
     }
 }

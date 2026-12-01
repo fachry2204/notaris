@@ -258,7 +258,7 @@ class UserLoginController extends Controller
             'attendance_enabled' => ['sometimes', 'boolean'],
             'payroll_enabled' => ['sometimes', 'boolean'],
             'photo' => ['nullable', 'image', 'max:5120'],
-            'password' => [$creating ? 'required' : 'nullable', 'string', 'min:4'],
+            'password' => [$creating ? 'required' : 'nullable', 'string', 'min:8'],
         ]);
     }
 
