@@ -9,7 +9,7 @@ import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 
 const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
 const hasBank = computed(() => Boolean(props.finance && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
-const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
+const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; officePhone?: string; logoUrl?: string | null });
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -82,7 +82,7 @@ const date = (value: any) =>
                 </p>
                 <h2 class="mt-2 font-black">{{ quotation.picName }}</h2>
                 <p class="text-sm text-slate-600">
-                    {{ quotation.picEmail }}
+                    {{ branding.officePhone }}
                 </p>
             </div>
         </section>

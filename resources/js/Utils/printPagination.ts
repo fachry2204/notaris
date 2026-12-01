@@ -10,7 +10,8 @@ export function paginatePrintBody(start: number, bottom: number, capacity: numbe
         if (end < bottom) {
             // Repeat until the cut no longer crosses an eligible nested block.
             while (true) {
-                const overlaps = blocks.filter(block => block.bottom - block.top <= capacity && block.top < end && block.bottom > end && block.top > offset + capacity * 0.35);
+                // Any eligible block that starts after this page's first row and straddles the cut moves to the next page.
+                const overlaps = blocks.filter(block => block.bottom - block.top <= capacity && block.top < end && block.bottom > end && block.top > offset + 2);
                 if (!overlaps.length) break;
                 const earlier = Math.floor(Math.min(...overlaps.map(block => block.top)));
                 if (earlier >= end) break;

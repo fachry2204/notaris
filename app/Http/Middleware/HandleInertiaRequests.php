@@ -52,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                         'appName' => $stored['general']['appName'] ?? 'Notaris Digital',
                         'officeName' => $stored['general']['officeName'] ?? 'Kantor Notaris',
                         'officeAddress' => $stored['general']['officeAddress'] ?? '',
+                        'officePhone' => $stored['general']['officePhone'] ?? '',
                         'logoUrl' => $stored['branding']['logoUrl'] ?? null,
                         'faviconUrl' => $stored['branding']['faviconUrl'] ?? null,
                         'primaryColor' => in_array(

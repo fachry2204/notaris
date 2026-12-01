@@ -86,8 +86,10 @@ export async function downloadPrintPdf(printUrl: string, filename: string): Prom
                     }
                 }
             }
-            const blocks = Array.from(main.querySelectorAll("tr, thead, dl, section, li, .mt-16"))
+            // Text boxes can be split line by line (see the text-line blocks below), so they are not kept whole.
+            const blocks = Array.from(main.querySelectorAll("tr, thead, dl, section, li, .mt-16, .document-signoff"))
                 .filter(element => !repeatingHeader.contains(element) && !repeatingFooter.contains(element))
+                .filter(element => !element.classList.contains("document-text-box"))
                 .map(toRange);
             // Also protect individual text lines inside sections taller than a page.
             const walker = doc.createTreeWalker(main, NodeFilter.SHOW_TEXT);
