@@ -3,6 +3,7 @@ import { Head, usePage } from "@inertiajs/vue3";
 import { computed } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
+import Icon3D from "@/Components/Icon3D.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 
@@ -44,6 +45,16 @@ const date = (value: any) =>
                 <p class="mt-1 text-sm">{{ date(quotation.quotationDate) }}</p>
             </div>
         </header>
+        <div class="print:hidden mb-4 flex justify-end">
+            <button
+                type="button"
+                onclick="window.print()"
+                class="inline-flex h-12 items-center gap-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-5 font-black text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-105"
+            >
+                <span class="grid h-8 w-8 place-items-center" aria-hidden="true"><Icon3D name="printer" /></span>
+                Cetak Quotation
+            </button>
+        </div>
         <PrintBodyFrame>
         <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1" data-quotation-title>
@@ -163,12 +174,7 @@ const date = (value: any) =>
             </div>
         </div>
         <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
-        <button
-            onclick="window.print()"
-            class="fixed bottom-6 right-6 rounded-xl bg-pink-600 px-5 py-3 font-bold text-white print:hidden"
-        >
-            Cetak Quotation
-        </button>
+
     </main>
 </template>
 
