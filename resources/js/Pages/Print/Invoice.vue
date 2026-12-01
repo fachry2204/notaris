@@ -86,7 +86,7 @@ const date = (value: any) => {
                 <p class="mt-1 text-sm text-slate-500">{{ date(invoice.date) }}</p>
             </div>
         </section>
-        <h2 v-if="job?.title" class="mt-8 text-xl font-black">{{ job.title }}</h2>
+        <h2 v-if="job?.title" class="mt-8 text-base font-black">{{ job.title }}</h2>
         <div class="mt-5 overflow-x-auto">
         <table class="document-items-table w-full text-left text-sm">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">

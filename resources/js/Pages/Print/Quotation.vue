@@ -67,7 +67,7 @@ const date = (value: any) =>
                 >
                     Kepada
                 </p>
-                <h2 class="mt-2 text-lg font-black">
+                <h2 class="mt-2 text-base font-black">
                     {{ quotation.clientName }}
                 </h2>
                 <p class="mt-1 whitespace-pre-line text-sm text-slate-600">
@@ -86,7 +86,7 @@ const date = (value: any) =>
                 </p>
             </div>
         </section>
-        <h2 class="mt-8 text-xl font-black">{{ quotation.subject }}</h2>
+        <h2 class="mt-8 text-base font-black">{{ quotation.subject }}</h2>
         <div class="mt-5 overflow-x-auto">
         <table class="document-items-table w-full text-left text-sm">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
