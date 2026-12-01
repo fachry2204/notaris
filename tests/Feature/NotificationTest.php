@@ -95,13 +95,14 @@ class NotificationTest extends TestCase
             ['id' => 'ntf-staff-x', 'userId' => 'ntf-user-x', 'attendance_enabled' => true, 'payroll_enabled' => false, 'createdAt' => now(), 'updatedAt' => now()],
             ['id' => 'ntf-staff-y', 'userId' => 'ntf-user-y', 'attendance_enabled' => true, 'payroll_enabled' => false, 'createdAt' => now(), 'updatedAt' => now()],
         ]);
-        DB::table('attendance')->insert(['id' => 'ntf-att-y', 'staffId' => 'ntf-staff-y', 'date' => now()->format('Y-m-d').' 00:00:00', 'checkIn' => now(), 'status' => 'Hadir', 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('attendance')->insert(['id' => 'ntf-att-y', 'staffId' => 'ntf-staff-y', 'date' => '2001-01-02 00:00:00', 'checkIn' => now(), 'status' => 'Hadir', 'createdAt' => now(), 'updatedAt' => now()]);
 
         $service = app(\App\Services\AttendanceAlertService::class);
-        $before = now('Asia/Jakarta')->setTime(11, 0);
+        // Tanggal tetap (Selasa) agar tidak bergantung pada laporan yang sudah tercatat untuk hari ini.
+        $before = now('Asia/Jakarta')->setDate(2001, 1, 2)->setTime(11, 0);
         $this->assertFalse($service->reportAbsentees($before)['notified']);
 
-        $cutoff = now('Asia/Jakarta')->setTime(12, 5);
+        $cutoff = now('Asia/Jakarta')->setDate(2001, 1, 2)->setTime(12, 5);
         $first = $service->reportAbsentees($cutoff);
         $this->assertTrue($first['notified']);
         $this->assertGreaterThanOrEqual(1, $first['absent']);
