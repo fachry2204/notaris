@@ -311,8 +311,9 @@ class ModuleController extends Controller
             $employmentStart = Carbon::parse($profile->createdAt)->startOfDay();
             $periodStart = $employmentStart->greaterThan($monthStart) ? $employmentStart : $monthStart;
             $workingDays = 0;
+            $workdays = app(\App\Services\AttendanceAlertService::class)->workdays();
             for ($day = $periodStart->copy(); $day->lte($attendanceEnd); $day->addDay()) {
-                if ($day->isWeekday()) {
+                if (in_array($day->dayOfWeekIso, $workdays, true)) {
                     $workingDays++;
                 }
             }
@@ -320,7 +321,7 @@ class ModuleController extends Controller
             $presentWorkdays = $records
                 ->filter(fn ($record) => ! empty($record->checkIn))
                 ->map(fn ($record) => Carbon::parse($record->date)->startOfDay())
-                ->filter(fn ($day) => $day->isWeekday() && $day->betweenIncluded($periodStart, $attendanceEnd))
+                ->filter(fn ($day) => in_array($day->dayOfWeekIso, $workdays, true) && $day->betweenIncluded($periodStart, $attendanceEnd))
                 ->map(fn ($day) => $day->toDateString())->unique()->count();
 
             $row['workingDays'] = $workingDays;
