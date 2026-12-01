@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 
-defineProps<{ id: string; modelValue: string; defaultText: string }>();
+const props = defineProps<{ id: string; modelValue: string; defaultText?: string; presets?: { label: string; text: string }[] }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const input = ref<HTMLTextAreaElement | null>(null);
 function replace(value: string) {
@@ -16,10 +16,13 @@ function replace(value: string) {
             <label :for="id">Syarat dan Ketentuan</label>
             <div class="terms-actions">
                 <button type="button" @click="replace('')">Clear</button>
-                <button type="button" @click="replace(defaultText)">Isi Kata</button>
+                <template v-if="props.presets?.length">
+                    <button v-for="preset in props.presets" :key="preset.label" type="button" @click="replace(preset.text)">{{ preset.label }}</button>
+                </template>
+                <button v-else type="button" @click="replace(defaultText ?? '')">Isi Kata</button>
             </div>
         </div>
-        <textarea :id="id" ref="input" :value="modelValue" rows="4" placeholder="Isi syarat dan ketentuan, atau klik Isi Kata" @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"></textarea>
+        <textarea :id="id" ref="input" :value="modelValue" rows="4" placeholder="Isi syarat dan ketentuan, atau pilih salah satu tombol di atas" @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"></textarea>
     </div>
 </template>
 

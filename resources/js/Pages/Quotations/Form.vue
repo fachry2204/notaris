@@ -13,7 +13,7 @@ import {
     UserRound,
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
-import { DEFAULT_DOCUMENT_TERMS } from "@/Utils/documentTerms";
+import { QUOTATION_TERM_PRESETS } from "@/Utils/documentTerms";
 import TaxEstimate from "@/Components/TaxEstimate.vue";
 import NjopReceipt from "@/Components/NjopReceipt.vue";
 import DocumentTermsField from "@/Components/DocumentTermsField.vue";
@@ -446,7 +446,7 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                     <section
                         class="space-y-5 rounded-3xl border border-slate-200 bg-white p-6"
                     >
-                        <DocumentTermsField id="quotation-terms" v-model="form.terms" :default-text="DEFAULT_DOCUMENT_TERMS" />
+                        <DocumentTermsField id="quotation-terms" v-model="form.terms" :presets="QUOTATION_TERM_PRESETS" />
                         <div class="quotation-notes space-y-3">
                             <div class="notes-toolbar">
                                 <label for="quotation-notes" class="label">Catatan Tambahan</label>
