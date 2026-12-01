@@ -26,6 +26,7 @@ class AttendanceAlertService
     /** @return array{notified: bool, absent: int} */
     public function reportAbsentees(CarbonInterface $now): array
     {
+        if (! in_array($now->dayOfWeekIso, $this->workdays(), true)) return ['notified' => false, 'absent' => 0];
         if ($now->format('H:i') < $this->cutoff()) return ['notified' => false, 'absent' => 0];
 
         $day = $now->format('Y-m-d');
@@ -66,6 +67,13 @@ class AttendanceAlertService
     public function cutoff(): string
     {
         return (string) (app(AttendanceSettingsService::class)->read()['absent_report_time'] ?? self::ABSENT_CUTOFF);
+    }
+
+    /** @return array<int, int> Hari kerja ISO (1 = Senin ... 7 = Minggu), diatur di Pengaturan Absensi. */
+    public function workdays(): array
+    {
+        $days = app(AttendanceSettingsService::class)->read()['workdays'] ?? [1,2,3,4,5];
+        return array_map('intval', is_array($days) ? $days : [1,2,3,4,5]);
     }
 
     private function lastReportedDay(): ?string

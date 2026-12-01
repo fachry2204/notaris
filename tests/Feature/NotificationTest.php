@@ -125,4 +125,17 @@ class NotificationTest extends TestCase
         $this->assertSame('13:30', $service->cutoff());
         $this->assertFalse($service->reportAbsentees(now('Asia/Jakarta')->setTime(12, 45))['notified']);
     }
+
+    public function test_absent_report_skips_non_workdays(): void
+    {
+        DB::table('app_settings')->updateOrInsert(
+            ['settings_key' => 'ATTENDANCE_SETTINGS'],
+            ['id' => 'ntf-workdays', 'settings_value' => json_encode(['absent_report_time' => '12:00', 'workdays' => [1, 2, 3, 4, 5]]), 'created_at' => now(), 'updated_at' => now()],
+        );
+        $service = app(\App\Services\AttendanceAlertService::class);
+
+        $saturday = now('Asia/Jakarta')->next(\Carbon\CarbonInterface::SATURDAY)->setTime(13, 0);
+        $this->assertFalse($service->reportAbsentees($saturday)['notified']);
+        $this->assertSame([1, 2, 3, 4, 5], $service->workdays());
+    }
 }

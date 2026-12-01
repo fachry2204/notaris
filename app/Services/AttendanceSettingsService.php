@@ -12,7 +12,7 @@ class AttendanceSettingsService
     {
         $legacy = json_decode(DB::table('app_settings')->where('settings_key', 'PAYROLL_SETTINGS')->value('settings_value') ?: '{}', true);
         $saved = json_decode(DB::table('app_settings')->where('settings_key', self::KEY)->value('settings_value') ?: '{}', true);
-        return array_replace(['start_time'=>'08:00','end_time'=>null,'grace_minutes'=>0,'absent_report_time'=>'12:00','annual_leave_days'=>12,'office_latitude'=>null,'office_longitude'=>null,'office_radius_meters'=>10],
+        return array_replace(['start_time'=>'08:00','end_time'=>null,'grace_minutes'=>0,'absent_report_time'=>'12:00','workdays'=>[1,2,3,4,5],'annual_leave_days'=>12,'office_latitude'=>null,'office_longitude'=>null,'office_radius_meters'=>10],
             array_intersect_key(is_array($legacy) ? $legacy : [], array_flip(['start_time','end_time','grace_minutes'])), is_array($saved) ? $saved : []);
     }
 
