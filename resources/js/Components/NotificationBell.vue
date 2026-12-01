@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
             </div>
 
             <ul class="max-h-96 divide-y divide-[#EAE3D2] overflow-y-auto">
-                <li v-if="!items.length" class="px-4 py-8 text-center text-sm text-stone-500">Belum ada notifikasi.</li>
+                <li v-if="!items.length" class="px-4 py-8 text-center text-sm text-stone-500">Tidak ada notifikasi baru.</li>
                 <li v-for="item in items" :key="item.id">
                     <button type="button" class="block w-full px-4 py-3 text-left transition hover:bg-stone-50" @click="openItem(item)">
                         <div class="flex items-start gap-2">

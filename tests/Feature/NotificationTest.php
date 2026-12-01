@@ -139,4 +139,22 @@ class NotificationTest extends TestCase
         $this->assertFalse($service->reportAbsentees($saturday)['notified']);
         $this->assertSame([1, 2, 3, 4, 5], $service->workdays());
     }
+
+    public function test_read_notifications_disappear_from_the_list(): void
+    {
+        DB::table('app_notifications')->insert([
+            ['id' => 'ntf-new', 'recipient' => 'admin:ntf-admin-a', 'type' => 'job', 'title' => 'Belum dibaca', 'body' => null, 'url' => null, 'readAt' => null, 'createdAt' => now()],
+            ['id' => 'ntf-old', 'recipient' => 'admin:ntf-admin-a', 'type' => 'job', 'title' => 'Sudah dibaca', 'body' => null, 'url' => null, 'readAt' => now(), 'createdAt' => now()->subMinute()],
+        ]);
+
+        $this->withSession($this->manager())->getJson('/dashboard/notifications')
+            ->assertJsonFragment(['title' => 'Belum dibaca'])
+            ->assertJsonMissing(['title' => 'Sudah dibaca']);
+
+        $this->withSession($this->manager())->postJson('/dashboard/notifications/read-all')->assertOk();
+
+        $this->withSession($this->manager())->getJson('/dashboard/notifications')
+            ->assertJsonPath('unread', 0)
+            ->assertJsonMissing(['title' => 'Belum dibaca']);
+    }
 }

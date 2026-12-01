@@ -22,7 +22,8 @@ class NotificationController extends Controller
         // Cadangan bila penjadwal server belum berjalan: laporan absen harian tetap terkirim sekali per hari.
         app(\App\Services\AttendanceAlertService::class)->reportAbsentees(now('Asia/Jakarta'));
 
-        $items = DB::table('app_notifications')->where('recipient', $recipient)
+        // Daftar hanya berisi yang belum dibaca: setelah dibaca atau "Tandai semua dibaca", notifikasi hilang dari daftar.
+        $items = DB::table('app_notifications')->where('recipient', $recipient)->whereNull('readAt')
             ->orderByDesc('createdAt')->limit(20)
             ->get(['id', 'type', 'title', 'body', 'url', 'readAt', 'createdAt']);
 
