@@ -3,7 +3,6 @@ import DataPagination from "@/Components/DataPagination.vue";
 import { computed, reactive, ref, watch, onBeforeUnmount } from "vue";
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import {
-    CalendarRange,
     Clock3,
     Edit3,
     Eye,
@@ -200,31 +199,23 @@ const cardStatusStyle = (x: any) => {
                 />
             </div>
 
-            <!-- Rentang tanggal rekap -->
-            <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Rentang tanggal rekap">
-                <div class="flex items-center gap-2">
-                    <CalendarRange class="h-4 w-4 text-[#A9802F]" aria-hidden="true" />
-                    <h2 class="text-sm font-black text-slate-800">Rentang tanggal</h2>
-                </div>
-                <MobileCollapsible :summary="hasRange ? `${date(p.dateRange?.start_date)} – ${date(p.dateRange?.end_date)}` : 'Semua tanggal'" open-label="Ubah rentang">
-                    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="applyRange">
-                        <label class="text-xs font-bold text-slate-600">Dari
-                            <input v-model="range.start" type="date" class="mt-1 block h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
-                        </label>
-                        <label class="text-xs font-bold text-slate-600">Sampai
-                            <input v-model="range.end" type="date" class="mt-1 block h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20" />
-                        </label>
-                        <button type="submit" class="h-11 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white hover:brightness-105">Terapkan</button>
-                        <button v-if="hasRange || range.start || range.end" type="button" class="h-11 rounded-xl border border-[#c8ad7f] bg-white px-4 text-sm font-bold text-[#806329]" @click="resetRange">Reset</button>
+            <!-- Ringkasan data + rentang tanggal rekap -->
+            <section class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm min-[1400px]:flex-row min-[1400px]:items-start min-[1400px]:justify-between min-[1400px]:gap-6" aria-label="Rentang tanggal rekap">
+                <DataPagination :data="records" summary-only class="!py-0 min-[1400px]:!pt-2" />
+                <MobileCollapsible class="min-[1400px]:ml-auto" :summary="hasRange ? `${date(p.dateRange?.start_date)} – ${date(p.dateRange?.end_date)}` : 'Semua tanggal'" open-label="Ubah rentang">
+                    <form class="flex flex-wrap items-center gap-2 min-[1400px]:justify-end" @submit.prevent="applyRange">
+                        <input v-model="range.start" type="date" aria-label="Tanggal mulai" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
+                        <input v-model="range.end" type="date" aria-label="Tanggal akhir" class="block h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 sm:w-auto" />
+                        <button type="submit" class="h-10 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white hover:brightness-105">Terapkan</button>
+                        <button v-if="hasRange || range.start || range.end" type="button" class="h-10 rounded-xl border border-[#c8ad7f] bg-white px-4 text-sm font-bold text-[#806329]" @click="resetRange">Reset</button>
                     </form>
-                    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Pilihan cepat rentang tanggal">
+                    <div class="mt-2 flex flex-wrap gap-2 min-[1400px]:justify-end" role="group" aria-label="Pilihan cepat rentang tanggal">
                         <button v-for="preset in presets" :key="preset.label" type="button" class="rounded-full border border-[#EAE3D2] bg-[#FBF7EE] px-3 py-1.5 text-xs font-bold text-[#806329] hover:border-[#c8ad7f]" @click="applyPreset(preset)">{{ preset.label }}</button>
                     </div>
-                    <p v-if="dateError" role="alert" class="mt-3 text-sm font-semibold text-rose-700">{{ dateError }}</p>
+                    <p v-if="dateError" role="alert" class="mt-2 text-sm font-semibold text-rose-700 min-[1400px]:text-right">{{ dateError }}</p>
                 </MobileCollapsible>
             </section>
 
-            <DataPagination :data="records" summary-only />
             <!-- MOBILE CARDVIEW -->
             <div class="space-y-3.5 md:hidden">
                 <div v-if="!rows.length" class="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
