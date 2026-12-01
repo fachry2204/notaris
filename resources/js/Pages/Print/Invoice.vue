@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { Head, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { Head, router, usePage } from "@inertiajs/vue3";
+import { computed, ref, watch } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import Icon3D from "@/Components/Icon3D.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 import DocumentLanguageSwitch from "@/Components/DocumentLanguageSwitch.vue";
-import { docDate, docMoney, docText, initialDocLang, type DocLang } from "@/Utils/documentLanguage";
+import { docDate, docMoney, docText, initialDocLang, translateDoc, type DocLang, type DocTranslations } from "@/Utils/documentLanguage";
 import { invoiceTerms } from "@/Utils/documentTerms";
 
 const page = usePage();
@@ -22,6 +22,7 @@ const props = defineProps<{
     invoice: any;
     job: any;
     terms: string;
+    translations?: DocTranslations;
     items: any[];
     payments: any[];
     finance: {
@@ -43,6 +44,11 @@ const lang = ref<DocLang>(initialDocLang(page.url));
 const t = computed(() => docText(lang.value));
 const money = (value: any) => docMoney(lang.value, value);
 const date = (value: any) => docDate(lang.value, value);
+const tr = (value: any) => translateDoc(props.translations, lang.value, value);
+// Pemilih bahasa di halaman: saat beralih ke English tanpa ?lang=en, minta terjemahan ke server (sekali).
+watch(lang, (value) => {
+    if (value === "en" && !Object.keys(props.translations || {}).length) router.reload({ only: ["translations"], data: { lang: "en" } });
+});
 </script>
 
 <template>
@@ -83,7 +89,7 @@ const date = (value: any) => docDate(lang.value, value);
                 <p class="mt-1 text-sm text-slate-500">{{ date(invoice.date) }}</p>
             </div>
         </section>
-        <h2 v-if="job?.title" class="mt-8 text-sm font-black">{{ job.title }}</h2>
+        <h2 v-if="job?.title" class="mt-8 text-sm font-black">{{ tr(job.title) }}</h2>
         <div class="mt-5 overflow-x-auto">
         <table class="document-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
@@ -103,7 +109,7 @@ const date = (value: any) => docDate(lang.value, value);
                 >
                     <td class="px-3 py-3">{{ index + 1 }}</td>
                     <td class="px-3 py-3 font-bold">
-                        {{ item.description }}
+                        {{ tr(item.description) }}
                     </td>
                     <td class="px-3 py-3">
                         {{ Number(item.quantity) }} {{ item.unit }}
@@ -118,7 +124,7 @@ const date = (value: any) => docDate(lang.value, value);
         </div>
         <section class="invoice-closing mt-3">
         <div class="invoice-conditions space-y-3">
-        <DocumentTextBox v-if="invoiceTerms(invoice.description)" :title="t.terms" :value="invoiceTerms(invoice.description)" compact />
+        <DocumentTextBox v-if="invoiceTerms(invoice.description)" :title="t.terms" :value="tr(invoiceTerms(invoice.description))" compact />
                 <section
                     v-if="
                         finance.bankName ||

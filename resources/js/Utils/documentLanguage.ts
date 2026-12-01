@@ -1,6 +1,6 @@
 /**
  * Bahasa label pada dokumen cetak (quotation dan invoice). Hanya teks tetap yang diterjemahkan;
- * isian pengguna (deskripsi item, catatan, syarat, nama) tampil apa adanya.
+ * isian pengguna (judul, deskripsi item, catatan, syarat) diterjemahkan lewat DocumentTranslationService; nama tampil apa adanya.
  */
 export type DocLang = "id" | "en";
 
@@ -44,6 +44,16 @@ export const docText = (lang: DocLang): DocText => text[lang];
 export const initialDocLang = (url: string): DocLang => {
     const query = url.includes("?") ? url.slice(url.indexOf("?") + 1).split("#")[0] : "";
     return new URLSearchParams(query).get("lang") === "en" ? "en" : "id";
+};
+
+/** Terjemahan isian pengguna (judul, deskripsi item, catatan, syarat) yang disiapkan server; kuncinya teks sumber. */
+export type DocTranslations = Record<string, string>;
+
+/** Teks dalam bahasa dokumen; bila belum ada terjemahan English, teks asli tetap dipakai. */
+export const translateDoc = (translations: DocTranslations | undefined, lang: DocLang, text: unknown): string => {
+    const source = String(text ?? "");
+    if (lang === "id") return source;
+    return translations?.[source.trim()] ?? source;
 };
 
 /** Tambahkan ?lang=en ke alamat cetak (hanya bila bukan Indonesia). */

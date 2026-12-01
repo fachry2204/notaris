@@ -20,6 +20,7 @@ import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
+import DocumentTranslationPanel from "@/Components/DocumentTranslationPanel.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 
 const props = defineProps<{
@@ -33,6 +34,8 @@ const props = defineProps<{
         whatsapp: boolean;
     };
     convertedInvoice?: any | null;
+    translations: { source: string; translation: string | null; origin: string | null }[];
+    translationAi: boolean;
 }>();
 const page = usePage<PageProps<{ flash?: { success?: string } }>>();
 const money = (value: any) =>
@@ -431,6 +434,7 @@ const publish = () => {
                     <MultilineText :value="quotation.terms" class="mt-3 text-sm leading-6 text-slate-600" />
                 </article>
             </section>
+            <DocumentTranslationPanel type="quotation" :document-id="quotation.id" :rows="translations" :ai-enabled="translationAi" />
 
             <Teleport to="body">
                 <div

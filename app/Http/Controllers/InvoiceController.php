@@ -163,7 +163,7 @@ class InvoiceController extends Controller
         return redirect()->route('invoices.show', $id)->with('success', 'Invoice berhasil dibuat.');
     }
 
-    public function show(string $id)
+    public function show(string $id, \App\Services\DocumentTranslationService $translations)
     {
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
@@ -180,7 +180,8 @@ class InvoiceController extends Controller
         $payments->each(function ($payment) use ($proofs, $id) {
             $payment->proofs = ($proofs[$payment->id] ?? collect())->map(fn ($proof) => ['id' => $proof->id, 'name' => $proof->original_name, 'url' => route('invoices.payment-proof', [$id, $proof->id])])->values();
         });
-        return Inertia::render('Invoices/Show', ['editHistory' => app(\App\Services\DocumentEditHistory::class)->forDocument('invoice', $id), 'invoice' => $invoice, 'items' => DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get(), 'payments' => $payments, 'job' => $job, 'jobType' => $type, 'masterClient' => $masterClient]);
+        $items = DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get();
+        return Inertia::render('Invoices/Show', ['translations' => $translations->status($translations->invoiceTexts($invoice, $job, $items)), 'translationAi' => app(\App\Services\GeminiClient::class)->isConfigured(), 'editHistory' => app(\App\Services\DocumentEditHistory::class)->forDocument('invoice', $id), 'invoice' => $invoice, 'items' => $items, 'payments' => $payments, 'job' => $job, 'jobType' => $type, 'masterClient' => $masterClient]);
     }
 
     public function receipt(string $id)

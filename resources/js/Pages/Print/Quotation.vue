@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { Head, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { Head, router, usePage } from "@inertiajs/vue3";
+import { computed, ref, watch } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import Icon3D from "@/Components/Icon3D.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 import DocumentLanguageSwitch from "@/Components/DocumentLanguageSwitch.vue";
-import { docDate, docMoney, docText, initialDocLang, type DocLang } from "@/Utils/documentLanguage";
+import { docDate, docMoney, docText, initialDocLang, translateDoc, type DocLang, type DocTranslations } from "@/Utils/documentLanguage";
 
-const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
+const props = defineProps<{ quotation: any; items: any[]; translations?: DocTranslations; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
 const hasBank = computed(() => Boolean(props.finance && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; officePhone?: string; logoUrl?: string | null });
 // Bahasa label dokumen: ?lang=en dari alamat (mis. unduh PDF), atau dipilih lewat pemilih bahasa di halaman.
@@ -17,6 +17,11 @@ const lang = ref<DocLang>(initialDocLang(usePage().url));
 const t = computed(() => docText(lang.value));
 const money = (value: any) => docMoney(lang.value, value);
 const date = (value: any) => docDate(lang.value, value);
+const tr = (value: any) => translateDoc(props.translations, lang.value, value);
+// Pemilih bahasa di halaman: saat beralih ke English tanpa ?lang=en, minta terjemahan ke server (sekali).
+watch(lang, (value) => {
+    if (value === "en" && !Object.keys(props.translations || {}).length) router.reload({ only: ["translations"], data: { lang: "en" } });
+});
 </script>
 
 <template>
@@ -72,7 +77,7 @@ const date = (value: any) => docDate(lang.value, value);
                 </p>
             </div>
         </section>
-        <h2 class="mt-8 text-xs font-black">{{ quotation.subject }}</h2>
+        <h2 class="mt-8 text-xs font-black">{{ tr(quotation.subject) }}</h2>
         <div class="mt-5 overflow-x-auto">
         <table class="document-items-table quotation-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
@@ -91,7 +96,7 @@ const date = (value: any) => docDate(lang.value, value);
                     class="border-b"
                 >
                     <td class="p-3">{{ index + 1 }}</td>
-                    <td class="font-bold">{{ item.description }}</td>
+                    <td class="font-bold">{{ tr(item.description) }}</td>
                     <td>{{ Number(item.quantity) }} {{ item.unit }}</td>
                     <td>{{ money(item.unitPrice) }}</td>
                     <td class="pr-3 text-right font-bold">
@@ -104,8 +109,8 @@ const date = (value: any) => docDate(lang.value, value);
         <div class="quotation-tail mt-6 flex flex-col gap-5">
             <div class="quotation-closing-row grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]">
             <div class="flex min-w-0 flex-col gap-5">
-                <DocumentTextBox v-if="quotation.notes" :title="t.notes" :value="quotation.notes" />
-                <DocumentTextBox v-if="quotation.terms" :title="t.terms" :value="quotation.terms" />
+                <DocumentTextBox v-if="quotation.notes" :title="t.notes" :value="tr(quotation.notes)" />
+                <DocumentTextBox v-if="quotation.terms" :title="t.terms" :value="tr(quotation.terms)" />
             </div>
             <div class="quotation-totals flex w-full min-w-0 flex-col gap-4">
                 <dl class="w-full space-y-2 text-sm">

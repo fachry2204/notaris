@@ -83,7 +83,7 @@ class QuotationController extends Controller
         return redirect()->route('quotations.show', $id)->with('success', 'Quotation berhasil dibuat.');
     }
 
-    public function show(string $id, NotificationGateway $notifications)
+    public function show(string $id, NotificationGateway $notifications, \App\Services\DocumentTranslationService $translations)
     {
         $quotation = $this->findQuotation($id);
 
@@ -95,6 +95,8 @@ class QuotationController extends Controller
             'publication' => DB::table('quotation_publications')->where('quotationId', $id)->first(),
             'notificationChannels' => $notifications->enabledChannels(),
             'convertedInvoice' => DB::table('invoice')->where('quotationId', $id)->first(),
+            'translations' => $translations->status($translations->quotationTexts($quotation, DB::table('quotation_item')->where('quotationId', $id)->get())),
+            'translationAi' => app(\App\Services\GeminiClient::class)->isConfigured(),
         ]);
     }
 
@@ -228,15 +230,20 @@ class QuotationController extends Controller
         return back()->with('success', 'Quotation berhasil dibatalkan.');
     }
 
-    public function print(string $id)
+    public function print(Request $request, string $id, \App\Services\DocumentTranslationService $translations)
     {
         $storedSettings = DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value');
         $settings = $storedSettings ? json_decode($storedSettings, true) ?: [] : [];
 
+        $quotation = $this->findQuotation($id);
+        $items = DB::table('quotation_item')->where('quotationId', $id)->orderBy('sortOrder')->get();
+
         return Inertia::render('Print/Quotation', [
             'verificationUrl' => DocumentVerificationController::url('quotation', $id),
-            'quotation' => $this->findQuotation($id),
-            'items' => DB::table('quotation_item')->where('quotationId', $id)->orderBy('sortOrder')->get(),
+            'quotation' => $quotation,
+            'items' => $items,
+            // Terjemahan English: Gemini hanya diminta saat dokumen dicetak dalam English (?lang=en); selain itu hanya yang sudah tersimpan.
+            'translations' => (object) $translations->translations($translations->quotationTexts($quotation, $items), $request->query('lang') === 'en'),
             'finance' => [
                 'bankName' => $settings['finance']['bankName'] ?? '',
                 'accountNumber' => $settings['finance']['accountNumber'] ?? '',

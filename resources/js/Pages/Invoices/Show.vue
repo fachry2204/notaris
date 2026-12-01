@@ -21,6 +21,7 @@ import RegisterClientModal from "@/Components/RegisterClientModal.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
+import DocumentTranslationPanel from "@/Components/DocumentTranslationPanel.vue";
 import { invoiceTerms } from "@/Utils/documentTerms";
 
 const props = defineProps<{
@@ -31,6 +32,8 @@ const props = defineProps<{
     jobType: string;
     masterClient?: any | null;
     editHistory: any[];
+    translations: { source: string; translation: string | null; origin: string | null }[];
+    translationAi: boolean;
 }>();
 const form = useForm({
     amount: 0,
@@ -314,6 +317,7 @@ const remove = () =>
                 <h2 class="font-black">Syarat dan Ketentuan</h2>
                 <MultilineText :value="invoiceTerms(invoice.description)" class="mt-3 text-sm leading-6 text-slate-600" />
             </section>
+            <DocumentTranslationPanel type="invoice" :document-id="invoice.id" :rows="translations" :ai-enabled="translationAi" />
             <div class="flex flex-col gap-6">
                 <section
                     class="order-2 rounded-3xl border border-slate-200 bg-white p-6"

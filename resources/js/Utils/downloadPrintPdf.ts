@@ -33,6 +33,16 @@ export async function downloadPrintPdf(printUrl: string, filename: string): Prom
             onclone: (clonedDocument) => {
                 const view = clonedDocument.defaultView;
                 if (!view) return;
+                // html2canvas menggambar teks sel tabel sekitar 5px lebih rendah dari tampilan layar sehingga menempel
+                // pada garis bawah. Padding dipindah dari atas ke bawah (jumlah tetap) agar teks tampak di tengah.
+                for (const cell of clonedDocument.querySelectorAll<HTMLElement>(".document-items-table th, .document-items-table td")) {
+                    const style = view.getComputedStyle(cell);
+                    const top = parseFloat(style.paddingTop) || 0;
+                    const bottom = parseFloat(style.paddingBottom) || 0;
+                    const shift = Math.min(5, top);
+                    cell.style.setProperty("padding-top", `${top - shift}px`, "important");
+                    cell.style.setProperty("padding-bottom", `${bottom + shift}px`, "important");
+                }
                 for (const element of clonedDocument.querySelectorAll<HTMLElement>("*")) {
                     const computed = view.getComputedStyle(element);
                     for (const property of ["color", "background-color", "border-top-color", "border-right-color", "border-bottom-color", "border-left-color"]) {
