@@ -164,7 +164,7 @@ class DashboardController extends Controller
                 ->leftJoin('staff as s', 's.userId', '=', 'u.id')
                 ->where('u.isActive', true)
                 ->where('s.attendance_enabled', true)
-                ->where('u.role', '<>', 'ADMINISTRATOR')
+                ->whereNotIn('u.role', ['ADMINISTRATOR', 'PIMPINAN'])
                 ->select('u.id', 'u.fullName', 'u.username', 's.id as staffId')
                 ->orderBy('u.fullName')->get();
             $records = DB::table('attendance')
@@ -197,7 +197,12 @@ class DashboardController extends Controller
             }
         }
 
-        $attendanceStaffIds = DB::table('staff')->where('attendance_enabled', true)->pluck('id');
+        // Admin dan pimpinan tidak dihitung dalam ringkasan kehadiran dashboard.
+        $attendanceStaffIds = DB::table('staff as s')
+            ->join('user as u', 'u.id', '=', 's.userId')
+            ->where('s.attendance_enabled', true)
+            ->whereNotIn('u.role', ['ADMINISTRATOR', 'PIMPINAN'])
+            ->pluck('s.id');
         $attendanceToday = [
             'present' => DB::table('attendance')->whereIn('staffId', $attendanceStaffIds)->whereDate('date', today())->whereNotNull('checkIn')->count(),
             'late' => DB::table('attendance')->whereIn('staffId', $attendanceStaffIds)->whereDate('date', today())->whereRaw('TIME_TO_SEC(TIME(checkIn)) > ?', [app(\App\Services\AttendanceSettingsService::class)->lateThresholdSeconds()])->count(),
