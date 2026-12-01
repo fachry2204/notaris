@@ -26,8 +26,6 @@ import {
     FolderOpen,
     Fingerprint,
     TrendingUp,
-    CircleHelp,
-    Mail,
     Home,
     Plus,
     Wallet,
@@ -418,20 +416,6 @@ const mobile = computed(() => (isManagerRole.value ? [
                     >
                         <Bell class="h-4 w-4" />
                         <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EAB308] ring-2 ring-white"></span>
-                    </button>
-                    <button
-                        type="button"
-                        class="grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition"
-                        title="Pesan / Email"
-                    >
-                        <Mail class="h-4 w-4" />
-                    </button>
-                    <button
-                        type="button"
-                        class="grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition"
-                        title="Bantuan"
-                    >
-                        <CircleHelp class="h-4 w-4" />
                     </button>
 
                     <div class="mx-1 h-6 w-px bg-stone-200"></div>
