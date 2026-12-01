@@ -109,7 +109,7 @@ const publish = () => {
                             {{ quotation.quotationNumber }}
                         </p>
                         <h1
-                            class="text-xl font-black leading-tight sm:text-2xl"
+                            class="text-base font-black leading-tight sm:text-lg"
                         >
                             {{ quotation.subject }}
                         </h1>
@@ -348,10 +348,10 @@ const publish = () => {
                 class="overflow-hidden rounded-3xl border border-slate-200 bg-white"
             >
                 <div class="border-b border-slate-200 p-6">
-                    <h2 class="text-lg font-black">Rincian Penawaran</h2>
+                    <h2 class="text-sm font-black">Rincian Penawaran</h2>
                 </div>
                 <div class="overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left text-sm">
+                    <table class="w-full  text-left text-xs">
                         <thead
                             class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"
                         >
