@@ -106,7 +106,10 @@ const date = (value: any) =>
         <div
             class="mt-6 grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]"
         >
-            <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+            <div class="flex w-full min-w-0 flex-col gap-5">
+                <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+                <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
+            </div>
             <dl class="w-full space-y-2 text-sm">
                 <div class="flex justify-between">
                     <dt>Subtotal</dt>
@@ -129,9 +132,7 @@ const date = (value: any) =>
             </dl>
         </div>
         <section class="quotation-closing mt-5">
-        <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" compact />
-        <div v-else></div>
-        <div class="flex w-full flex-col gap-3">
+        <div class="flex w-full flex-col gap-3 sm:col-start-2">
             <section
                 v-if="finance && (finance.bankName || finance.accountNumber || finance.accountName)"
                 class="quotation-bank mt-3 w-full break-words rounded-xl border p-3 text-xs"
