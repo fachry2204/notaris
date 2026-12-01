@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
 @media print {
     .print-frame-head { display: table-header-group; }
     .print-frame-foot { display: table-footer-group; }
-    .print-header-spacer { height: var(--document-header-height, 55mm); }
+    .print-header-spacer { height: calc(var(--document-header-height, 55mm) + 10mm); }
     .print-footer-spacer { height: 20mm; }
     .print-frame-body-row { break-inside: auto !important; }
 }
