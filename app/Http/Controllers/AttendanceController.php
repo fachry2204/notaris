@@ -92,9 +92,16 @@ class AttendanceController extends Controller
 
         return Inertia::render('Attendance/Index', [
             'activeOvertime' => DB::table('overtime_requests')->where('user_id', $user['id'])->where('status', 'ACTIVE')->first(),
-            'records' => $query->paginate(20)->withQueryString()->through(function ($row) {
+            'records' => $query->paginate(20)->withQueryString()->through(function ($row) use ($lateThreshold) {
                 $row->overtimeMinutes = (int)$row->overtimeMinutes;
                 $row->isLate = (bool)$row->isLate;
+                // Menit terlambat dihitung dari jam masuk (HH:MM:SS dari checkIn lokal) dibanding batas masuk + toleransi.
+                $row->lateMinutes = 0;
+                if ($row->checkIn) {
+                    [$h, $m, $sec] = array_map('intval', explode(':', substr((string) $row->checkIn, 11, 8)));
+                    $secondsIn = $h * 3600 + $m * 60 + $sec;
+                    $row->lateMinutes = $secondsIn > $lateThreshold ? intdiv($secondsIn - $lateThreshold, 60) : 0;
+                }
                 $row->displayStatus = in_array($row->status ?? 'Hadir', ['Hadir', 'Hadir Terlambat'], true)
                     ? ($row->isLate ? 'Hadir Terlambat' : 'Hadir') : $row->status;
                 return $row;

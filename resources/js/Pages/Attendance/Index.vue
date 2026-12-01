@@ -244,6 +244,7 @@ const cardStatusStyle = (x: any) => {
                                 <th>Pulang</th>
                                 <th>Jam Kerja</th>
                                 <th>Lembur Diterima</th>
+                                <th>Terlambat</th>
                                 <th>Status</th>
                                 <th class="pr-6 text-right">Aksi</th>
                             </tr>
@@ -282,6 +283,7 @@ const cardStatusStyle = (x: any) => {
                                     {{ hours(x.checkIn, x.checkOut) }}
                                 </td>
                                 <td class="text-xs font-bold text-emerald-800">{{ attendanceDuration(Number(x.overtimeMinutes || 0)) }}</td>
+                                <td class="text-xs font-bold" :class="Number(x.lateMinutes || 0) > 0 ? 'text-amber-700' : 'text-slate-400'">{{ Number(x.lateMinutes || 0) > 0 ? `${x.lateMinutes} menit` : '-' }}</td>
                                 <td>
                                     <span
                                         class="inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold border"
