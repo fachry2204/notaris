@@ -4,6 +4,7 @@ import { computed } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
+import Icon3D from "@/Components/Icon3D.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 import { invoiceTerms } from "@/Utils/documentTerms";
 
@@ -198,10 +199,12 @@ const date = (value: any) => {
         </PrintBodyFrame>
         <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
         <button
+            type="button"
             onclick="window.print()"
-            class="fixed right-6 bottom-6 rounded-xl bg-pink-600 px-5 py-3 font-bold text-white print:hidden"
+            class="print:hidden fixed bottom-6 right-6 inline-flex h-12 items-center gap-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-5 font-black text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-105"
         >
-            Cetak
+            <span class="grid h-8 w-8 place-items-center" aria-hidden="true"><Icon3D name="printer" /></span>
+            Cetak Invoice
         </button>
     </main>
 </template>
