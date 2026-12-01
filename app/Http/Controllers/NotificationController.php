@@ -19,6 +19,9 @@ class NotificationController extends Controller
             return response()->json(['items' => [], 'unread' => 0, 'publicKey' => null]);
         }
 
+        // Cadangan bila penjadwal server belum berjalan: laporan absen harian tetap terkirim sekali per hari.
+        app(\App\Services\AttendanceAlertService::class)->reportAbsentees(now('Asia/Jakarta'));
+
         $items = DB::table('app_notifications')->where('recipient', $recipient)
             ->orderByDesc('createdAt')->limit(20)
             ->get(['id', 'type', 'title', 'body', 'url', 'readAt', 'createdAt']);

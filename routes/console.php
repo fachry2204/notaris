@@ -27,6 +27,7 @@ Artisan::command('trash:purge', function () {
 })->purpose('Menghapus permanen data Trash setelah 30 hari');
 
 Schedule::command('trash:purge')->hourly()->withoutOverlapping(55);
+Schedule::command('attendance:notify-absent')->dailyAt(\App\Services\AttendanceAlertService::ABSENT_CUTOFF)->timezone('Asia/Jakarta');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

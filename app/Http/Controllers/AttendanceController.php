@@ -280,7 +280,13 @@ class AttendanceController extends Controller
 
         $delivery = app(\App\Services\AttendanceNotificationService::class)->send($staff->userId, $data['attendanceAction'], $notificationEvidence);
         $actionLabel = match ($data['attendanceAction']) { 'checkout'=>'absen pulang', 'overtime-start'=>'mulai lembur', 'overtime-finish'=>'selesai lembur', default=>'absen masuk' };
-        $this->notifyManagers($request, 'attendance', 'Notifikasi absensi', $this->actorName($request).' '.$actionLabel.' pukul '.now()->format('H:i').' ('.$data['workLocationType'].')', route('attendance.index'));
+        $threshold = app(\App\Services\AttendanceSettingsService::class)->lateThresholdSeconds();
+        $isCheckIn = ! in_array($data['attendanceAction'], ['checkout', 'overtime-start', 'overtime-finish'], true);
+        if ($isCheckIn && now()->secondsSinceMidnight() > $threshold) {
+            $this->notifyManagers($request, 'attendance-late', 'Pegawai terlambat masuk', $this->actorName($request).' absen masuk pukul '.now()->format('H:i').' (batas '.\App\Services\AttendanceAlertService::thresholdLabel($threshold).').', route('attendance.index'));
+        } else {
+            $this->notifyManagers($request, 'attendance', 'Notifikasi absensi', $this->actorName($request).' '.$actionLabel.' pukul '.now()->format('H:i').' ('.$data['workLocationType'].')', route('attendance.index'));
+        }
 
         $message = match ($data['attendanceAction']) {
             'overtime-start' => 'Absen mulai lembur berhasil. Tekan Selesai Lembur saat pekerjaan selesai.',

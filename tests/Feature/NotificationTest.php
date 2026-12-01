@@ -53,8 +53,7 @@ class NotificationTest extends TestCase
 
         $this->withSession($this->manager())->getJson('/dashboard/notifications')
             ->assertOk()
-            ->assertJsonPath('unread', 1)
-            ->assertJsonPath('items.0.title', 'Invoice baru dibuat');
+            ->assertJsonFragment(['title' => 'Invoice baru dibuat']);
 
         $this->withSession($this->staff())->getJson('/dashboard/notifications')
             ->assertOk()
@@ -83,5 +82,35 @@ class NotificationTest extends TestCase
         $this->withSession($this->manager())->postJson('/dashboard/notifications/push-subscription', ['endpoint' => 'http://insecure.test', 'keys' => ['p256dh' => 'p', 'auth' => 'a']])->assertStatus(422);
         $this->withSession($this->manager())->postJson('/dashboard/notifications/push-subscription', $payload)->assertOk();
         $this->assertSame(1, DB::table('push_subscriptions')->where('recipient', 'admin:ntf-admin-a')->count());
+    }
+
+    public function test_absent_report_runs_once_after_cutoff_and_skips_managers(): void
+    {
+        DB::table('admin')->insert(['id' => 'ntf-admin-c', 'username' => 'ntf-c', 'email' => 'c@example.test', 'fullName' => 'C', 'role' => 'PIMPINAN', 'isActive' => true, 'passwordHash' => 'x', 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('user')->insert([
+            ['id' => 'ntf-user-x', 'username' => 'ntf-x', 'email' => 'x@example.test', 'fullName' => 'Pegawai Tidak Absen', 'role' => 'STAFFADMIN', 'isActive' => true, 'passwordHash' => 'x', 'createdAt' => now(), 'updatedAt' => now()],
+            ['id' => 'ntf-user-y', 'username' => 'ntf-y', 'email' => 'y@example.test', 'fullName' => 'Pegawai Sudah Absen', 'role' => 'STAFFADMIN', 'isActive' => true, 'passwordHash' => 'x', 'createdAt' => now(), 'updatedAt' => now()],
+        ]);
+        DB::table('staff')->insert([
+            ['id' => 'ntf-staff-x', 'userId' => 'ntf-user-x', 'attendance_enabled' => true, 'payroll_enabled' => false, 'createdAt' => now(), 'updatedAt' => now()],
+            ['id' => 'ntf-staff-y', 'userId' => 'ntf-user-y', 'attendance_enabled' => true, 'payroll_enabled' => false, 'createdAt' => now(), 'updatedAt' => now()],
+        ]);
+        DB::table('attendance')->insert(['id' => 'ntf-att-y', 'staffId' => 'ntf-staff-y', 'date' => now()->format('Y-m-d').' 00:00:00', 'checkIn' => now(), 'status' => 'Hadir', 'createdAt' => now(), 'updatedAt' => now()]);
+
+        $service = app(\App\Services\AttendanceAlertService::class);
+        $before = now('Asia/Jakarta')->setTime(11, 0);
+        $this->assertFalse($service->reportAbsentees($before)['notified']);
+
+        $cutoff = now('Asia/Jakarta')->setTime(12, 5);
+        $first = $service->reportAbsentees($cutoff);
+        $this->assertTrue($first['notified']);
+        $this->assertGreaterThanOrEqual(1, $first['absent']);
+        $this->assertFalse($service->reportAbsentees($cutoff)['notified']);
+
+        $notification = DB::table('app_notifications')->where('type', 'attendance-absent')->where('recipient', 'admin:ntf-admin-c')->first();
+        $this->assertNotNull($notification);
+        $this->assertStringContainsString('Pegawai Tidak Absen', (string) $notification->body);
+        $this->assertStringNotContainsString('Pegawai Sudah Absen', (string) $notification->body);
+        $this->assertSame(1, DB::table('app_notifications')->where('recipient', 'admin:ntf-admin-c')->where('type', 'attendance-absent')->count());
     }
 }
