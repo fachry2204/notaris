@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Clock, Plus, Save, Trash2, Calculator } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 const page = usePage<any>();
 
 const props = defineProps<{ settings: any }>();
@@ -34,7 +35,7 @@ const submit = () => form.put('/dashboard/payroll/settings');
         <div class="mt-6 flex items-center justify-between gap-3"><h3 class="font-bold">Aturan Potongan Keterlambatan</h3><button type="button" class="secondary" @click="form.rules.push({ from: 1, to: null, amount: 0 })"><Plus class="h-4 w-4" /> Tambah Aturan</button></div>
         <p class="muted mt-2 text-sm">Satu aturan sesuai total menit terlambat berlaku per hari. Rentang tidak boleh tumpang tindih; kosongkan batas akhir untuk tanpa batas.</p>
         <div v-if="!form.rules.length" class="empty mt-4">Belum ada aturan potongan.</div>
-        <div v-for="(rule, index) in form.rules" :key="index" class="rule mt-3"><label>Dari menit<input v-model.number="rule.from" type="number" min="1" max="1440" /></label><label>Sampai menit<input v-model.number="rule.to" type="number" min="1" max="1440" placeholder="Tanpa batas" /></label><label>Potongan (Rp)<input v-model.number="rule.amount" type="number" min="0" /></label><button type="button" class="remove" :aria-label="`Hapus aturan ${index + 1}`" @click="form.rules.splice(index, 1)"><Trash2 class="h-4 w-4" /></button></div>
+        <div v-for="(rule, index) in form.rules" :key="index" class="rule mt-3"><label>Dari menit<input v-model.number="rule.from" type="number" min="1" max="1440" /></label><label>Sampai menit<input v-model.number="rule.to" type="number" min="1" max="1440" placeholder="Tanpa batas" /></label><label>Potongan (Rp)<CurrencyInput v-model="rule.amount" empty-as="zero" /></label><button type="button" class="remove" :aria-label="`Hapus aturan ${index + 1}`" @click="form.rules.splice(index, 1)"><Trash2 class="h-4 w-4" /></button></div>
         </section>
         <section class="panel"><h2><Calculator class="h-5 w-5 text-amber-600" /> Simulasi Potongan</h2><p class="muted mt-2 text-sm">Contoh perhitungan berdasarkan aturan yang sedang diisi.</p><label class="mt-5 block">Jam absen contoh<input v-model="actual" type="time" /></label><div class="summary mt-5"><span>Keterlambatan</span><strong>{{ simulation.late }} menit</strong></div><div class="summary mt-2"><span>Potongan</span><strong>{{ money(simulation.amount) }}</strong></div></section>
     </div>

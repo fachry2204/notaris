@@ -18,6 +18,7 @@ import TaxEstimate from "@/Components/TaxEstimate.vue";
 import NjopReceipt from "@/Components/NjopReceipt.vue";
 import DocumentTermsField from "@/Components/DocumentTermsField.vue";
 import { readTaxEstimate, updateTaxEstimate, updateNjopReceipt } from "@/Utils/taxEstimate";
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 
 const props = defineProps<{
     quotation: any | null;
@@ -487,10 +488,9 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                                 <span class="text-sm text-slate-500"
                                     >Diskon</span
                                 >
-                                <input
-                                    v-model.number="form.discount"
-                                    type="number"
-                                    min="0"
+                                <CurrencyInput
+                                    v-model="form.discount"
+                                    empty-as="zero"
                                     :max="subtotal"
                                     class="h-10 rounded-xl border-slate-200 text-right text-sm font-bold"
                                 />
