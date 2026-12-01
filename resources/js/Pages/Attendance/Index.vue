@@ -10,6 +10,7 @@ import {
     TimerOff,
     Trash2,
     UserCheck,
+    UserX,
     Settings,
     Users,
 } from "@lucide/vue";
@@ -135,18 +136,19 @@ const cardStatusStyle = (x: any) => {
             <!-- Manager Stats cards -->
             <div
                 v-if="isManager"
-                class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+                class="attendance-stats grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5"
             >
                 <StatCard
                     v-for="x in ([
                         { l: 'Total Pegawai', filter: 'staff', v: stats.totalStaff, i: Users, tone: 'neutral', n: 'Pegawai wajib absen' },
                         { l: 'Hadir Hari Ini', filter: 'present', v: stats.present, i: UserCheck, tone: 'success', n: 'Sudah check-in' },
+                        { l: 'Tidak Hadir', filter: 'absent', v: stats.absent, i: UserX, tone: 'danger', n: 'Belum check-in' },
                         { l: 'Datang Terlambat', filter: 'late', v: stats.late, i: Clock3, tone: 'warning', n: 'Melewati jam masuk' },
                         { l: 'Belum Check-out', filter: 'not_checked_out', v: stats.notCheckedOut, i: TimerOff, tone: 'info', n: 'Masih tercatat bekerja' },
                     ] as const)"
-                    :key="x.l" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone"
-                    interactive :selected="x.filter !== 'staff' && attendanceFilter === x.filter"
-                    @activate="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : router.get('/dashboard/pegawai/absensi', { filter: attendanceFilter === x.filter ? '' : x.filter })"
+                    :key="x.l" :label="x.l" :value="x.v" :note="x.n" :icon="x.i" :tone="x.tone" :max-size="16"
+                    :interactive="x.filter !== 'absent'" :selected="x.filter !== 'staff' && x.filter !== 'absent' && attendanceFilter === x.filter"
+                    @activate="x.filter === 'staff' ? router.get('/dashboard/pegawai/data') : x.filter === 'absent' ? null : router.get('/dashboard/pegawai/absensi', { filter: attendanceFilter === x.filter ? '' : x.filter })"
                 />
             </div>
 
@@ -452,3 +454,9 @@ const cardStatusStyle = (x: any) => {
         </main>
     </AppLayout>
 </template>
+
+<style scoped>
+.attendance-stats :deep(.ds-stat) { padding: 0.75rem 0.9rem; }
+.attendance-stats :deep(.ds-stat p.mt-1) { margin-top: 0.125rem; }
+@media (min-width: 768px) { .attendance-stats :deep(.ds-stat) { padding: 0.75rem 1rem; } }
+</style>

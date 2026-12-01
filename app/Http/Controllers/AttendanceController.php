@@ -116,6 +116,7 @@ class AttendanceController extends Controller
                 'present' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->where('status', 'Hadir')->count(),
                 'late' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereRaw('TIME_TO_SEC(TIME(checkIn)) > ?', [$lateThreshold])->count(),
                 'notCheckedOut' => DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNull('checkOut')->count(),
+                'absent' => max(0, $eligibleStaffIds->count() - DB::table('attendance')->whereIn('staffId', $eligibleStaffIds)->whereDate('date', today())->whereNotNull('checkIn')->distinct()->count('staffId')),
                 'totalStaff' => $eligibleStaffIds->count(),
             ],
         ]);
