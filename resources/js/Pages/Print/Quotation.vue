@@ -6,7 +6,8 @@ import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 
-defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
+const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
+const hasBank = computed(() => Boolean(props.finance && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {
@@ -109,6 +110,16 @@ const date = (value: any) =>
             <div class="flex w-full min-w-0 flex-col gap-5">
                 <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
                 <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
+                <template v-if="hasBank && !quotation.notes">
+    <section class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
+            <h4 class="font-black">Rekening Pembayaran</h4>
+            <div class="mt-2 space-y-2">
+                <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
+                <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
+                <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
+            </div>
+        </section>
+                </template>
             </div>
             <dl class="w-full space-y-2 text-sm">
                 <div class="flex justify-between">
@@ -131,31 +142,27 @@ const date = (value: any) =>
                 </div>
             </dl>
         </div>
-        <section class="quotation-closing mt-5">
-        <div class="flex w-full flex-col gap-3 sm:col-start-2">
-            <section
-                v-if="finance && (finance.bankName || finance.accountNumber || finance.accountName)"
-                class="quotation-bank mt-3 w-full break-words rounded-xl border p-3 text-xs"
-            >
-                <h4 class="font-black">Rekening Pembayaran</h4>
-                <div class="mt-2 space-y-2">
-                    <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance.bankName || "-" }}</p></div>
-                    <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance.accountNumber || "-" }}</p></div>
-                    <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance.accountName || "-" }}</p></div>
-                </div>
-            </section>
-            <div class="document-signoff flex justify-end">
-                <div class="w-full max-w-60 text-center text-xs">
-                    <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
-                    <p>Hormat kami,</p>
-                    <div class="h-8" aria-hidden="true"></div>
-                    <p class="border-t pt-2 font-black">{{ quotation.picName }}</p>
-                    <p class="text-xs text-slate-500">PIC Quotation</p>
-                </div>
+        <div v-if="hasBank && quotation.notes" class="mt-5 grid grid-cols-1 items-start sm:grid-cols-[minmax(0,1fr)_16rem]">
+            <div></div>
+            <section class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
+        <h4 class="font-black">Rekening Pembayaran</h4>
+        <div class="mt-2 space-y-2">
+            <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
+            <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
+            <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
+        </div>
+    </section>
+        </div>
+        </PrintBodyFrame>
+        <div class="document-signoff mb-6 mt-auto flex justify-end">
+            <div class="w-full max-w-60 text-center text-xs">
+                <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
+                <p>Hormat kami,</p>
+                <div class="h-8" aria-hidden="true"></div>
+                <p class="border-t pt-2 font-black">{{ quotation.picName }}</p>
+                <p class="text-xs text-slate-500">PIC Quotation</p>
             </div>
         </div>
-        </section>
-        </PrintBodyFrame>
         <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
         <button
             onclick="window.print()"
