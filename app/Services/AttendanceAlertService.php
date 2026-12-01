@@ -26,7 +26,7 @@ class AttendanceAlertService
     /** @return array{notified: bool, absent: int} */
     public function reportAbsentees(CarbonInterface $now): array
     {
-        if ($now->format('H:i') < self::ABSENT_CUTOFF) return ['notified' => false, 'absent' => 0];
+        if ($now->format('H:i') < $this->cutoff()) return ['notified' => false, 'absent' => 0];
 
         $day = $now->format('Y-m-d');
         if ($this->lastReportedDay() === $day) return ['notified' => false, 'absent' => 0];
@@ -60,6 +60,12 @@ class AttendanceAlertService
             ->whereNotIn('s.id', $checkedIn)
             ->orderBy('u.fullName')
             ->pluck('u.fullName');
+    }
+
+    /** Batas waktu laporan, diatur admin di Pengaturan Absensi. */
+    public function cutoff(): string
+    {
+        return (string) (app(AttendanceSettingsService::class)->read()['absent_report_time'] ?? self::ABSENT_CUTOFF);
     }
 
     private function lastReportedDay(): ?string

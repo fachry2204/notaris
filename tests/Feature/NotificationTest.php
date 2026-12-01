@@ -113,4 +113,16 @@ class NotificationTest extends TestCase
         $this->assertStringNotContainsString('Pegawai Sudah Absen', (string) $notification->body);
         $this->assertSame(1, DB::table('app_notifications')->where('recipient', 'admin:ntf-admin-c')->where('type', 'attendance-absent')->count());
     }
+
+    public function test_absent_report_cutoff_follows_attendance_settings(): void
+    {
+        DB::table('app_settings')->updateOrInsert(
+            ['settings_key' => 'ATTENDANCE_SETTINGS'],
+            ['id' => 'ntf-attendance-settings', 'settings_value' => json_encode(['absent_report_time' => '13:30']), 'created_at' => now(), 'updated_at' => now()],
+        );
+
+        $service = app(\App\Services\AttendanceAlertService::class);
+        $this->assertSame('13:30', $service->cutoff());
+        $this->assertFalse($service->reportAbsentees(now('Asia/Jakarta')->setTime(12, 45))['notified']);
+    }
 }
