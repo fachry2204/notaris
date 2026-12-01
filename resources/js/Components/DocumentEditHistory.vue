@@ -17,6 +17,8 @@ const date = (input: string) => {
 const isPayment = (entry: { changes: Array<{ field: string; before: any }> }) =>
     entry.changes?.some(change => change.field === 'paymentAmount')
     && entry.changes.every(change => change.before === null || change.before === undefined || change.before === '');
+// Entri pembuatan dokumen hanya menampilkan "Membuat Baru", tanpa rincian field.
+const isCreation = (entry: { reason?: string }) => /dibuat\.?$/i.test(String(entry.reason || '').trim());
 const paymentValue = (change: { field: string; after: any }) => {
     if (change.field === 'paymentDate') return String(change.after || '').replace(/^(\d{4})-(\d{2})-(\d{2}).*$/, '$3-$2-$1') || '—';
     return value(change.after, change.field);
@@ -32,7 +34,7 @@ const paymentValue = (change: { field: string; after: any }) => {
             <span class="absolute -left-[7px] top-6 h-3 w-3 rounded-full border-2 border-white" :class="index === 0 ? 'bg-orange-500 ring-2 ring-orange-300' : 'bg-slate-300'" />
             <div class="document-history-entry mt-2 rounded-xl p-4 text-sm" :class="index === 0 ? 'bg-orange-50' : 'border-b border-slate-100'">
             <div class="flex flex-wrap items-center justify-between gap-2"><strong class="flex items-center gap-2"><span class="grid h-9 w-9 place-items-center rounded-xl border border-orange-200 bg-white"><Pencil class="h-4 w-4 text-orange-600" /></span>{{ entry.actor_name }}</strong><time class="flex items-center gap-1 text-slate-500"><CalendarDays class="h-4 w-4" />{{ date(entry.created_at) }}</time></div>
-            <p v-if="!entry.changes?.length" class="mt-2 whitespace-pre-wrap"><strong>Aktivitas:</strong> {{ entry.reason }}</p>
+            <p v-if="!entry.changes?.length || isCreation(entry)" class="mt-2 whitespace-pre-wrap"><strong>Aktivitas:</strong> {{ isCreation(entry) ? 'Membuat Baru' : entry.reason }}</p>
             <div v-if="isPayment(entry)" class="document-history-payment mt-3 border-t pt-3">
                 <h3 class="font-bold">Pembayaran</h3>
                 <dl class="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
@@ -42,13 +44,13 @@ const paymentValue = (change: { field: string; after: any }) => {
                     </template>
                 </dl>
             </div>
-            <template v-else>
+            <template v-else-if="!isCreation(entry)">
             <div v-for="(change, index) in entry.changes" :key="index" class="mt-3 border-t pt-3">
                 <p class="font-bold">{{ labels[change.field] || change.field }}</p>
                 <div class="mt-1 grid gap-2 sm:grid-cols-2"><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sebelumnya: </span>{{ value(change.before, change.field) }}</p><p class="whitespace-pre-wrap break-words"><span class="text-slate-500">Sesudah: </span>{{ value(change.after, change.field) }}</p></div>
             </div>
             </template>
-            <p v-if="entry.changes?.length" class="mt-3 whitespace-pre-wrap break-words"><strong>Alasan perubahan:</strong> {{ entry.reason || 'Tidak dicatat' }}</p>
+            <p v-if="entry.changes?.length && !isCreation(entry)" class="mt-3 whitespace-pre-wrap break-words"><strong>Alasan perubahan:</strong> {{ entry.reason || 'Tidak dicatat' }}</p>
             </div>
         </div>
     </section>
