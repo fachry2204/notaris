@@ -88,7 +88,7 @@ const date = (value: any) =>
         </section>
         <h2 class="mt-8 text-xs font-black">{{ quotation.subject }}</h2>
         <div class="mt-5 overflow-x-auto">
-        <table class="document-items-table w-full text-left text-xs">
+        <table class="document-items-table quotation-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="p-3">No.</th>
@@ -173,6 +173,8 @@ const date = (value: any) =>
 .document-signoff { break-inside: avoid; }
 .signature-qr { margin: 0 auto 8px; }
 .quotation-totals, .quotation-bank { break-inside: avoid; }
+.quotation-items-table > thead > tr > th,
+.quotation-items-table > tbody > tr > td { padding: 4px 8px; font-size: 11px; line-height: 1.35; vertical-align: middle; }
 .quotation-tail :deep(.document-text-box) { break-inside: auto; }
 .quotation-closing { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; gap: 20px; break-inside: avoid; }
 @media (min-width: 640px), print { .quotation-closing { grid-template-columns: minmax(0, 1fr) 190px; } }
