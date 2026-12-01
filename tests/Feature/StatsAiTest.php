@@ -126,4 +126,25 @@ class StatsAiTest extends TestCase
             ->assertForbidden();
         Http::assertNothingSent();
     }
+
+    public function test_gemini_failures_explain_what_to_do(): void
+    {
+        $cases = [
+            [400, ['error' => ['code' => 400, 'message' => 'API key not valid. Please pass a valid API key.']], 'API key Gemini tidak valid'],
+            [403, ['error' => ['code' => 403, 'message' => 'denied']], 'API key Gemini tidak valid'],
+            [404, ['error' => ['code' => 404, 'message' => 'model not found']], 'Model Gemini yang dipilih tidak tersedia'],
+            [429, ['error' => ['code' => 429, 'message' => 'quota']], 'Kuota Gemini habis'],
+            [500, ['error' => ['code' => 500, 'message' => 'oops']], 'status 500'],
+        ];
+        foreach ($cases as [$status, $body, $expected]) {
+            $this->flushSession();
+            $this->setGemini(true, 'unit-test-key');
+            Http::swap(new \Illuminate\Http\Client\Factory()); // stub lama tidak boleh menimpa stub kasus ini
+            Http::fake(['generativelanguage.googleapis.com/*' => Http::response($body, $status)]);
+
+            $response = $this->withSession($this->admin())->post('/dashboard/stats/ai-assessment');
+            $response->assertSessionHasErrors('ai');
+            $this->assertStringContainsString($expected, (string) session('errors')->first('ai'));
+        }
+    }
 }

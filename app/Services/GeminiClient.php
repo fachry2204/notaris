@@ -52,13 +52,13 @@ class GeminiClient
 
         $response = Http::withHeaders(['x-goog-api-key' => $config['apiKey']])
             ->timeout(60)
-            ->post('https://generativelanguage.googleapis.com/v1beta/models/'.$config['model'].':generateContent', [
+            ->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$config['model'].':generateContent', [
                 'contents' => [['parts' => [['text' => $prompt]]]],
                 'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => $temperature],
             ]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException('Gemini belum dapat memberi penilaian (status '.$response->status().'). Coba lagi beberapa saat.');
+            throw new \RuntimeException($this->failureMessage($response->status(), (string) data_get($response->json(), 'error.message', '')));
         }
 
         $decoded = json_decode((string) data_get($response->json(), 'candidates.0.content.parts.0.text', ''), true);
@@ -67,5 +67,16 @@ class GeminiClient
         }
 
         return ['model' => $config['model'], 'data' => $decoded];
+    }
+
+    /** Pesan yang menjelaskan tindakan yang perlu dilakukan, bukan sekadar kode status. */
+    private function failureMessage(int $status, string $apiMessage): string
+    {
+        return match (true) {
+            in_array($status, [401, 403], true), $status === 400 && stripos($apiMessage, 'API key') !== false => 'API key Gemini tidak valid atau tidak punya izin. Periksa di Pengaturan → API Gemini.',
+            $status === 404 => 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini.',
+            $status === 429 => 'Kuota Gemini habis atau terlalu banyak permintaan. Coba lagi beberapa saat atau periksa kuota API key.',
+            default => 'Gemini belum dapat memberi penilaian (status '.$status.'). Coba lagi beberapa saat.',
+        };
     }
 }

@@ -7,6 +7,8 @@ type NotificationItem = { id: string; type: string; title: string; body: string 
 const props = withDefaults(defineProps<{ variant?: "default" | "dark" }>(), { variant: "default" });
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
+const trigger = ref<HTMLButtonElement | null>(null);
+const panelStyle = ref<Record<string, string>>({});
 const items = ref<NotificationItem[]>([]);
 const unread = ref(0);
 const publicKey = ref<string | null>(null);
@@ -80,9 +82,23 @@ const openItem = async (item: NotificationItem) => {
     else await load();
 };
 
+// Panel diposisikan dari tombolnya agar selalu muat di layar (termasuk di mobile), tidak terpotong di tepi.
+const placePanel = () => {
+    const button = trigger.value;
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    const gutter = 16;
+    const width = Math.min(352, window.innerWidth - gutter * 2);
+    const left = Math.max(gutter, Math.min(rect.right - width, window.innerWidth - width - gutter));
+    panelStyle.value = { top: `${Math.round(rect.bottom + 8)}px`, left: `${Math.round(left)}px`, width: `${Math.round(width)}px` };
+};
+
 const toggle = async () => {
     open.value = !open.value;
-    if (open.value) await load();
+    if (open.value) {
+        placePanel();
+        await load();
+    }
 };
 
 const onDocumentClick = (event: MouseEvent) => {
@@ -94,16 +110,19 @@ onMounted(() => {
     void load();
     timer = window.setInterval(load, 60000);
     document.addEventListener("click", onDocumentClick);
+    window.addEventListener("resize", placePanel);
 });
 onBeforeUnmount(() => {
     if (timer) window.clearInterval(timer);
     document.removeEventListener("click", onDocumentClick);
+    window.removeEventListener("resize", placePanel);
 });
 </script>
 
 <template>
     <div ref="root" class="relative">
         <button
+            ref="trigger"
             type="button"
             :class="props.variant === 'dark' ? 'relative grid h-11 w-11 place-items-center rounded-xl text-white transition hover:bg-white/15' : 'relative grid h-9 w-9 place-items-center rounded-lg text-stone-600 transition hover:bg-stone-100 hover:text-stone-900'"
             title="Notifikasi"
@@ -115,7 +134,7 @@ onBeforeUnmount(() => {
             <span v-if="unread > 0" class="absolute -right-0.5 -top-0.5 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#EAB308] px-1 text-[10px] font-black leading-none text-stone-900 ring-2 ring-white">{{ unread > 9 ? "9+" : unread }}</span>
         </button>
 
-        <div v-if="open" class="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#EAE3D2] bg-white shadow-xl">
+        <div v-if="open" class="fixed z-50 overflow-hidden rounded-2xl border border-[#EAE3D2] bg-white shadow-xl" :style="panelStyle">
             <div class="flex items-center justify-between gap-2 border-b border-[#EAE3D2] px-4 py-3">
                 <p class="font-serif text-sm font-black text-stone-900">Notifikasi</p>
                 <button v-if="unread > 0" type="button" class="inline-flex items-center gap-1 text-xs font-bold text-[#8A6420] hover:underline" @click="markAllRead">
@@ -139,7 +158,7 @@ onBeforeUnmount(() => {
                             <span v-if="!item.readAt" class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#EAB308]" aria-label="Belum dibaca" />
                             <div class="min-w-0">
                                 <p class="text-sm font-bold text-stone-900" :class="item.readAt ? '' : 'pl-0'">{{ item.title }}</p>
-                                <p v-if="item.body" class="mt-0.5 line-clamp-2 text-xs text-stone-600">{{ item.body }}</p>
+                                <p v-if="item.body" class="mt-0.5 line-clamp-3 text-xs text-stone-600">{{ item.body }}</p>
                                 <p class="mt-1 text-[11px] text-stone-400">{{ timeLabel(item.createdAt) }}</p>
                             </div>
                         </div>

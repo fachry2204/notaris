@@ -94,6 +94,23 @@ class AppNotifier
 
     private function pushToDevices(Collection $recipients, string $title, string $body, ?string $url): void
     {
+        // Pustaka Web Push memicu E_USER_NOTICE bila GMP/BCMath tidak terpasang (hanya saran kecepatan). Laravel mengubah
+        // notice menjadi exception sehingga push batal diam-diam, jadi notice ini saja yang diabaikan selama proses kirim.
+        $previous = null;
+        $previous = set_error_handler(function (int $level, string $message, string $file = '', int $line = 0) use (&$previous) {
+            if ($level === E_USER_NOTICE && str_contains($message, 'GMP or BCMath')) return true;
+
+            return $previous ? (bool) $previous($level, $message, $file, $line) : false;
+        });
+        try {
+            $this->sendPush($recipients, $title, $body, $url);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    private function sendPush(Collection $recipients, string $title, string $body, ?string $url): void
+    {
         $subscriptions = DB::table('push_subscriptions')->whereIn('recipient', $recipients->all())->get();
         if ($subscriptions->isEmpty()) return;
 

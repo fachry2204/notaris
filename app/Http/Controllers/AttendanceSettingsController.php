@@ -31,6 +31,10 @@ class AttendanceSettingsController extends Controller
             'office_latitude'=>'nullable|required_with:office_longitude|numeric|between:-90,90',
             'office_longitude'=>'nullable|required_with:office_latitude|numeric|between:-180,180',
             'office_radius_meters'=>'required|integer|min:1|max:10000',
+        ], [
+            'workdays.min'=>'Pilih minimal satu hari kerja.', 'workdays.array'=>'Pilihan hari kerja tidak valid.', 'workdays.max'=>'Pilihan hari kerja tidak valid.',
+            'workdays.*.integer'=>'Pilihan hari kerja tidak valid.', 'workdays.*.between'=>'Pilihan hari kerja tidak valid.',
+            'absent_report_time.date_format'=>'Batas laporan pegawai belum absen harus berformat jam, misalnya 12:00.',
         ]);
         $data['absent_report_time'] = $data['absent_report_time'] ?? '12:00';
         $data['workdays'] = array_values(array_unique(array_map('intval', $data['workdays'] ?? [1,2,3,4,5])));

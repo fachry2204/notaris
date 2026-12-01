@@ -88,4 +88,19 @@ class AttendanceSettingsTest extends TestCase
         $row=collect($response->viewData('page')['props']['rows'])->firstWhere('id','attendance-clock-user');
         $this->assertSame(1,(int)$row->lateDays);
     }
+
+    public function test_workdays_must_have_at_least_one_day_with_a_clear_message(): void
+    {
+        $response = $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings', [...$this->policy(), 'workdays' => []]);
+        $response->assertSessionHasErrors('workdays');
+        $this->assertSame('Pilih minimal satu hari kerja.', session('errors')->first('workdays'));
+    }
+
+    public function test_workdays_and_absent_report_time_are_saved_and_normalized(): void
+    {
+        $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings', [...$this->policy(), 'workdays' => [6, 1, 1, 3], 'absent_report_time' => '13:30'])->assertSessionHasNoErrors();
+        $saved = json_decode((string) DB::table('app_settings')->where('settings_key', 'ATTENDANCE_SETTINGS')->value('settings_value'), true);
+        $this->assertSame([1, 3, 6], $saved['workdays']);
+        $this->assertSame('13:30', $saved['absent_report_time']);
+    }
 }
