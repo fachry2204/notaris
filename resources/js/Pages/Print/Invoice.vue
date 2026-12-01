@@ -146,7 +146,15 @@ const date = (value: any) => {
                 </section>
         </div>
         <div class="invoice-summary-column space-y-5">
-            <section class="invoice-payment-summary rounded-xl border p-3 text-xs" aria-label="Ringkasan pembayaran">
+            <section class="invoice-payment-summary relative rounded-xl border p-3 text-xs" aria-label="Ringkasan pembayaran">
+                <div
+                    v-if="invoice.status === 'Lunas'"
+                    class="invoice-lunas-stamp pointer-events-none absolute -right-2 -top-4 -rotate-6 rounded-lg border-[3px] border-double border-red-600 bg-white/80 px-2.5 py-0.5 text-sm font-black uppercase tracking-[0.2em] text-red-600 opacity-90"
+                    role="img"
+                    aria-label="Lunas"
+                >
+                    Lunas
+                </div>
             <dl>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <dt>Total Invoice</dt>
