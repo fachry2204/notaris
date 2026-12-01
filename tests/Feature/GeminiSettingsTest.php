@@ -36,7 +36,7 @@ class GeminiSettingsTest extends TestCase
         $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasErrors('gemini.model');
     }
 
-    public function test_gemini_api_key_is_stored_encrypted_and_read_back_in_plain_text_for_the_form(): void
+    public function test_gemini_api_key_is_stored_encrypted_and_never_sent_back_in_plain_text(): void
     {
         $payload = $this->settingsPayload();
         $payload['gemini'] = ['enabled' => true, 'model' => 'gemini-2.5-flash', 'apiKey' => 'AIza-rahasia-uji'];
@@ -46,7 +46,44 @@ class GeminiSettingsTest extends TestCase
         $this->assertStringStartsWith('encrypted:', $stored['gemini']['apiKey']);
         $this->assertStringNotContainsString('AIza-rahasia-uji', json_encode($stored));
 
-        $this->withSession($this->admin)->get('/dashboard/settings')
-            ->assertInertia(fn ($page) => $page->where('settings.gemini.apiKey', 'AIza-rahasia-uji')->where('settings.gemini.model', 'gemini-2.5-flash'));
+        $page = $this->withSession($this->admin)->get('/dashboard/settings');
+        $page->assertInertia(fn ($inertia) => $inertia->where('settings.gemini.apiKey', '••••••••••••')->where('settings.gemini.model', 'gemini-2.5-flash'));
+        $page->assertDontSee('AIza-rahasia-uji', false);
+    }
+
+    public function test_unchanged_mask_keeps_the_secret_blank_removes_it_and_new_text_replaces_it(): void
+    {
+        $mask = '••••••••••••';
+        $payload = $this->settingsPayload();
+        $payload['gemini'] = ['enabled' => true, 'model' => 'gemini-2.5-flash', 'apiKey' => 'AIza-rahasia-uji'];
+        $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasNoErrors();
+
+        $payload['gemini']['apiKey'] = $mask; // form dikirim tanpa mengubah kolom rahasia
+        $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasNoErrors();
+        $this->assertSame('AIza-rahasia-uji', app(\App\Services\GeminiClient::class)->config()['apiKey']);
+
+        $payload['gemini']['apiKey'] = 'AIza-kunci-baru';
+        $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasNoErrors();
+        $this->assertSame('AIza-kunci-baru', app(\App\Services\GeminiClient::class)->config()['apiKey']);
+
+        $payload['gemini']['apiKey'] = '';
+        $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasNoErrors();
+        $this->assertSame('', app(\App\Services\GeminiClient::class)->config()['apiKey']);
+    }
+
+    public function test_email_password_and_whatsapp_token_are_masked_too(): void
+    {
+        $payload = $this->settingsPayload();
+        $payload['email'] = [...($payload['email'] ?? []), 'appPassword' => 'sandi-email-uji'];
+        $payload['whatsapp'] = [...($payload['whatsapp'] ?? []), 'apiToken' => 'token-wa-uji'];
+        $this->withSession($this->admin)->put('/dashboard/settings', $payload)->assertSessionHasNoErrors();
+
+        $page = $this->withSession($this->admin)->get('/dashboard/settings');
+        $page->assertInertia(fn ($inertia) => $inertia->where('settings.email.appPassword', '••••••••••••')->where('settings.whatsapp.apiToken', '••••••••••••'));
+        $page->assertDontSee('sandi-email-uji', false)->assertDontSee('token-wa-uji', false);
+
+        $stored = json_decode(DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value'), true);
+        $this->assertStringStartsWith('encrypted:', $stored['email']['appPassword']);
+        $this->assertStringStartsWith('encrypted:', $stored['whatsapp']['apiToken']);
     }
 }

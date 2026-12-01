@@ -14,6 +14,10 @@ class SettingsController extends Controller
 {
     private const KEY = 'GLOBAL_APP_SETTINGS';
 
+    /** Rahasia tidak pernah dikirim ke browser; yang tampil hanya penanda ini bila sudah tersimpan. */
+    private const SECRET_MASK = '••••••••••••';
+    private const SECRET_FIELDS = [['email', 'appPassword'], ['whatsapp', 'apiToken'], ['gemini', 'apiKey']];
+
     public function index(DocumentNumberService $numbers)
     {
         return Inertia::render('Settings', [
@@ -53,7 +57,7 @@ class SettingsController extends Controller
                         'trackingPlaceholder' => 'Nomor berkas / nomor HP / email',
                     ],
                 ],
-                $this->read(),
+                $this->maskSecrets($this->read()),
             ),
             'admins' => DB::table('user')
                 ->whereIn('role', ['ADMINISTRATOR', 'PIMPINAN'])
@@ -139,6 +143,12 @@ class SettingsController extends Controller
         $data['documentNumbers'] = collect($data['documentNumbers'])
             ->map(fn (string $prefix) => strtoupper(trim($prefix)))
             ->all();
+        // Penanda yang tidak diubah berarti rahasia lama tetap dipakai; kosong berarti dihapus; teks baru menggantikan.
+        foreach (self::SECRET_FIELDS as [$section, $key]) {
+            if (($data[$section][$key] ?? null) === self::SECRET_MASK) {
+                unset($data[$section][$key]);
+            }
+        }
         $next = array_replace_recursive($current, $data);
         $this->encryptSecrets($next);
 
@@ -193,6 +203,15 @@ class SettingsController extends Controller
             return response()->json(['message' => 'Pengiriman gagal. Periksa konfigurasi yang tersimpan dan koneksi layanan, lalu coba lagi.'], 422);
         }
         return response()->json(['message' => 'Permintaan pengiriman diterima. Periksa kotak masuk penerima untuk memastikan pesan telah sampai.']);
+    }
+
+    private function maskSecrets(array $settings): array
+    {
+        foreach (self::SECRET_FIELDS as [$section, $key]) {
+            $settings[$section][$key] = (string) ($settings[$section][$key] ?? '') === '' ? '' : self::SECRET_MASK;
+        }
+
+        return $settings;
     }
 
     private function read(): array

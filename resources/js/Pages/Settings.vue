@@ -352,7 +352,7 @@ const save = () =>
                         <div class="space-y-2">
                             <label for="gemini-api-key" class="block text-sm font-bold">API Key Gemini</label>
                             <input id="gemini-api-key" v-model="f.gemini.apiKey" type="password" autocomplete="off" placeholder="AIza…" class="field" />
-                            <p class="text-xs text-stone-600">Kunci disimpan terenkripsi di server.</p>
+                            <p class="text-xs text-stone-600">Kunci disimpan terenkripsi dan tidak ditampilkan lagi. Ketik key baru untuk mengganti, atau kosongkan untuk menghapus.</p>
                             <p v-if="f.errors['gemini.apiKey']" role="alert" class="text-sm text-red-700">{{ f.errors['gemini.apiKey'] }}</p>
                         </div>
                         <div class="space-y-2">
@@ -655,6 +655,9 @@ const save = () =>
                                 class="field"
                             />
                             <span class="mt-1 block text-xs text-slate-500">
+                                Password tersimpan tidak ditampilkan lagi: ketik yang baru untuk mengganti, kosongkan untuk menghapus.
+                            </span>
+                            <span class="mt-1 block text-xs text-slate-500">
                                 Gunakan App Password Google, bukan password akun
                                 Gmail.
                             </span>
@@ -919,6 +922,7 @@ const save = () =>
                             class="field"
                             :class="{ 'opacity-50': !f.whatsapp.enabled }"
                         />
+                        <p class="text-xs text-slate-500">Token tersimpan tidak ditampilkan lagi: ketik yang baru untuk mengganti, kosongkan untuk menghapus.</p>
                         <div class="space-y-2 border-t border-slate-200 pt-4">
                             <label for="test-whatsapp" class="input-label">Nomor WhatsApp tujuan uji</label>
                             <input id="test-whatsapp" v-model="testRecipient.whatsapp" type="tel" inputmode="tel" placeholder="628123456789" class="field" />
