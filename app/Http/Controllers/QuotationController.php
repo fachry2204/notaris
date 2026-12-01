@@ -224,10 +224,18 @@ class QuotationController extends Controller
 
     public function print(string $id)
     {
+        $storedSettings = DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value');
+        $settings = $storedSettings ? json_decode($storedSettings, true) ?: [] : [];
+
         return Inertia::render('Print/Quotation', [
             'verificationUrl' => DocumentVerificationController::url('quotation', $id),
             'quotation' => $this->findQuotation($id),
             'items' => DB::table('quotation_item')->where('quotationId', $id)->orderBy('sortOrder')->get(),
+            'finance' => [
+                'bankName' => $settings['finance']['bankName'] ?? '',
+                'accountNumber' => $settings['finance']['accountNumber'] ?? '',
+                'accountName' => $settings['finance']['accountName'] ?? '',
+            ],
         ]);
     }
 

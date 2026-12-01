@@ -6,7 +6,7 @@ import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 
-defineProps<{ quotation: any; items: any[]; verificationUrl: string }>();
+defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
 const money = (value: any) =>
     new Intl.NumberFormat("id-ID", {
@@ -131,6 +131,17 @@ const date = (value: any) =>
         <section class="quotation-closing mt-5">
         <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" compact />
         <div v-else></div>
+        <section
+            v-if="finance && (finance.bankName || finance.accountNumber || finance.accountName)"
+            class="quotation-bank mt-3 w-full break-words rounded-xl border p-3 text-xs"
+        >
+            <h4 class="font-black">Rekening Pembayaran</h4>
+            <div class="mt-2 space-y-2">
+                <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance.bankName || "-" }}</p></div>
+                <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance.accountNumber || "-" }}</p></div>
+                <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance.accountName || "-" }}</p></div>
+            </div>
+        </section>
         <div class="document-signoff flex justify-end">
             <div class="w-full max-w-60 text-center text-xs">
                 <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
