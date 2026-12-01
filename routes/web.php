@@ -56,6 +56,10 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/menu', fn () => \Inertia\Inertia::render('Menu/Index'))->name('menu.index');
     Route::get('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/dashboard/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/dashboard/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/dashboard/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/dashboard/notifications/push-subscription', [\App\Http\Controllers\NotificationController::class, 'subscribe'])->middleware('throttle:30,1')->name('notifications.subscribe');
     Route::put('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
     Route::get('/dashboard/clients/new', [ClientController::class, 'create'])->name('clients.create');
     Route::get('/dashboard/clients/{id}/deletion-check', [ClientController::class, 'deletionCheck'])->name('clients.deletion-check');

@@ -13,6 +13,8 @@ use RuntimeException;
 
 class QuotationController extends Controller
 {
+    use \App\Http\Controllers\Concerns\NotifiesManagers;
+
     private const STATUSES = ['Draft', 'Diterbitkan', 'Dikirim', 'Disetujui', 'Ditolak', 'Kedaluwarsa', 'Dibatalkan', 'Invoice Terbuat'];
 
     public function __construct(private readonly DocumentNumberService $numbers) {}
@@ -75,6 +77,8 @@ class QuotationController extends Controller
 
             return $id;
         });
+
+        $this->notifyManagers($request, 'quotation', 'Quotation baru dibuat', $this->actorName($request).' membuat quotation '.DB::table('quotation')->where('id', $id)->value('quotationNumber'), route('quotations.show', $id));
 
         return redirect()->route('quotations.show', $id)->with('success', 'Quotation berhasil dibuat.');
     }
@@ -140,6 +144,8 @@ class QuotationController extends Controller
             DB::table('quotation_item')->where('quotationId', $id)->delete();
             $this->storeItems($id, $data['items']);
         });
+
+        $this->notifyManagers($request, 'quotation', 'Quotation diperbarui', $this->actorName($request).' memperbarui quotation '.DB::table('quotation')->where('id', $id)->value('quotationNumber'), route('quotations.show', $id));
 
         return redirect()->route('quotations.show', $id)->with('success', 'Quotation berhasil diperbarui.');
     }

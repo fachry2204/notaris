@@ -14,6 +14,8 @@ use Throwable;
 
 class InvoiceController extends Controller
 {
+    use \App\Http\Controllers\Concerns\NotifiesManagers;
+
     private const TABLES = ['badan_hukum', 'non_badan_hukum', 'ppat'];
 
     public function __construct(private readonly DocumentNumberService $numbers) {}
@@ -156,6 +158,8 @@ class InvoiceController extends Controller
             return $id;
         });
 
+        $this->notifyManagers($r, 'invoice', 'Invoice baru dibuat', $this->actorName($r).' membuat invoice '.DB::table('invoice')->where('id', $id)->value('invoiceNumber'), route('invoices.show', $id));
+
         return redirect()->route('invoices.show', $id)->with('success', 'Invoice berhasil dibuat.');
     }
 
@@ -233,6 +237,8 @@ class InvoiceController extends Controller
             $this->storeItems($id, $d['items']);
             $this->syncLinkedJobInvoiceStatus($invoice, $d['status']);
         });
+
+        $this->notifyManagers($r, 'invoice', 'Invoice diperbarui', $this->actorName($r).' memperbarui invoice '.DB::table('invoice')->where('id', $id)->value('invoiceNumber'), route('invoices.show', $id));
 
         return redirect()->route('invoices.show', $id)->with('success', 'Invoice diperbarui.');
     }

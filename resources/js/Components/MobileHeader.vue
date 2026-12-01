@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import { Bell, LogOut } from '@lucide/vue';
+import { LogOut } from '@lucide/vue';
 import TrashLink from '@/Components/TrashLink.vue';
+import NotificationBell from '@/Components/NotificationBell.vue';
 
 const page = usePage();
 const branding = computed(() => (page.props.branding || {}) as Record<string, string>);
@@ -22,7 +23,7 @@ const canManageTrash = computed(() => (page.props.auth as any)?.canManageTrash =
         </Link>
         <div v-if="canManageTrash" class="office-mobile-actions flex shrink-0 items-center gap-0.5">
             <TrashLink light />
-            <button type="button" aria-label="Notifikasi" title="Notifikasi" class="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/15"><Bell aria-hidden="true" class="h-5 w-5" /></button>
+            <NotificationBell variant="dark" />
         </div>
         <Link href="/logout" method="post" as="button" aria-label="Keluar" title="Keluar" class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-900">
             <LogOut class="h-5 w-5" />

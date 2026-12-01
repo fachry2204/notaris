@@ -14,6 +14,8 @@ use Throwable;
 
 class JobController extends Controller
 {
+    use \App\Http\Controllers\Concerns\NotifiesManagers;
+
     private const TABLES = ['badan_hukum' => 'Badan Hukum/Usaha', 'non_badan_hukum' => 'Non Badan Hukum', 'ppat' => 'PPAT'];
 
     public function __construct(private readonly DocumentNumberService $numbers) {}
@@ -241,6 +243,8 @@ class JobController extends Controller
             $this->log($request, 'CREATE_JOB', "Membuat berkas {$id}");
             return $id;
         });
+
+        $this->notifyManagers($request, 'job', 'Berkas baru didaftarkan', $this->actorName($request).' mendaftarkan berkas baru.', route('jobs.show', [$table, $id]));
 
         if ($invoiceAction === 'new') {
             return redirect()->route('invoices.create', ['job' => $id, 'type' => $table])->with('success', 'Berkas berhasil dibuat. Lengkapi invoice baru.');
@@ -703,6 +707,8 @@ class JobController extends Controller
             }
         }
         $this->log($request, 'UPDATE_JOB', "Memperbarui berkas {$old->trackingCode} ({$id})\nKolom berubah: ".($changedFields ? implode(', ', $changedFields) : 'Tidak ada perubahan pada kolom utama')."\nLampiran baru: ".count($attachments));
+
+        $this->notifyManagers($request, 'job', 'Berkas diperbarui', $this->actorName($request).' memperbarui berkas '.$old->trackingCode, route('jobs.show', [$type, $id]));
 
         if ($invoiceAction === 'new') {
             return redirect()->route('invoices.create', ['job' => $id, 'type' => $type])->with('success', 'Berkas diperbarui. Lengkapi invoice baru.');

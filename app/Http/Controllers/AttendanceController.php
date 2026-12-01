@@ -15,6 +15,8 @@ use Inertia\Inertia;
 
 class AttendanceController extends Controller
 {
+    use \App\Http\Controllers\Concerns\NotifiesManagers;
+
     private const MAX_GPS_ACCURACY_METERS = 25;
 
     public function index(Request $request)
@@ -277,6 +279,8 @@ class AttendanceController extends Controller
         });
 
         $delivery = app(\App\Services\AttendanceNotificationService::class)->send($staff->userId, $data['attendanceAction'], $notificationEvidence);
+        $actionLabel = match ($data['attendanceAction']) { 'checkout'=>'absen pulang', 'overtime-start'=>'mulai lembur', 'overtime-finish'=>'selesai lembur', default=>'absen masuk' };
+        $this->notifyManagers($request, 'attendance', 'Notifikasi absensi', $this->actorName($request).' '.$actionLabel.' pukul '.now()->format('H:i').' ('.$data['workLocationType'].')', route('attendance.index'));
 
         $message = match ($data['attendanceAction']) {
             'overtime-start' => 'Absen mulai lembur berhasil. Tekan Selesai Lembur saat pekerjaan selesai.',
@@ -302,6 +306,8 @@ class AttendanceController extends Controller
         abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN']), 403);
         $data=$request->validate(['checkIn'=>'nullable|date','checkOut'=>'nullable|date']);
         DB::table('attendance')->where('id',$id)->update([...$data,'updatedAt'=>now()]);
+        $this->notifyManagers($request, 'attendance', 'Data absensi diubah', $this->actorName($request).' memperbarui data absensi.', route('attendance.index'));
+
         return back()->with('success','Data absensi diperbarui.');
     }
 }

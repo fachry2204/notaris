@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotificationBell from "@/Components/NotificationBell.vue";
 import Icon3D from '@/Components/Icon3D.vue';
 import { Link, router, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
@@ -20,7 +21,6 @@ import {
     Settings,
     LogOut,
     Search,
-    Bell,
     UserCog,
     Menu,
     FolderOpen,
@@ -409,14 +409,7 @@ const mobile = computed(() => (isManagerRole.value ? [
                 <!-- Right: Icons & User Profile -->
                 <div class="flex items-center gap-2.5">
                     <TrashLink />
-                    <button
-                        type="button"
-                        class="relative grid h-9 w-9 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition"
-                        title="Notifikasi"
-                    >
-                        <Bell class="h-4 w-4" />
-                        <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EAB308] ring-2 ring-white"></span>
-                    </button>
+                    <NotificationBell />
 
                     <div class="mx-1 h-6 w-px bg-stone-200"></div>
 
