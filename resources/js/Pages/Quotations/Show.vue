@@ -10,7 +10,6 @@ import {
     LockKeyhole,
     Mail,
     Phone,
-    Printer,
     Receipt,
     Send,
     Trash2,
@@ -19,6 +18,7 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
+import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 
@@ -171,14 +171,12 @@ const publish = () => {
                     >
                         <Receipt class="h-3.5 w-3.5" /> Buka Invoice
                     </Link>
-                    <a
+                    <PrintLanguageButton
                         v-if="quotation.status !== 'Dibatalkan'"
-                        :href="`/print/quotation/${quotation.id}`"
-                        target="_blank"
-                        class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold"
-                    >
-                        <Printer class="h-3.5 w-3.5" /> Cetak
-                    </a>
+                        :print-url="`/print/quotation/${quotation.id}`"
+                        button-class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold"
+                        icon-class="h-3.5 w-3.5"
+                    />
                     <PdfDownloadButton :print-url="`/print/quotation/${encodeURIComponent(quotation.id)}`" :default-filename="`Quotation-${String(quotation.quotationNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <Link
                         v-if="

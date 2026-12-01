@@ -8,7 +8,6 @@ import {
     FileText,
     Mail,
     Phone,
-    Printer,
     Plus,
     Receipt,
     Send,
@@ -20,6 +19,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import DocumentEditHistory from "@/Components/DocumentEditHistory.vue";
 import RegisterClientModal from "@/Components/RegisterClientModal.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
+import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
 import { invoiceTerms } from "@/Utils/documentTerms";
 
@@ -148,11 +148,10 @@ const remove = () =>
                                 : "Kirim"
                         }}
                     </button>
-                    <a
-                        :href="`/print/invoice/${invoice.id}`"
-                        target="_blank"
-                        class="flex h-10 items-center gap-2 rounded-xl border bg-white px-4 font-bold"
-                        ><Printer class="h-4 w-4" />Cetak</a>
+                    <PrintLanguageButton
+                        :print-url="`/print/invoice/${invoice.id}`"
+                        button-class="flex h-10 items-center gap-2 rounded-xl border bg-white px-4 font-bold"
+                    />
                     <PdfDownloadButton :print-url="`/print/invoice/${encodeURIComponent(invoice.id)}`" :default-filename="`Invoice-${String(invoice.invoiceNumber).replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`" />
                     <a
                         v-if="invoice.status === 'Lunas'"
