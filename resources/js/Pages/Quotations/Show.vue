@@ -282,14 +282,14 @@ const publish = () => {
 
             <section class="grid gap-5 md:grid-cols-3">
                 <article
-                    class="rounded-3xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4"
                 >
                     <p
                         class="text-xs font-black uppercase tracking-widest text-slate-400"
                     >
                         Client
                     </p>
-                    <h2 class="mt-3 text-lg font-black">
+                    <h2 class="mt-2 text-sm font-black">
                         {{ quotation.clientName }}
                     </h2>
                     <p
@@ -306,14 +306,14 @@ const publish = () => {
                     </p>
                 </article>
                 <article
-                    class="rounded-3xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4"
                 >
                     <p
                         class="text-xs font-black uppercase tracking-widest text-slate-400"
                     >
                         PIC Quotation
                     </p>
-                    <h2 class="mt-3 flex items-center gap-2 text-lg font-black">
+                    <h2 class="mt-2 flex items-center gap-2 text-sm font-black">
                         <UserRound class="h-5 w-5 text-pink-600" />
                         {{ quotation.picName }}
                     </h2>
@@ -322,7 +322,7 @@ const publish = () => {
                     </p>
                 </article>
                 <article
-                    class="rounded-3xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4"
                 >
                     <div class="flex items-start justify-between">
                         <div>
