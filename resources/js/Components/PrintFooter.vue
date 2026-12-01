@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
     showVerification?: boolean;
     officeName?: string;
     appName?: string;
-}>(), { showVerification: true });
+    printedLabel?: string;
+}>(), { showVerification: true, printedLabel: "Dicetak Melalui" });
 const page = usePage();
 const branding = computed(() => (page.props.branding || {}) as { appName?: string; officeName?: string });
 const officeName = computed(() => props.officeName?.trim() || branding.value.officeName?.trim() || "Kantor Notaris");
@@ -17,7 +18,7 @@ const appName = computed(() => props.appName?.trim() || branding.value.appName?.
 
 <template>
     <footer class="mt-10 flex items-end justify-between gap-4 border-t border-slate-300 pt-3 text-xs text-slate-500">
-        <span class="min-w-0 break-words text-left">Dicetak Melalui : {{ appName }} | {{ officeName }}</span>
+        <span class="min-w-0 break-words text-left">{{ printedLabel }} : {{ appName }} | {{ officeName }}</span>
         <DocumentVerificationQr v-if="showVerification && verificationUrl" :verification-url="verificationUrl" />
     </footer>
 </template>

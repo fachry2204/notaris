@@ -1,26 +1,22 @@
 <script setup lang="ts">
 import { Head, usePage } from "@inertiajs/vue3";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import PrintFooter from "@/Components/PrintFooter.vue";
 import DocumentTextBox from "@/Components/DocumentTextBox.vue";
 import Icon3D from "@/Components/Icon3D.vue";
 import DocumentVerificationQr from "@/Components/DocumentVerificationQr.vue";
 import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
+import DocumentLanguageSwitch from "@/Components/DocumentLanguageSwitch.vue";
+import { docDate, docMoney, docText, initialDocLang, type DocLang } from "@/Utils/documentLanguage";
 
 const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
 const hasBank = computed(() => Boolean(props.finance && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; officePhone?: string; logoUrl?: string | null });
-const money = (value: any) =>
-    new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0,
-    }).format(Number(value || 0));
-const date = (value: any) =>
-    String(value || "").replace(
-        /^(\d{4})-(\d{2})-(\d{2}).*$/,
-        (_, year, month, day) => `${day}-${month}-${year}`,
-    ) || "-";
+// Bahasa label dokumen: ?lang=en dari alamat (mis. unduh PDF), atau dipilih lewat pemilih bahasa di halaman.
+const lang = ref<DocLang>(initialDocLang(usePage().url));
+const t = computed(() => docText(lang.value));
+const money = (value: any) => docMoney(lang.value, value);
+const date = (value: any) => docDate(lang.value, value);
 </script>
 
 <template>
@@ -48,14 +44,14 @@ const date = (value: any) =>
         <PrintBodyFrame>
         <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1" data-quotation-title>
-            <h1 class="text-xl font-black">QUOTATION</h1>
-            <p class="mt-1 text-sm text-slate-500">Penawaran Harga</p>
+            <h1 class="text-xl font-black">{{ t.quotation }}</h1>
+            <p class="mt-1 text-sm text-slate-500">{{ t.priceOffer }}</p>
         </div>
             <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1" data-quotation-recipient>
                 <p
                     class="text-xs font-black uppercase tracking-wider text-slate-400"
                 >
-                    Kepada
+                    {{ t.to }}
                 </p>
                 <h2 class="mt-2 text-sm font-black">
                     {{ quotation.clientName }}
@@ -68,7 +64,7 @@ const date = (value: any) =>
                 <p
                     class="text-xs font-black uppercase tracking-wider text-slate-400"
                 >
-                    PIC Quotation
+                    {{ t.quotationPic }}
                 </p>
                 <h2 class="mt-2 text-xs font-black">{{ quotation.picName }}</h2>
                 <p class="text-sm text-slate-600">
@@ -81,11 +77,11 @@ const date = (value: any) =>
         <table class="document-items-table quotation-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
-                    <th class="p-3">No.</th>
-                    <th>Deskripsi</th>
-                    <th>Qty</th>
-                    <th>Harga</th>
-                    <th class="pr-3 text-right">Jumlah</th>
+                    <th class="p-3">{{ t.no }}</th>
+                    <th>{{ t.description }}</th>
+                    <th>{{ t.qty }}</th>
+                    <th>{{ t.unitPrice }}</th>
+                    <th class="pr-3 text-right">{{ t.amount }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -108,36 +104,36 @@ const date = (value: any) =>
         <div class="quotation-tail mt-6 flex flex-col gap-5">
             <div class="quotation-closing-row grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]">
             <div class="flex min-w-0 flex-col gap-5">
-                <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
-                <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
+                <DocumentTextBox v-if="quotation.notes" :title="t.notes" :value="quotation.notes" />
+                <DocumentTextBox v-if="quotation.terms" :title="t.terms" :value="quotation.terms" />
             </div>
             <div class="quotation-totals flex w-full min-w-0 flex-col gap-4">
                 <dl class="w-full space-y-2 text-sm">
                     <div class="flex justify-between">
-                        <dt>Subtotal</dt>
+                        <dt>{{ t.subtotal }}</dt>
                         <dd class="font-bold">{{ money(quotation.subtotal) }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt>Diskon</dt>
+                        <dt>{{ t.discount }}</dt>
                         <dd class="font-bold">- {{ money(quotation.discount) }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt>Pajak ({{ Number(quotation.taxPercent) }}%)</dt>
+                        <dt>{{ t.tax }} ({{ Number(quotation.taxPercent) }}%)</dt>
                         <dd class="font-bold">{{ money(quotation.taxAmount) }}</dd>
                     </div>
                     <div class="flex justify-between border-t-2 pt-3 text-base">
-                        <dt class="font-black">Total Penawaran</dt>
+                        <dt class="font-black">{{ t.totalQuotation }}</dt>
                         <dd class="font-black text-pink-600">
                             {{ money(quotation.grandTotal) }}
                         </dd>
                     </div>
                 </dl>
                 <section v-if="hasBank" class="quotation-bank w-full break-words rounded-xl border p-3 text-xs">
-                    <h4 class="font-black">Rekening Pembayaran</h4>
+                    <h4 class="font-black">{{ t.paymentAccount }}</h4>
                     <div class="mt-2 space-y-2">
-                        <div><p class="text-slate-500">Bank</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
-                        <div><p class="text-slate-500">Nomor Rekening</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
-                        <div><p class="text-slate-500">Atas Nama</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
+                        <div><p class="text-slate-500">{{ t.bank }}</p><p class="font-bold">{{ finance?.bankName || "-" }}</p></div>
+                        <div><p class="text-slate-500">{{ t.accountNumber }}</p><p class="font-bold">{{ finance?.accountNumber || "-" }}</p></div>
+                        <div><p class="text-slate-500">{{ t.accountName }}</p><p class="font-bold">{{ finance?.accountName || "-" }}</p></div>
                     </div>
                 </section>
             </div>
@@ -146,21 +142,22 @@ const date = (value: any) =>
         <div class="document-signoff mt-8 flex justify-end">
             <div class="w-full max-w-60 text-center text-xs">
                 <DocumentVerificationQr :verification-url="verificationUrl" compact class="signature-qr" />
-                <p>Hormat kami,</p>
+                <p>{{ t.regards }}</p>
                 <div class="h-8" aria-hidden="true"></div>
                 <p class="border-t pt-2 font-black">{{ quotation.picName }}</p>
-                <p class="text-xs text-slate-500">PIC Quotation</p>
+                <p class="text-xs text-slate-500">{{ t.quotationPic }}</p>
             </div>
         </div>
         </PrintBodyFrame>
-        <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" class="document-footer" />
+        <PrintFooter data-pdf-footer :verification-url="verificationUrl" :office-name="branding.officeName" :show-verification="false" :printed-label="t.printedVia" class="document-footer" />
+        <DocumentLanguageSwitch v-model="lang" :label="t.language" />
         <button
             type="button"
             onclick="window.print()"
             class="print:hidden fixed bottom-6 right-6 inline-flex h-12 items-center gap-3 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-700 px-5 font-black text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-105"
         >
             <span class="grid h-8 w-8 place-items-center" aria-hidden="true"><Icon3D name="printer" /></span>
-            Cetak Quotation
+            {{ t.printQuotation }}
         </button>
 
     </main>
