@@ -116,7 +116,11 @@ const date = (value: any) =>
         </table>
         </div>
         <div class="quotation-tail mt-6 flex flex-col gap-5">
-            <div class="quotation-totals ml-auto flex w-full flex-col gap-4 sm:w-64">
+            <div class="quotation-closing-row grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]">
+            <div class="min-w-0">
+                <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+            </div>
+            <div class="quotation-totals flex w-full min-w-0 flex-col gap-4">
                 <dl class="w-full space-y-2 text-sm">
                     <div class="flex justify-between">
                         <dt>Subtotal</dt>
@@ -146,7 +150,7 @@ const date = (value: any) =>
                     </div>
                 </section>
             </div>
-            <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+            </div>
             <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
         </div>
         <div class="document-signoff mt-8 flex justify-end">
