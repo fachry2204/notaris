@@ -24,7 +24,7 @@ const gpsProgress = ref('');
 const gpsSamples = ref(0);
 const gpsAccuracy = ref<number | null>(null);
 
-const props = defineProps<{ today: any; hasStaff: boolean; checkoutRequested: boolean; attendanceSettings: any; activeOvertime?: any; overtimeAction?: string | null }>();
+const props = defineProps<{ today: any; hasStaff: boolean; attendanceDisabled?: boolean; checkoutRequested: boolean; attendanceSettings: any; activeOvertime?: any; overtimeAction?: string | null }>();
 const attendancePage = usePage<any>();
 const isOvertime = computed(() => Boolean(props.overtimeAction));
 const actionTitle = computed(() => props.overtimeAction === 'overtime-finish' ? 'Selesai Lembur' : 'Mulai Lembur');
@@ -116,7 +116,7 @@ const workModes = [
     { label: 'WFC', value: 'WFC' },
     { label: 'Dinas Luar', value: 'Dinas Luar' },
 ];
-const pageTitle = computed(() => isOvertime.value ? actionTitle.value : props.today?.checkOut ? 'Absensi Selesai' : props.checkoutRequested ? 'Absen Pulang' : 'Absen Masuk');
+const pageTitle = computed(() => props.attendanceDisabled && !props.hasStaff ? 'Absensi' : isOvertime.value ? actionTitle.value : props.today?.checkOut ? 'Absensi Selesai' : props.checkoutRequested ? 'Absen Pulang' : 'Absen Masuk');
 const todayLabel = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(currentTime.value));
 const wibTime = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(currentTime.value).replace('.', ':'));
 const gpsState = computed(() => {
@@ -445,7 +445,11 @@ onMounted(async () => {
             </div>
 
             <p v-if="attendancePage.props.flash?.success" role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{{ attendancePage.props.flash.success }}</p>
-            <div v-if="!hasStaff" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700 shadow-sm">
+            <div v-if="!hasStaff && attendanceDisabled" class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950 shadow-sm">
+                <p class="font-black">Absensi tidak berlaku untuk akun Anda</p>
+                <p class="mt-2 text-sm">Akun ini tidak termasuk daftar absensi. Jika ini keliru, hubungi administrator.</p>
+            </div>
+            <div v-else-if="!hasStaff" class="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700 shadow-sm">
                 Profil staff tidak ditemukan pada akun ini.
             </div>
 

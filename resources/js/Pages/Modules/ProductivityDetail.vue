@@ -134,7 +134,8 @@ const applyFilter = () => {
 const resetFilter = () => router.get(window.location.pathname, {}, { preserveState: false, preserveScroll: true });
 const completionRate = computed(() => e.completed + e.processing ? Math.round(e.completed / (e.completed + e.processing) * 100) + "%" : "—");
 const punctualRate = computed(() => e.workingDays !== null && e.presentDays ? Math.round(Math.max(0, e.presentDays - e.lateDays) / e.presentDays * 100) + "%" : "—");
-const cards = computed(() => [
+const attendanceOn = computed(() => Boolean(e.attendance_enabled));
+const allCards = computed(() => [
     { label: "Berkas PIC", value: e.totalJobs, note: "Seluruh status", icon: BriefcaseBusiness, color: "blue" },
     { label: "Berkas selesai", value: e.completed, note: "Status saat ini selesai", icon: CheckCircle2, color: "green" },
     { label: "Berkas aktif", value: e.processing, note: `${e.overdue} melewati deadline`, icon: ClockAlert, color: "amber" },
@@ -144,6 +145,9 @@ const cards = computed(() => [
     { label: "Terlambat", value: e.workingDays === null ? "—" : e.lateDays, note: `Melewati jam ${props.attendanceStartTime} + toleransi ${props.attendanceGraceMinutes} menit`, icon: ClockAlert, color: "orange" },
     { label: "Tepat waktu", value: punctualRate.value, note: "Hari hadir tidak terlambat / hadir", icon: CheckCircle2, color: "mint" },
 ]);
+const attendanceCardLabels = ["Hadir", "Terlambat", "Tepat waktu"];
+const cards = computed(() => attendanceOn.value ? allCards.value : allCards.value.filter((card: any) => !attendanceCardLabels.includes(card.label)));
+const visibleComponents = computed(() => (props.kpiScore?.components ?? []).filter((item: any) => attendanceOn.value || !/hadir/i.test(String(item.label))));
 const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
 </script>
 <template>
@@ -191,7 +195,7 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
         </div>
       </div>
       <div class="mt-4 grid gap-2 sm:grid-cols-3">
-        <div v-for="item in kpiScore.components" :key="item.label" class="kpi-note"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div>
+        <div v-for="item in visibleComponents" :key="item.label" class="kpi-note"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div>
       </div>
       <p class="kpi-muted mt-3 text-xs">Tugas belum diketahui: {{ kpiScore.unknownTasks }} · Dibatalkan: {{ kpiScore.excludedCancelled }}. Ketepatan target hanya untuk tugas selesai dengan target dan tanggal selesai; ketepatan hadir hanya dari hari check-in.</p>
     </div>
@@ -231,8 +235,10 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
   <div class="grid items-start gap-4 xl:grid-cols-2">
     <section class="kpi-card"><div class="section-title"><FolderOpen class="h-5 w-5" /><h2 class="kpi-title">Rincian Kinerja Berkas</h2></div><p class="kpi-muted mt-1 text-sm">Maksimal 10 berkas berdasarkan tanggal dibuat.</p><div class="mt-4 overflow-x-auto"><table class="kpi-table detail-table"><thead><tr><th>Nomor Berkas</th><th>Pekerjaan</th><th>Kategori</th><th>Deadline</th><th>Status</th><th>Aksi</th></tr></thead><tbody><tr v-for="job in jobs" :key="job.jobType + job.id"><td>{{ job.trackingCode || '—' }}</td><td class="font-bold">{{ job.title }}</td><td>{{ job.category }}</td><td>{{ date(job.deadline) }}</td><td><span class="kpi-chip">{{ job.status }}</span></td><td><Link :href="`/dashboard/jobs/${job.jobType}/${job.id}`" class="kpi-back">Detail ↗</Link></td></tr><tr v-if="!jobs.length"><td colspan="6" class="kpi-muted">Belum ada berkas sebagai PIC.</td></tr></tbody></table></div></section>
     <section class="kpi-card"><div class="section-title"><BarChart3 class="h-5 w-5" /><h2 class="kpi-title">Komposisi Pekerjaan PIC</h2></div><p class="kpi-muted mt-1 text-sm">Status saat ini; dibatalkan tidak dihitung dalam tingkat penyelesaian.</p><div class="chart-layout mt-5"><div class="donut" :style="{ '--progress': completionRate === '—' ? '0%' : completionRate }" role="img" :aria-label="`Tingkat penyelesaian ${completionRate}`"><div><strong>{{ completionRate }}</strong><span>Selesai</span></div></div><div class="chart-legend"><div><span><i class="legend-dot legend-green"></i>Selesai</span><strong>{{ e.completed }}</strong></div><div><span><i class="legend-dot legend-blue"></i>Aktif</span><strong>{{ e.processing }}</strong></div><div><span><i class="legend-dot legend-grey"></i>Dibatalkan</span><strong>{{ e.cancelled }}</strong></div><div class="legend-total"><span>Total berkas PIC</span><strong>{{ e.totalJobs }}</strong></div></div></div></section>
+    <template v-if="attendanceOn">
     <section class="kpi-card xl:col-span-2"><div class="section-title"><BarChart3 class="h-5 w-5" /><h2 class="kpi-title">Ringkasan Kehadiran</h2></div><p class="kpi-muted mt-1 text-sm">Perkiraan Senin–Jumat sejak profil pegawai dibuat dan sampai hari ini.</p><div v-if="e.workingDays !== null" class="mt-4 grid grid-cols-3 gap-2"><div v-for="item in [{label:'Hari kerja',value:e.workingDays},{label:'Hadir',value:e.presentDays},{label:'Belum ada absensi',value:e.absentDays}]" :key="item.label" class="kpi-note"><p class="text-xl font-black">{{ item.value }}</p><p>{{ item.label }}</p></div></div><p v-else class="kpi-muted mt-4 text-sm">Profil absensi belum tersedia.</p><p class="kpi-note mt-4">Belum ada absensi bukan konfirmasi mangkir; libur, cuti, jadwal khusus, dan tanggal masuk kerja belum diperhitungkan.</p></section>
     <KpiAttendance :employee-id="employee.id" :period-label="periodLabel" :attendance="attendance" :start-time="attendanceStartTime" :overtime-requests="overtimeRequests" />
+    </template>
   </div>
   <section class="kpi-card" aria-labelledby="daftar-tugas-title">
     <div class="section-title"><ClipboardList class="h-5 w-5"/><h2 id="daftar-tugas-title" class="kpi-title">Daftar Tugas</h2></div>
@@ -254,7 +260,7 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
     <div class="kpi-muted mt-3 grid gap-3 text-sm md:grid-cols-2">
       <p><strong>Berkas dan tugas:</strong> berdasarkan tanggal dibuat. Status dan deadline berkas menunjukkan kondisi saat ini, bukan riwayat pada akhir periode.</p>
       <p><strong>Penyelesaian:</strong> berkas selesai dibagi jumlah berkas selesai dan aktif; berkas yang dibatalkan tidak dihitung. Tanpa dasar perhitungan, nilai tidak tersedia.</p>
-      <p><strong>Kehadiran:</strong> hadir adalah hari dengan check-in; terlambat berarti check-in melewati {{ attendanceStartTime }} dan toleransi {{ attendanceGraceMinutes }} menit. Tepat waktu dihitung dari hari hadir yang tidak terlambat dibagi seluruh hari hadir.</p>
+      <p v-if="attendanceOn"><strong>Kehadiran:</strong> hadir adalah hari dengan check-in; terlambat berarti check-in melewati {{ attendanceStartTime }} dan toleransi {{ attendanceGraceMinutes }} menit. Tepat waktu dihitung dari hari hadir yang tidak terlambat dibagi seluruh hari hadir.</p>
       <p><strong>Interpretasi:</strong> hari tanpa absensi bukan bukti mangkir. Ketepatan tugas hanya dihitung ketika status selesai, target dan tanggal penyelesaian tersedia.</p>
     </div>
   </section>

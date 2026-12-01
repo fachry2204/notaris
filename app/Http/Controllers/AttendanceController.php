@@ -128,7 +128,7 @@ class AttendanceController extends Controller
         $today = $staff ? DB::table('attendance')->where('staffId', $staff->id)->whereDate('date', today())->first() : null;
         $activeOvertime = DB::table('overtime_requests')->where('user_id', $user['id'])->where('status', 'ACTIVE')->first();
         $overtimeAction = in_array($request->query('action'), ['overtime-start', 'overtime-finish'], true) ? $request->query('action') : null;
-        return Inertia::render('Attendance/CheckIn', ['activeOvertime'=>$activeOvertime, 'overtimeAction'=>$overtimeAction, 'attendanceSettings'=>app(\App\Services\AttendanceSettingsService::class)->read(), 'today' => $today, 'hasStaff' => (bool) $staff, 'checkoutRequested' => $request->query('action') === 'checkout' && (bool) ($today?->checkIn) && ! $today?->checkOut]);
+        return Inertia::render('Attendance/CheckIn', ['attendanceDisabled' => ! $staff && DB::table('staff')->where('userId', $user['id'])->where('attendance_enabled', false)->exists(), 'activeOvertime'=>$activeOvertime, 'overtimeAction'=>$overtimeAction, 'attendanceSettings'=>app(\App\Services\AttendanceSettingsService::class)->read(), 'today' => $today, 'hasStaff' => (bool) $staff, 'checkoutRequested' => $request->query('action') === 'checkout' && (bool) ($today?->checkIn) && ! $today?->checkOut]);
     }
 
     public function report(Request $request)
