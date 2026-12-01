@@ -58,7 +58,7 @@ const date = (value: any) =>
         <PrintBodyFrame>
         <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1" data-quotation-title>
-            <h1 class="text-3xl font-black">QUOTATION</h1>
+            <h1 class="text-2xl font-black">QUOTATION</h1>
             <p class="mt-1 text-sm text-slate-500">Penawaran Harga</p>
         </div>
             <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1" data-quotation-recipient>
@@ -67,7 +67,7 @@ const date = (value: any) =>
                 >
                     Kepada
                 </p>
-                <h2 class="mt-2 text-base font-black">
+                <h2 class="mt-2 text-sm font-black">
                     {{ quotation.clientName }}
                 </h2>
                 <p class="mt-1 whitespace-pre-line text-sm text-slate-600">
@@ -80,15 +80,15 @@ const date = (value: any) =>
                 >
                     PIC Quotation
                 </p>
-                <h2 class="mt-2 font-black">{{ quotation.picName }}</h2>
+                <h2 class="mt-2 text-sm font-black">{{ quotation.picName }}</h2>
                 <p class="text-sm text-slate-600">
                     {{ branding.officePhone }}
                 </p>
             </div>
         </section>
-        <h2 class="mt-8 text-base font-black">{{ quotation.subject }}</h2>
+        <h2 class="mt-8 text-sm font-black">{{ quotation.subject }}</h2>
         <div class="mt-5 overflow-x-auto">
-        <table class="document-items-table w-full text-left text-sm">
+        <table class="document-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="p-3">No.</th>
@@ -117,8 +117,9 @@ const date = (value: any) =>
         </div>
         <div class="quotation-tail mt-6 flex flex-col gap-5">
             <div class="quotation-closing-row grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,1fr)_16rem]">
-            <div class="min-w-0">
+            <div class="flex min-w-0 flex-col gap-5">
                 <DocumentTextBox v-if="quotation.notes" title="Catatan" :value="quotation.notes" />
+                <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
             </div>
             <div class="quotation-totals flex w-full min-w-0 flex-col gap-4">
                 <dl class="w-full space-y-2 text-sm">
@@ -134,7 +135,7 @@ const date = (value: any) =>
                         <dt>Pajak ({{ Number(quotation.taxPercent) }}%)</dt>
                         <dd class="font-bold">{{ money(quotation.taxAmount) }}</dd>
                     </div>
-                    <div class="flex justify-between border-t-2 pt-3 text-lg">
+                    <div class="flex justify-between border-t-2 pt-3 text-base">
                         <dt class="font-black">Total Penawaran</dt>
                         <dd class="font-black text-pink-600">
                             {{ money(quotation.grandTotal) }}
@@ -151,7 +152,6 @@ const date = (value: any) =>
                 </section>
             </div>
             </div>
-            <DocumentTextBox v-if="quotation.terms" title="Syarat dan Ketentuan" :value="quotation.terms" />
         </div>
         <div class="document-signoff mt-8 flex justify-end">
             <div class="w-full max-w-60 text-center text-xs">
