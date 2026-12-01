@@ -187,15 +187,15 @@ const remove = () =>
             </div>
             <section class="grid gap-6 md:grid-cols-2">
                 <article
-                    class="rounded-3xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4"
                 >
                     <div class="flex items-center gap-2">
                         <Receipt class="text-pink-500" />
-                        <h2 class="font-black">Tagihan Kepada</h2>
+                        <h2 class="text-sm font-black">Tagihan Kepada</h2>
                     </div>
                     <div class="mt-5 grid items-start gap-4 sm:grid-cols-2">
                     <div class="min-w-0">
-                    <h3 class="text-xl font-black break-words">
+                    <h3 class="text-base font-black break-words">
                         {{ job?.clientName || "Klien Umum" }}
                     </h3>
                     <p
@@ -227,11 +227,11 @@ const remove = () =>
                     </div>
                 </article>
                 <article
-                    class="rounded-3xl border border-slate-200 bg-white p-6"
+                    class="rounded-2xl border border-slate-200 bg-white p-4"
                 >
                     <div class="flex items-center gap-2">
                         <FileText class="text-blue-500" />
-                        <h2 class="font-black">
+                        <h2 class="text-sm font-black">
                             {{
                                 jobType === "quotation"
                                     ? "Sumber Quotation"
