@@ -193,8 +193,8 @@ const cardStatusStyle = (x: any) => {
                 />
             </div>
 
-            <!-- Search bar -->
-            <div v-if="isManager" class="relative">
+            <!-- Search bar (mobile; di desktop pencarian ada di header Riwayat Kehadiran) -->
+            <div v-if="isManager" class="relative md:hidden">
                 <Search
                     class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
                 />
@@ -287,10 +287,20 @@ const cardStatusStyle = (x: any) => {
                 class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
             >
                 <header
-                    class="flex items-center gap-2 border-b border-slate-200 bg-slate-50/50 p-4"
+                    class="flex items-center gap-3 border-b border-slate-200 bg-slate-50/50 px-4 py-3"
                 >
-                    <Clock3 class="h-5 w-5" :style="{ color: 'var(--primary)' }" />
-                    <h2 class="font-black text-slate-800">Riwayat Kehadiran</h2>
+                    <Clock3 class="h-5 w-5 shrink-0" :style="{ color: 'var(--primary)' }" />
+                    <h2 class="shrink-0 font-black text-slate-800">Riwayat Kehadiran</h2>
+                    <div v-if="isManager" class="relative ml-4 w-full max-w-sm">
+                        <Search class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                        <input
+                            v-model="q"
+                            type="search"
+                            aria-label="Cari nama pegawai"
+                            class="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
+                            placeholder="Cari nama pegawai..."
+                        />
+                    </div>
                 </header>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
