@@ -348,6 +348,15 @@ class ModuleController extends Controller
         $sort = $request->validate(['sort' => ['nullable', 'in:asc,desc']])['sort'] ?? 'desc';
         $data = $this->productivityData($range, $id);
         $employee = $data['staff']->firstWhere('id', $id);
+        if (! $employee && ! $report) {
+            // Admin dan pimpinan tidak dinilai KPI: jelaskan alasannya, bukan menampilkan 404.
+            $account = DB::table('user')->where('id', $id)->first(['id', 'fullName', 'username', 'role']);
+            abort_unless($account, 404);
+
+            return Inertia::render('Modules/KpiNotApplicable', [
+                'employee' => ['id' => $account->id, 'name' => $account->fullName ?: $account->username, 'role' => $account->role],
+            ]);
+        }
         abort_unless($employee, 404);
         $payload = $reportData->build($employee, $range, $sort, $report, $data['periodLabel']);
         $allTasks = $report ? $payload['tasks'] : $reportData->build($employee, $range, $sort, true, $data['periodLabel'])['tasks'];

@@ -31,7 +31,9 @@ class AttendanceOffTest extends TestCase
                 ->assertInertia(fn ($page) => $page->where('attendanceDisabled', true)->where('hasStaff', false));
 
             // Pimpinan dan admin tidak dinilai KPI, jadi halaman KPI-nya tidak tersedia.
-            $this->withSession($session)->get('/dashboard/productivity/att-off-user')->assertNotFound();
+            $this->withSession($session)->get('/dashboard/productivity/att-off-user')
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page->component('Modules/KpiNotApplicable')->where('employee.role', 'PIMPINAN'));
         } finally {
             DB::rollBack();
         }
