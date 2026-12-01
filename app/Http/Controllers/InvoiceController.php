@@ -165,6 +165,7 @@ class InvoiceController extends Controller
         abort_unless($invoice, 404);
         [$type,$jobId] = $this->invoiceJob($invoice);
         $job = $this->sourceDocument($type, $jobId);
+        abort_unless($job, 404, 'Sumber invoice ini tidak ditemukan. Hubungi administrator.');
 
         $masterClient = ($job->clientId ?? null)
             ? DB::table('client')->where('id', $job->clientId)->first()
@@ -199,6 +200,7 @@ class InvoiceController extends Controller
         abort_unless($invoice, 404);
         [$type, $jobId] = $this->invoiceJob($invoice);
         $job = $this->sourceDocument($type, $jobId);
+        abort_unless($job, 404, 'Sumber invoice ini tidak ditemukan. Hubungi administrator.');
 
         return Inertia::render('Invoices/Form', ['invoice' => $invoice, 'jobId' => $type === 'quotation' ? '' : $jobId, 'jobType' => $type === 'quotation' ? '' : $type, 'job' => $type === 'quotation' ? null : $job, 'jobs' => [], 'sourceQuotation' => $type === 'quotation' ? $job : null, 'quotationItems' => [], 'invoiceItems' => DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get()]);
     }
@@ -350,8 +352,13 @@ class InvoiceController extends Controller
         return [$invoice, $job];
     }
 
-    private function sourceDocument(string $type, string $id): ?object
+    private function sourceDocument(string $type, ?string $id): ?object
     {
+        // Invoice lama tanpa sumber (quotation/berkas sudah terhapus) tidak punya id untuk dicari.
+        if ($id === null || $id === '') {
+            return null;
+        }
+
         if ($type === 'quotation') {
             $quotation = DB::table('quotation as q')
                 ->leftJoin('client as c', 'c.id', '=', 'q.clientId')
