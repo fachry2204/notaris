@@ -73,7 +73,7 @@ const date = (value: any) => {
         <PrintBodyFrame>
         <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                <h1 class="text-3xl font-black">INVOICE</h1>
+                <h1 class="text-2xl font-black">INVOICE</h1>
                 <p class="mt-1 text-sm text-slate-500">Tagihan Pembayaran</p>
             </div>
             <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1">
@@ -86,9 +86,9 @@ const date = (value: any) => {
                 <p class="mt-1 text-sm text-slate-500">{{ date(invoice.date) }}</p>
             </div>
         </section>
-        <h2 v-if="job?.title" class="mt-8 text-base font-black">{{ job.title }}</h2>
+        <h2 v-if="job?.title" class="mt-8 text-sm font-black">{{ job.title }}</h2>
         <div class="mt-5 overflow-x-auto">
-        <table class="document-items-table w-full text-left text-sm">
+        <table class="document-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
                 <tr>
                     <th class="px-3 py-3">No.</th>
