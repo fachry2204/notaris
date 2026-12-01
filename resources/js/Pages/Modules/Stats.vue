@@ -8,6 +8,7 @@ import { computed, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { BarChart3, Clock3, FileBarChart, Files, PieChart, Receipt, Sparkles, Target, TrendingDown, TrendingUp, UserCheck, UserX, Wallet } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import MobileCollapsible from "@/Components/MobileCollapsible.vue";
 import JobDateFilter from "@/Components/JobDateFilter.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
@@ -100,9 +101,9 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
             <section aria-label="Filter periode" class="flex flex-col gap-4 rounded-2xl border border-[#EAE3D2] bg-white p-4 shadow-xs sm:p-5 xl:flex-row xl:items-end xl:justify-between">
                 <div class="shrink-0">
                     <h2 class="text-sm font-bold text-stone-900">Periode analisis</h2>
-                    <p class="mt-1 text-xs text-stone-500">{{ periodLabel }}</p>
+                    <p class="mt-1 hidden text-xs text-stone-500 md:block">{{ periodLabel }}</p>
                 </div>
-                <JobDateFilter :filters="filters" />
+                <MobileCollapsible :summary="periodLabel"><JobDateFilter :filters="filters" /></MobileCollapsible>
             </section>
 
             <!-- Indikator kinerja periode -->

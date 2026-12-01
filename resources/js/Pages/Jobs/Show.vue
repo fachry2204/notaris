@@ -91,6 +91,7 @@ const saveProgress = () => progressForm.transform((data) => ({ ...data, _method:
     onSuccess: () => { progressForm.reset('description', 'photos'); progressDialog.value = false; },
 });
 const showInvoicePicker = ref(false);
+const historyOpen = ref(false); // riwayat invoice dilipat di mobile, selalu terbuka di desktop
 const invoiceSearch = ref("");
 const invoiceForm = useForm({ invoiceId: "" });
 const filteredInvoices = computed(() => {
@@ -440,13 +441,13 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                     </dl>
                 </article>
                 <article
-                    class="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2"
+                    class="rounded-2xl border border-slate-200 bg-white p-4 md:p-6 lg:col-span-2"
                 >
                     <div class="flex items-center gap-2 border-b pb-4">
                         <FileText class="h-5 w-5 text-pink-500" />
                         <h2 class="font-black">Detail Pekerjaan</h2>
                     </div>
-                    <div class="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div class="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 md:mt-5 md:gap-6 lg:grid-cols-3">
                         <div
                             v-for="item in [
                                 { label: 'Status', value: job.status },
@@ -756,7 +757,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
 
             <section class="grid gap-6 lg:grid-cols-2">
                 <article
-                    class="rounded-2xl border border-slate-200 bg-white p-6 lg:col-span-2"
+                    class="rounded-2xl border border-slate-200 bg-white p-4 md:p-6 lg:col-span-2"
                 >
                     <div
                         class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
@@ -791,6 +792,11 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                         </div>
                     </div>
 
+                    <div v-if="invoiceHistory.length" class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 md:hidden">
+                        <span class="text-xs text-slate-500">{{ invoiceHistory.length }} invoice terhubung</span>
+                        <button type="button" :aria-expanded="historyOpen" class="rounded-lg border border-[#c8ad7f] bg-white px-3 py-1.5 text-xs font-bold text-[#806329]" @click="historyOpen = !historyOpen">{{ historyOpen ? "Sembunyikan ▴" : "Tampilkan ▾" }}</button>
+                    </div>
+
                     <form v-if="showInvoicePicker && !invoiceHistory.length" id="invoice-picker" @submit.prevent="attachInvoice" class="mt-5 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
                         <div><h3 class="text-sm font-black">Pilih invoice</h3><p class="mt-1 text-xs text-slate-500">Cari nomor invoice atau nama client. Invoice yang sudah terhubung tetap tersedia.</p></div>
                         <label class="block text-xs font-bold text-slate-600">Cari invoice<input v-model="invoiceSearch" type="search" placeholder="Nomor invoice atau nama client" class="mt-1 block h-11 w-full rounded-xl border-slate-200 bg-white text-sm" /></label>
@@ -809,7 +815,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                             Belum ada invoice yang terhubung dengan berkas ini.
                         </p>
                     </div>
-                    <div v-else class="mt-5 space-y-4">
+                    <div v-else class="mt-5 space-y-4" :class="historyOpen ? '' : 'hidden md:block'">
                         <article
                             v-for="(invoice, index) in invoiceHistory"
                             :key="invoice.id"

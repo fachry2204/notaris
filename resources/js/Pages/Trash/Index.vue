@@ -47,10 +47,10 @@ function remove(item: TrashItem) {
             </form>
             <DataPagination :data="items" summary-only />
             <section class="trash-list" aria-label="Data di Trash">
-                <div v-if="!items.data.length" class="px-5 py-16 text-center">
-                    <Trash2 aria-hidden="true" class="mx-auto mb-4 h-9 w-9 text-stone-400" />
-                    <h2 class="font-serif text-xl font-bold">{{ search ? 'Data tidak ditemukan' : 'Trash masih kosong' }}</h2>
-                    <p class="mt-2 text-sm text-stone-500">{{ search ? 'Coba gunakan kata pencarian lain.' : 'Data yang dihapus akan ditampung di sini selama 30 hari.' }}</p>
+                <div v-if="!items.data.length" class="px-5 py-8 text-center md:py-16">
+                    <Trash2 aria-hidden="true" class="mx-auto mb-2 h-7 w-7 text-stone-400 md:mb-4 md:h-9 md:w-9" />
+                    <h2 class="font-serif text-lg font-bold md:text-xl">{{ search ? 'Data tidak ditemukan' : 'Trash masih kosong' }}</h2>
+                    <p class="mt-1 text-sm text-stone-500 md:mt-2">{{ search ? 'Coba gunakan kata pencarian lain.' : 'Data yang dihapus akan ditampung di sini selama 30 hari.' }}</p>
                 </div>
                 <article v-for="item in items.data" :key="item.id" class="trash-row">
                     <div class="min-w-0 flex-1">

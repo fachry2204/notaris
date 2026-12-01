@@ -301,7 +301,7 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
                     </ul>
                 </article>
 
-                <article v-if="canViewFinance" class="rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs lg:col-span-5">
+                <article v-if="canViewFinance" class="self-start rounded-2xl border border-[#EAE3D2] bg-white p-5 shadow-xs lg:col-span-5">
                     <header class="flex items-center justify-between gap-3 border-b border-stone-100 pb-3">
                         <h2 class="flex items-center gap-2 text-sm font-bold text-stone-900"><Receipt class="h-4 w-4 text-amber-600" /> Penagihan</h2>
                         <Link href="/dashboard/invoice" class="text-[11px] font-semibold text-amber-700 hover:text-amber-800">Buka invoice →</Link>

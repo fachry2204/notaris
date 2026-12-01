@@ -275,7 +275,7 @@ const save = () =>
                     <CheckCircle2 class="h-5 w-5" />
                     Pengaturan berhasil disimpan dan sudah aktif.
                 </div>
-                <div v-if="tab === 'system'" class="grid gap-6 lg:grid-cols-2">
+                <div v-if="tab === 'system'" class="grid items-start gap-6 lg:grid-cols-2">
                     <section class="space-y-4 rounded-3xl border bg-white p-6">
                         <h2 class="flex items-center gap-2 font-black">
                             <Building2 class="h-5 w-5 text-pink-500" />Informasi

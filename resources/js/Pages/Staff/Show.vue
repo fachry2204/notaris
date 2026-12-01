@@ -85,12 +85,12 @@ const reset = () =>
                     </button>
                 </div>
             </div>
-            <section class="grid gap-6 md:grid-cols-3">
+            <section class="grid items-start gap-6 md:grid-cols-3">
                 <article
-                    class="rounded-[2rem] border border-slate-200 bg-white p-7 text-center shadow-sm"
+                    class="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
                 >
                     <div
-                        class="mx-auto grid h-28 w-28 place-items-center overflow-hidden rounded-[2rem] bg-pink-500/10 text-4xl font-black text-pink-500"
+                        class="row-span-3 grid h-16 w-16 place-items-center overflow-hidden rounded-2xl bg-pink-500/10 text-2xl font-black text-pink-500"
                     >
                         <img
                             v-if="staff.photoPath"
@@ -98,12 +98,12 @@ const reset = () =>
                             class="h-full w-full object-cover"
                         /><span v-else>{{ staff.fullName?.charAt(0) }}</span>
                     </div>
-                    <h2 class="mt-4 text-xl font-black">
+                    <h2 class="col-start-2 min-w-0 break-words text-base font-black leading-tight">
                         {{ staff.fullName }}
                     </h2>
-                    <p class="text-sm text-slate-500">@{{ staff.username }}</p>
+                    <p class="col-start-2 text-sm text-slate-500">@{{ staff.username }}</p>
                     <span
-                        class="mt-4 inline-flex rounded-full px-3 py-1 text-[10px] font-black"
+                        class="col-start-2 mt-1.5 inline-flex w-fit rounded-full px-3 py-1 text-[10px] font-black"
                         :class="
                             staff.isActive
                                 ? 'bg-emerald-500/10 text-emerald-600'
@@ -113,10 +113,10 @@ const reset = () =>
                     >
                 </article>
                 <article
-                    class="rounded-[2rem] border border-slate-200 bg-white p-7 shadow-sm md:col-span-2"
+                    class="self-start rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2 md:p-5"
                 >
-                    <h2 class="mb-6 font-black">Informasi Akun</h2>
-                    <div class="grid gap-6 md:grid-cols-2">
+                    <h2 class="mb-3 font-black">Informasi Akun</h2>
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-4">
                         <div
                             v-for="x in [
                                 { i: Mail, l: 'Email', v: staff.email },
@@ -132,19 +132,20 @@ const reset = () =>
                                     v: dt(staff.birthday),
                                 },
                             ]"
-                            class="flex gap-3"
+                            class="flex min-w-0 gap-3"
+                            :class="x.l === 'Email' ? 'col-span-2 md:col-span-1' : ''"
                         >
                             <component
                                 :is="x.i"
-                                class="h-5 w-5 text-pink-500"
+                                class="h-5 w-5 shrink-0 text-pink-500"
                             />
-                            <div>
+                            <div class="min-w-0">
                                 <p
                                     class="text-[10px] font-black uppercase tracking-widest text-slate-400"
                                 >
                                     {{ x.l }}
                                 </p>
-                                <p class="mt-1 font-bold">{{ x.v }}</p>
+                                <p class="mt-1 break-words font-bold">{{ x.v }}</p>
                             </div>
                         </div>
                     </div>

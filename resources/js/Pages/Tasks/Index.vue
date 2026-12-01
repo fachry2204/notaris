@@ -4,6 +4,7 @@ import DataPagination from "@/Components/DataPagination.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import MobileCollapsible from "@/Components/MobileCollapsible.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import {
@@ -244,6 +245,8 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                     </button>
                 </div>
 
+                <MobileCollapsible :summary="hasActiveFilters ? 'Filter aktif' : 'Semua pegawai, jenis, dan status'">
+                    <div class="space-y-4">
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <!-- Search input -->
                     <div class="relative lg:col-span-2">
@@ -323,6 +326,8 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                         />
                     </label>
                 </div>
+                    </div>
+                </MobileCollapsible>
             </div>
 
             <DataPagination :data="tasks" summary-only />

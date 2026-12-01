@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "v
 import { Head, Link, router, useForm, usePage } from "@inertiajs/vue3";
 import { ArrowLeft, FileDown, BriefcaseBusiness, CheckCircle2, ClockAlert, ListChecks, Users, CalendarDays, BarChart3, ClipboardList, FolderOpen, Sparkles, UserRound } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
+import MobileCollapsible from "@/Components/MobileCollapsible.vue";
 import KpiAttendance from "@/Components/KpiAttendance.vue";
 import "@/../css/productivity.css";
 const page = usePage<any>();
@@ -172,32 +173,36 @@ const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:0
     <form @submit.prevent="applyFilter" class="flex flex-wrap items-end gap-3">
       <div class="mr-auto min-w-0">
         <p class="kpi-title flex items-center gap-2 text-base"><CalendarDays class="h-4 w-4 text-amber-700" /> Periode</p>
-        <p class="kpi-muted mt-1 text-xs">{{ filters.start_date ? periodLabel : 'Sepanjang waktu' }} · maksimal 24 bulan</p>
+        <p class="kpi-muted mt-1 hidden text-xs md:block">{{ filters.start_date ? periodLabel : 'Sepanjang waktu' }} · maksimal 24 bulan</p>
       </div>
-      <label class="text-xs font-bold">Dari<input v-model="filter.start_date" type="date" class="mt-1 block" /></label>
-      <label class="text-xs font-bold">Sampai<input v-model="filter.end_date" type="date" class="mt-1 block" /></label>
-      <label class="text-xs font-bold">Urutan<select v-model="filter.sort" class="mt-1 block"><option value="desc">Terbaru dulu</option><option value="asc">Terlama dulu</option></select></label>
-      <button class="kpi-button">Terapkan</button>
-      <button type="button" class="kpi-button-secondary" @click="resetFilter">Reset</button>
+      <MobileCollapsible class="w-full md:contents" :summary="filters.start_date ? periodLabel : 'Sepanjang waktu'">
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="text-xs font-bold">Dari<input v-model="filter.start_date" type="date" class="mt-1 block" /></label>
+          <label class="text-xs font-bold">Sampai<input v-model="filter.end_date" type="date" class="mt-1 block" /></label>
+          <label class="text-xs font-bold">Urutan<select v-model="filter.sort" class="mt-1 block"><option value="desc">Terbaru dulu</option><option value="asc">Terlama dulu</option></select></label>
+          <button class="kpi-button">Terapkan</button>
+          <button type="button" class="kpi-button-secondary" @click="resetFilter">Reset</button>
+        </div>
+      </MobileCollapsible>
     </form>
     <p v-if="error" role="alert" class="mt-2 text-sm text-red-700">{{ error }}</p>
   </section>
-  <section aria-labelledby="kpi-score-title" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-    <div class="kpi-card">
+  <section aria-labelledby="kpi-score-title" class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+    <div class="kpi-card max-sm:!p-3.5">
       <h2 id="kpi-score-title" class="kpi-title">Skor KPI</h2>
-      <div class="mt-4 flex items-center gap-5">
-        <div class="grid h-24 w-24 shrink-0 place-items-center rounded-full" :style="{ background: `conic-gradient(#064636 ${kpiScore.score ?? 0}%, #EFE8D8 0)` }">
-          <span class="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-white font-serif text-2xl font-bold">{{ kpiScore.score ?? '—' }}</span>
+      <div class="mt-3 flex items-center gap-3 sm:mt-4 sm:gap-5">
+        <div class="grid h-16 w-16 shrink-0 place-items-center rounded-full sm:h-24 sm:w-24" :style="{ background: `conic-gradient(#064636 ${kpiScore.score ?? 0}%, #EFE8D8 0)` }">
+          <span class="grid h-12 w-12 place-items-center rounded-full bg-white font-serif text-base font-bold sm:h-[4.5rem] sm:w-[4.5rem] sm:text-2xl">{{ kpiScore.score ?? '—' }}</span>
         </div>
         <div class="min-w-0">
-          <p class="text-lg font-black">{{ scoreStatus }}</p>
-          <p class="kpi-muted mt-1 text-sm">Skor dari 100. Bahan evaluasi, bukan keputusan otomatis.</p>
+          <p class="text-base font-black sm:text-lg">{{ scoreStatus }}</p>
+          <p class="kpi-muted mt-1 hidden text-sm sm:block">Skor dari 100. Bahan evaluasi, bukan keputusan otomatis.</p>
         </div>
       </div>
-      <div class="mt-4 grid gap-2 sm:grid-cols-3">
-        <div v-for="item in visibleComponents" :key="item.label" class="kpi-note"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div>
+      <div class="mt-3 grid grid-cols-3 gap-1.5 sm:mt-4 sm:gap-2">
+        <div v-for="item in visibleComponents" :key="item.label" class="kpi-note !p-2 text-[11px] sm:!p-3 sm:text-sm"><strong>{{ item.label }} ({{ item.weight }}%)</strong><p class="mt-1">{{ item.score === null ? 'Data belum mencukupi' : `${item.score}% · ${item.numerator}/${item.denominator}` }}</p></div>
       </div>
-      <p class="kpi-muted mt-3 text-xs">Tugas belum diketahui: {{ kpiScore.unknownTasks }} · Dibatalkan: {{ kpiScore.excludedCancelled }}. Ketepatan target hanya untuk tugas selesai dengan target dan tanggal selesai; ketepatan hadir hanya dari hari check-in.</p>
+      <p class="kpi-muted mt-3 hidden text-xs sm:block">Tugas belum diketahui: {{ kpiScore.unknownTasks }} · Dibatalkan: {{ kpiScore.excludedCancelled }}. Ketepatan target hanya untuk tugas selesai dengan target dan tanggal selesai; ketepatan hadir hanya dari hari check-in.</p>
     </div>
 
     <div v-if="canViewStaff" class="kpi-card border-[#E7C873] bg-gradient-to-b from-[#FFFBEF] to-white">

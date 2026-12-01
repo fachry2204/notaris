@@ -372,9 +372,9 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                         <article
                             v-for="(item, index) in form.items"
                             :key="index"
-                            class="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 lg:grid-cols-[minmax(200px,1fr)_80px_100px_150px_120px_44px] lg:items-end"
+                            class="grid grid-cols-2 gap-x-2.5 gap-y-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 md:p-4 lg:grid-cols-[minmax(200px,1fr)_80px_100px_150px_120px_44px] lg:items-end"
                         >
-                            <label>
+                            <label class="col-span-2 lg:col-span-1">
                                 <span class="label">Deskripsi Item</span>
                                 <input
                                     v-model="item.description"
@@ -432,7 +432,7 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                                 title="Hapus item"
                                 :disabled="form.items.length === 1"
                                 @click="removeItem(index)"
-                                class="grid h-11 w-full place-items-center rounded-xl bg-rose-50 text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 lg:w-11"
+                                class="col-span-2 grid h-9 w-full lg:col-span-1 lg:h-11 place-items-center rounded-xl bg-rose-50 text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 lg:w-11"
                             >
                                 <Trash2 class="h-4 w-4" />
                             </button>
@@ -474,7 +474,7 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                         </div>
                     </section>
                     <section
-                        class="rounded-3xl border border-slate-200 bg-white p-6"
+                        class="self-start rounded-3xl border border-slate-200 bg-white p-6 lg:sticky lg:top-24"
                     >
                         <h2 class="font-black">Ringkasan Harga</h2>
                         <div class="mt-5 space-y-4">
