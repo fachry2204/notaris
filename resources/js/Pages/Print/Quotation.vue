@@ -58,7 +58,7 @@ const date = (value: any) =>
         <PrintBodyFrame>
         <section class="mt-2 grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div class="col-span-2 text-center sm:col-span-1 sm:col-start-2 sm:row-start-1" data-quotation-title>
-            <h1 class="text-2xl font-black">QUOTATION</h1>
+            <h1 class="text-xl font-black">QUOTATION</h1>
             <p class="mt-1 text-sm text-slate-500">Penawaran Harga</p>
         </div>
             <div class="min-w-0 break-words sm:col-start-1 sm:row-start-1" data-quotation-recipient>
@@ -80,13 +80,13 @@ const date = (value: any) =>
                 >
                     PIC Quotation
                 </p>
-                <h2 class="mt-2 text-sm font-black">{{ quotation.picName }}</h2>
+                <h2 class="mt-2 text-xs font-black">{{ quotation.picName }}</h2>
                 <p class="text-sm text-slate-600">
                     {{ branding.officePhone }}
                 </p>
             </div>
         </section>
-        <h2 class="mt-8 text-sm font-black">{{ quotation.subject }}</h2>
+        <h2 class="mt-8 text-xs font-black">{{ quotation.subject }}</h2>
         <div class="mt-5 overflow-x-auto">
         <table class="document-items-table w-full text-left text-xs">
             <thead class="bg-slate-100 text-xs uppercase text-slate-500">
