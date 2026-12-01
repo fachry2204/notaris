@@ -147,7 +147,7 @@ const allCards = computed(() => [
 ]);
 const attendanceCardLabels = ["Hadir", "Terlambat", "Tepat waktu"];
 const cards = computed(() => attendanceOn.value ? allCards.value : allCards.value.filter((card: any) => !attendanceCardLabels.includes(card.label)));
-const visibleComponents = computed(() => (props.kpiScore?.components ?? []).filter((item: any) => attendanceOn.value || !/hadir/i.test(String(item.label))));
+const visibleComponents = computed(() => (Object.values(props.kpiScore?.components ?? {}) as any[]).filter((item: any) => attendanceOn.value || !/hadir/i.test(String(item.label))));
 const date = (v?: string | null) => v ? new Date(String(v).slice(0, 10) + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—";
 </script>
 <template>
