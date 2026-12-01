@@ -165,6 +165,14 @@ button, a, [role="button"] {
     padding: 12px;
 }
 
+/* Dokumen cetak (invoice, quotation) selalu putih: tidak ikut tema krem, baik di print maupun unduhan PDF. */
+.repeated-print-document {
+    --card: #ffffff;
+    --background: #ffffff;
+    background-color: #ffffff;
+}
+.repeated-print-document [data-pdf-footer] { background-color: #ffffff; }
+
 /* Reserve separate page margins for the browser's native Print action too. */
 @page notarial-document {
     size: A4;
