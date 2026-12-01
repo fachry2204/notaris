@@ -144,34 +144,38 @@ const date = (value: any) => {
                         </dd>
                     </dl>
                 </section>
+                <div class="invoice-history-row flex items-start justify-between gap-3">
+                    <section class="invoice-history min-w-0 flex-1 break-words rounded-xl border p-3 text-xs">
+                        <h4 class="font-black">Riwayat Pembayaran</h4>
+                        <ol v-if="paymentHistory.length" class="mt-2 space-y-2">
+                            <li v-for="payment in paymentHistory" :key="payment.id" class="invoice-payment-entry text-[10px] leading-relaxed">
+                                <div class="flex flex-wrap justify-between gap-x-2">
+                                    <span>{{ date(payment.date) }}</span>
+                                    <strong>{{ money(payment.amount) }}</strong>
+                                </div>
+                                <p class="break-words text-slate-500">{{ payment.paymentMethod || 'Metode tidak tercatat' }}<span v-if="payment.description"> · {{ payment.description }}</span></p>
+                            </li>
+                        </ol>
+                        <p v-else class="mt-2 text-[10px] text-slate-500">Belum ada pembayaran.</p>
+                    </section>
+                    <div
+                        v-if="invoice.status === 'Lunas'"
+                        class="invoice-lunas-stamp pointer-events-none mt-2 shrink-0 -rotate-6 rounded-lg border-[3px] border-double border-red-600 bg-white/80 px-3 py-1 text-base font-black uppercase tracking-[0.2em] text-red-600"
+                        role="img"
+                        aria-label="Lunas"
+                    >
+                        Lunas
+                    </div>
+                </div>
         </div>
         <div class="invoice-summary-column space-y-5">
-            <section class="invoice-payment-summary relative rounded-xl border p-3 text-xs" aria-label="Ringkasan pembayaran">
-                <div
-                    v-if="invoice.status === 'Lunas'"
-                    class="invoice-lunas-stamp pointer-events-none absolute -right-2 -top-4 -rotate-6 rounded-lg border-[3px] border-double border-red-600 bg-white/80 px-2.5 py-0.5 text-sm font-black uppercase tracking-[0.2em] text-red-600 opacity-90"
-                    role="img"
-                    aria-label="Lunas"
-                >
-                    Lunas
-                </div>
+            <section class="invoice-payment-summary rounded-xl border p-3 text-xs" aria-label="Ringkasan pembayaran">
             <dl>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <dt>Total Invoice</dt>
                     <dd class="text-base font-bold">{{ money(invoice.amount) }}</dd>
                 </div>
             </dl>
-            <h3 class="mt-3 border-t pt-2 font-bold">Riwayat Pembayaran</h3>
-            <ol v-if="paymentHistory.length" class="mt-2 space-y-2">
-                <li v-for="payment in paymentHistory" :key="payment.id" class="invoice-payment-entry text-[10px] leading-relaxed">
-                    <div class="flex flex-wrap justify-between gap-x-2">
-                        <span>{{ date(payment.date) }}</span>
-                        <strong>{{ money(payment.amount) }}</strong>
-                    </div>
-                    <p class="break-words text-slate-500">{{ payment.paymentMethod || 'Metode tidak tercatat' }}<span v-if="payment.description"> · {{ payment.description }}</span></p>
-                </li>
-            </ol>
-            <p v-else class="mt-2 text-[10px] text-slate-500">Belum ada pembayaran.</p>
             <dl class="mt-3 space-y-2 border-t pt-2">
                 <div class="flex flex-wrap justify-between gap-2">
                     <dt>Total Dibayar</dt><dd class="font-bold">{{ money(totalPaid) }}</dd>
