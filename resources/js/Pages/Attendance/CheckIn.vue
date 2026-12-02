@@ -171,7 +171,14 @@ const locate = () => {
         return;
     }
 
-    acquireAccurateFix({ onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; } }).then(async (position) => {
+    // Kantor butuh GPS presisi. WFH dan Dinas Luar tetap mencatat lokasi walau akurasinya kasar (misal Wi-Fi di laptop),
+    // jadi batasnya dilonggarkan dan akurasinya tetap ditampilkan.
+    const precise = f.workLocationType === 'Office';
+    acquireAccurateFix({
+        acceptAccuracy: 5000,
+        ...(precise ? {} : { maxAccuracy: 5000 }),
+        onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; },
+    }).then(async (position) => {
         gpsPermission.value = 'granted';
         f.latitude = position.coords.latitude;
         f.longitude = position.coords.longitude;

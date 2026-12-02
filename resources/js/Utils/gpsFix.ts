@@ -14,6 +14,7 @@ export type GpsFix = {
 export type GpsOptions = {
     samples?: number;      // jumlah sampel yang dikumpulkan
     maxAccuracy?: number;  // akurasi maksimum (meter) untuk menerima fix
+    acceptAccuracy?: number; // pembacaan dengan akurasi lebih buruk dari ini dibuang (default 100 m)
     timeoutMs?: number;    // batas waktu seluruh proses
     onProgress?: (received: number, accuracy: number) => void;
 };
@@ -24,6 +25,7 @@ export function acquireAccurateFix(options: GpsOptions = {}): Promise<GpsFix> {
     const samples = options.samples ?? 5;
     const maxAccuracy = options.maxAccuracy ?? GPS_MAX_ACCURACY_M;
     const timeoutMs = options.timeoutMs ?? 20000;
+    const acceptAccuracy = options.acceptAccuracy ?? 100;
 
     return new Promise((resolve, reject) => {
         if (!navigator.geolocation || !window.isSecureContext) {
@@ -60,7 +62,7 @@ export function acquireAccurateFix(options: GpsOptions = {}): Promise<GpsFix> {
         const watchId = navigator.geolocation.watchPosition(
             (position) => {
                 const accuracy = position.coords.accuracy;
-                if (!Number.isFinite(accuracy) || accuracy > 100) return;
+                if (!Number.isFinite(accuracy) || accuracy > acceptAccuracy) return;
                 collected.push({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy });
                 options.onProgress?.(collected.length, accuracy);
                 if (collected.length >= samples) finish();
