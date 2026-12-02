@@ -77,7 +77,7 @@ export const documentFreeTexts = (parts: unknown[]): string[] => {
 
 export const docMoney = (lang: DocLang, value: unknown): string => {
     const number = Number(value || 0);
-    if (lang === "en") return `Rp ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(number)}`;
+    if (lang === "en") return `IDR ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(number)}`;
     return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(number);
 };
 
