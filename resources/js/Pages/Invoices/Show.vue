@@ -109,6 +109,24 @@ const updatePaymentAmount = (event: Event) => {
     input.setSelectionRange(cursor, cursor);
     input.setCustomValidity(form.amount > remaining() ? 'Nominal tidak boleh melebihi sisa tagihan.' : (digits && form.amount < 1 ? 'Nominal minimal Rp 1.' : ''));
 };
+const workDialog = ref(false);
+const workStatusChoice = ref("");
+const workReason = ref("");
+const workError = ref("");
+const workBusy = ref(false);
+const workStatuses = ["On Progress", "On Proses", "Hold"];
+const openWorkStatus = () => { workStatusChoice.value = props.invoice.workStatus || "On Progress"; workReason.value = ""; workError.value = ""; workDialog.value = true; };
+const submitWorkStatus = () => {
+    if (workStatusChoice.value === (props.invoice.workStatus || "On Progress")) { workError.value = "Pilih status yang berbeda dari status sekarang."; return; }
+    if (workReason.value.trim().length < 3) { workError.value = "Tulis alasan perubahan status minimal 3 karakter."; return; }
+    workBusy.value = true;
+    router.post(`/dashboard/invoice/${props.invoice.id}/work-status`, { workStatus: workStatusChoice.value, reason: workReason.value.trim() }, {
+        preserveScroll: true,
+        onSuccess: () => { workDialog.value = false; },
+        onError: (errors: Record<string, string>) => { workError.value = errors.workStatus || errors.reason || "Status belum dapat diubah."; },
+        onFinish: () => { workBusy.value = false; },
+    });
+};
 const returnDialog = ref(false);
 const returnReason = ref("");
 const returnError = ref("");
@@ -149,7 +167,7 @@ const remove = () =>
                             {{ money(invoice.amount) }}
                         </h1>
                         <p class="text-sm text-slate-500">
-                            Terbayar {{ money(paid()) }} · {{ invoice.status }}
+                            Terbayar {{ money(paid()) }} · {{ invoice.status }} · <span class="font-bold" data-work-status>{{ invoice.workStatus || 'On Progress' }}</span>
                         </p>
                     </div>
                 </div>
@@ -179,6 +197,11 @@ const remove = () =>
                         rel="noopener noreferrer"
                         class="flex h-10 items-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white hover:bg-teal-800"
                         ><Receipt class="h-4 w-4" />Print Kwitansi</a
+                    ><button
+                        type="button"
+                        class="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold"
+                        @click="openWorkStatus"
+                    >Ubah status</button
                     ><Link
                         :href="`/dashboard/invoice/${invoice.id}/edit`"
                         class="flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"
@@ -486,6 +509,25 @@ const remove = () =>
         </Teleport>
     </AppLayout>
     <Teleport to="body">
+        <div v-if="workDialog" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
+            <form role="dialog" aria-modal="true" aria-labelledby="work-status-title" class="w-full max-w-md rounded-2xl border border-[#c8ad7f] bg-[#fffcf6] p-6 shadow-2xl" @submit.prevent="submitWorkStatus">
+                <h2 id="work-status-title" class="text-lg font-black">Ubah status pengerjaan</h2>
+                <p class="mt-2 text-sm text-slate-600">Status pengerjaan terpisah dari status pembayaran. Alasan perubahan akan tersimpan di riwayat invoice.</p>
+                <label class="mt-4 block text-sm font-bold">Status
+                    <select v-model="workStatusChoice" class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal">
+                        <option v-for="status in workStatuses" :key="status" :value="status">{{ status }}</option>
+                    </select>
+                </label>
+                <label class="mt-4 block text-sm font-bold">Alasan perubahan
+                    <textarea v-model="workReason" rows="3" maxlength="2000" required class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" placeholder="Contoh: menunggu berkas dari BPN"></textarea>
+                </label>
+                <p v-if="workError" role="alert" class="mt-2 text-sm font-semibold text-rose-700">{{ workError }}</p>
+                <div class="mt-5 flex flex-wrap justify-end gap-3">
+                    <button type="button" :disabled="workBusy" class="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold disabled:opacity-50" @click="workDialog = false">Batal</button>
+                    <button type="submit" :disabled="workBusy" class="min-h-11 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white disabled:opacity-50">{{ workBusy ? 'Menyimpan...' : 'Simpan status' }}</button>
+                </div>
+            </form>
+        </div>
         <div v-if="returnDialog" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
             <form role="dialog" aria-modal="true" aria-labelledby="return-invoice-title" class="w-full max-w-md rounded-2xl border border-[#c8ad7f] bg-[#fffcf6] p-6 shadow-2xl" @submit.prevent="submitReturn">
                 <h2 id="return-invoice-title" class="text-lg font-black">Kembalikan ke Quotation</h2>

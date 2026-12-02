@@ -105,6 +105,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/invoice/{id}/edit', [InvoiceController::class, 'edit'])->name('invoices.edit');
     Route::put('/dashboard/invoice/{id}', [InvoiceController::class, 'update'])->name('invoices.update');
     Route::post('/dashboard/invoice/{id}/payment', [InvoiceController::class, 'payment'])->name('invoices.payment');
+    Route::post('/dashboard/invoice/{id}/work-status', [InvoiceController::class, 'changeWorkStatus'])->name('invoices.work-status');
     Route::get('/dashboard/invoice/{id}/payment-proof/{proof}', [InvoiceController::class, 'paymentProof'])->name('invoices.payment-proof');
     Route::get('/dashboard/invoice/{id}/kwitansi', [InvoiceController::class, 'receipt'])->name('invoices.receipt');
     Route::post('/dashboard/invoice/{id}/notify', [InvoiceController::class, 'notify'])->name('invoices.notify');

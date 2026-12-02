@@ -323,6 +323,29 @@ class InvoiceController extends Controller
         return back()->with('success', 'Invoice berhasil dikirim melalui '.implode(' dan ', $sent).'.');
     }
 
+    /** Status pengerjaan invoice (terpisah dari status pembayaran). Wajib disertai alasan dan tercatat di riwayat. */
+    public function changeWorkStatus(Request $r, string $id)
+    {
+        $invoice = DB::table('invoice')->where('id', $id)->first();
+        abort_unless($invoice, 404);
+        $data = $r->validate([
+            'workStatus' => 'required|in:On Progress,On Proses,Hold',
+            'reason' => 'required|string|min:3|max:2000',
+        ]);
+        $before = $invoice->workStatus ?: 'On Progress';
+        $reason = trim($data['reason']);
+        if ($before === $data['workStatus']) {
+            throw ValidationException::withMessages(['workStatus' => 'Status sudah '.$before.'.']);
+        }
+        DB::table('invoice')->where('id', $id)->update(['workStatus' => $data['workStatus'], 'updatedAt' => now()]);
+        app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Status pengerjaan diubah.', [
+            ['field' => 'status pengerjaan', 'before' => $before, 'after' => $data['workStatus']],
+            ['field' => 'alasan', 'before' => null, 'after' => $reason],
+        ]);
+
+        return back()->with('success', 'Status pengerjaan diubah menjadi '.$data['workStatus'].'.');
+    }
+
     public function destroy(string $id)
     {
         $r = request();
