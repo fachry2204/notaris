@@ -115,6 +115,10 @@ const workReason = ref("");
 const workError = ref("");
 const workBusy = ref(false);
 const workStatuses = ["On Progress", "Hold"];
+// Warna kotak status pengerjaan: tiap status punya warnanya sendiri.
+const workStatusStyle = computed(() => (props.invoice.workStatus || "On Progress") === "Hold"
+    ? "border-orange-300 bg-orange-100 text-orange-800"
+    : "border-sky-300 bg-sky-100 text-sky-800");
 const openWorkStatus = () => { workStatusChoice.value = props.invoice.workStatus || "On Progress"; workReason.value = ""; workError.value = ""; workDialog.value = true; };
 const submitWorkStatus = () => {
     if (workStatusChoice.value === (props.invoice.workStatus || "On Progress")) { workError.value = "Pilih status yang berbeda dari status sekarang."; return; }
@@ -167,7 +171,7 @@ const remove = () =>
                             {{ money(invoice.amount) }}
                         </h1>
                         <p class="text-sm text-slate-500">
-                            Terbayar {{ money(paid()) }} · {{ invoice.status }} · <span class="font-bold" data-work-status>{{ invoice.workStatus || 'On Progress' }}</span>
+                            Terbayar {{ money(paid()) }} · {{ invoice.status }}
                         </p>
                     </div>
                 </div>
@@ -219,6 +223,11 @@ const remove = () =>
                     >
                         <Trash2 class="h-4 w-4" />
                     </button>
+                    <span
+                        data-work-status
+                        class="inline-flex h-10 items-center rounded-xl border px-4 text-sm font-black"
+                        :class="workStatusStyle"
+                    >{{ invoice.workStatus || 'On Progress' }}</span>
                 </div>
             </div>
             <div
