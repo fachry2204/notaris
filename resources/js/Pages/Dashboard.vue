@@ -24,6 +24,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileDashboard from "@/Components/MobileDashboard.vue";
+import DesktopAttendanceCard from "@/Components/DesktopAttendanceCard.vue";
 import MobileAdminHome from "@/Components/MobileAdminHome.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
@@ -149,6 +150,12 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
 <template>
     <Head title="Dashboard Operasional" />
     <AppLayout :hide-mobile-header="staffLanding">
+        <DesktopAttendanceCard
+            v-if="staffLanding && attendanceEnabled"
+            class="mb-6"
+            :attendance-state="attendanceState"
+            :today-attendance="todayAttendance"
+        />
         <MobileDashboard
             v-if="staffLanding"
             :user="user"

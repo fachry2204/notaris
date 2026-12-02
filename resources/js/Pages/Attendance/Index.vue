@@ -314,13 +314,14 @@ const cardStatusStyle = (x: any) => {
                                 <th>Lembur Diterima</th>
                                 <th>Terlambat</th>
                                 <th>Status</th>
+                                <th>Perangkat &amp; IP</th>
                                 <th class="pr-6 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-if="!rows.length">
                                 <td
-                                    colspan="8"
+                                    colspan="10"
                                     class="py-16 text-center text-slate-500"
                                 >
                                     Data absensi tidak ditemukan.
@@ -358,6 +359,11 @@ const cardStatusStyle = (x: any) => {
                                         :class="x.displayStatus === 'Hadir Terlambat' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200'"
                                         >{{ x.displayStatus || x.status || 'Hadir' }}</span
                                     >
+                                </td>
+                                <td class="text-[11px] leading-5 text-slate-600">
+                                    <div v-if="x.checkInDevice || x.checkInIp"><span class="font-bold text-slate-800">Masuk:</span> {{ x.checkInDevice || '-' }} · <span class="font-mono">{{ x.checkInIp || '-' }}</span></div>
+                                    <div v-if="x.checkOutDevice || x.checkOutIp"><span class="font-bold text-slate-800">Pulang:</span> {{ x.checkOutDevice || '-' }} · <span class="font-mono">{{ x.checkOutIp || '-' }}</span></div>
+                                    <span v-if="!x.checkInDevice && !x.checkInIp && !x.checkOutDevice && !x.checkOutIp" class="text-slate-400">-</span>
                                 </td>
                                 <td class="pr-6">
                                     <div class="flex justify-end gap-2">

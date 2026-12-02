@@ -171,6 +171,7 @@ const sections = [
                 "/dashboard/pegawai/absensi",
                 ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
             ],
+
             [
                 "Laporan Absensi",
                 FileBarChart,

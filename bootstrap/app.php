@@ -11,6 +11,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Aplikasi berjalan di belakang reverse proxy di server yang sama (Plesk/nginx): hanya proxy lokal yang dipercaya,
+        // agar IP pengunjung diambil dari X-Forwarded-For dan tidak bisa dipalsukan dari luar.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         $middleware->alias([
             'legacy.auth' => \App\Http\Middleware\LegacyAuthenticate::class,
             'admin.auth' => \App\Http\Middleware\AdminAuthenticate::class,

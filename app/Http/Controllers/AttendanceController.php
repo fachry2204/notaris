@@ -250,6 +250,20 @@ class AttendanceController extends Controller
         return response()->json(['address' => $address]);
     }
 
+    /** Jenis perangkat dari User-Agent: Desktop, Tablet, atau Mobile. Dibaca di server agar tidak bisa dipalsukan dari halaman. */
+    public static function deviceType(Request $request): string
+    {
+        $agent = (string) $request->userAgent();
+        if (preg_match('/iPad|Tablet|PlayBook|Silk/i', $agent) || (preg_match('/Android/i', $agent) && ! preg_match('/Mobile/i', $agent))) {
+            return 'Tablet';
+        }
+        if (preg_match('/Mobi|Android|iPhone|iPod|Windows Phone/i', $agent)) {
+            return 'Mobile';
+        }
+
+        return 'Desktop';
+    }
+
     public function submit(Request $request)
     {
         $user = $request->session()->get('auth_user');
@@ -293,7 +307,7 @@ class AttendanceController extends Controller
                 if (!$finish && !DB::table('attendance')->where('staffId', $staff->id)->whereDate('date', today())->whereNotNull('checkIn')->exists()) throw ValidationException::withMessages(['attendanceAction'=>'Silakan absen masuk terlebih dahulu sebelum memulai lembur.']);
                 $timestamp = now();
                 if (!$finish && DB::table('overtime_requests')->where('user_id', $userId)->whereIn('status', ['PENDING','APPROVED'])->where('end_at', '>', $timestamp)->exists()) throw ValidationException::withMessages(['attendanceAction'=>'Waktu lembur bertumpang tindih dengan pengajuan sebelumnya.']);
-                $evidence = ['workLocationType'=>$data['workLocationType'], 'locationLabel'=>$data['locationLabel'], 'latitude'=>$data['latitude'], 'longitude'=>$data['longitude'], 'locationAccuracy'=>$data['locationAccuracy'] ?? null, 'submittedAt'=>$timestamp->toIso8601String(), 'photoPath'=>'/'.$request->file('photo')->store('uploads/attendance', 'public_root')];
+                $evidence = ['device'=>self::deviceType($request), 'ip'=>$request->ip(), 'workLocationType'=>$data['workLocationType'], 'locationLabel'=>$data['locationLabel'], 'latitude'=>$data['latitude'], 'longitude'=>$data['longitude'], 'locationAccuracy'=>$data['locationAccuracy'] ?? null, 'submittedAt'=>$timestamp->toIso8601String(), 'photoPath'=>'/'.$request->file('photo')->store('uploads/attendance', 'public_root')];
                 if ($distance !== null) $evidence['officeVerification'] = ['distanceMeters'=>round($distance,2), 'radiusMeters'=>$settings['office_radius_meters']];
                 if ($finish) {
                     $notes = json_decode($active->attendance_notes ?: '{}', true) ?: [];
@@ -315,12 +329,17 @@ class AttendanceController extends Controller
             $payload = ['workLocationType' => $data['workLocationType'], 'locationLabel' => $data['locationLabel'], 'locationSource' => $data['locationSource'] ?? 'gps', 'latitude' => $data['latitude'], 'longitude' => $data['longitude'], 'locationAccuracy' => isset($data['locationAccuracy']) ? (float) $data['locationAccuracy'] : null, 'submittedAt' => now()->toIso8601String()];
             if ($distance !== null) $payload['officeVerification'] = ['distanceMeters'=>round($distance,2),'radiusMeters'=>$settings['office_radius_meters'],'latitude'=>$settings['office_latitude'],'longitude'=>$settings['office_longitude']];
             $payload['photoPath'] = '/'.$request->file('photo')->store('uploads/attendance', 'public_root');
+            $device = self::deviceType($request);
+            $ip = $request->ip();
+            $payload['device'] = $device;
+            $payload['ip'] = $ip;
+            $payload['userAgent'] = mb_substr((string) $request->userAgent(), 0, 255);
             if ($data['attendanceAction'] === 'checkout') {
                 $notes = json_decode($existing->notes ?: '{}', true) ?: [];
                 $notes['checkOut'] = $payload;
-                DB::table('attendance')->where('id', $existing->id)->update(['checkOut' => now(), 'notes' => json_encode($notes), 'updatedAt' => now()]);
+                DB::table('attendance')->where('id', $existing->id)->update(['checkOut' => now(), 'checkOutDevice' => $device, 'checkOutIp' => $ip, 'notes' => json_encode($notes), 'updatedAt' => now()]);
             } else {
-                DB::table('attendance')->insert(['id' => 'attendance-'.Str::random(12), 'staffId' => $staff->id, 'date' => now(), 'checkIn' => now(), 'status' => 'Hadir', 'notes' => json_encode(['checkIn' => $payload]), 'createdAt' => now(), 'updatedAt' => now()]);
+                DB::table('attendance')->insert(['id' => 'attendance-'.Str::random(12), 'staffId' => $staff->id, 'date' => now(), 'checkIn' => now(), 'checkInDevice' => $device, 'checkInIp' => $ip, 'status' => 'Hadir', 'notes' => json_encode(['checkIn' => $payload]), 'createdAt' => now(), 'updatedAt' => now()]);
             }
             return $payload;
         });
