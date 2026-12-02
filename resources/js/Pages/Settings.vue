@@ -113,6 +113,7 @@ const f = useForm({
         bankName: p.settings.finance?.bankName || "",
         accountNumber: p.settings.finance?.accountNumber || "",
         accountName: p.settings.finance?.accountName || "",
+        showAccount: p.settings.finance?.showAccount !== false,
     },
     documentNumbers: {
         quotation: p.settings.documentNumbers?.quotation || "QUO",
@@ -331,6 +332,22 @@ const save = () =>
                             placeholder="Nama pemilik"
                             class="field"
                         />
+                        <button
+                            type="button"
+                            role="switch"
+                            :aria-checked="f.finance.showAccount"
+                            @click="f.finance.showAccount = !f.finance.showAccount"
+                            class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm font-bold transition"
+                            :class="f.finance.showAccount ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-[#E2D8C6] bg-white text-stone-700'"
+                        >
+                            <span>
+                                Tampilkan rekening di Quotation dan Invoice
+                                <span class="block text-xs font-normal text-stone-500">{{ f.finance.showAccount ? 'Nomor rekening ikut tercetak dan diunduh.' : 'Rekening disembunyikan dari cetak dan PDF.' }}</span>
+                            </span>
+                            <span class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition" :class="f.finance.showAccount ? 'bg-emerald-600' : 'bg-stone-300'" aria-hidden="true">
+                                <span class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition" :class="f.finance.showAccount ? 'translate-x-5' : 'translate-x-0.5'"></span>
+                            </span>
+                        </button>
                     </section>
                     <section class="space-y-4 rounded-3xl border bg-white p-6" aria-labelledby="gemini-settings-title">
                         <h2 id="gemini-settings-title" class="flex items-center gap-2 font-black">

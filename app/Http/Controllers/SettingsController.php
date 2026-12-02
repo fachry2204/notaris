@@ -92,6 +92,7 @@ class SettingsController extends Controller
             'finance.bankName' => 'nullable|string|max:255',
             'finance.accountNumber' => 'nullable|string|max:255',
             'finance.accountName' => 'nullable|string|max:255',
+            'finance.showAccount' => 'sometimes|boolean',
             'documentNumbers' => 'required|array',
             'documentNumbers.quotation' => ['required', 'string', 'max:10', 'regex:/^[A-Za-z]+$/'],
             'documentNumbers.invoice' => ['required', 'string', 'max:10', 'regex:/^[A-Za-z]+$/'],

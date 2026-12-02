@@ -9,8 +9,8 @@ import PrintBodyFrame from "@/Components/PrintBodyFrame.vue";
 import DocumentLanguageSwitch from "@/Components/DocumentLanguageSwitch.vue";
 import { docDate, docMoney, docText, initialDocLang, readTemporaryTranslations, translateDoc, type DocLang } from "@/Utils/documentLanguage";
 
-const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string } }>();
-const hasBank = computed(() => Boolean(props.finance && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
+const props = defineProps<{ quotation: any; items: any[]; verificationUrl: string; finance?: { bankName?: string; accountNumber?: string; accountName?: string; showAccount?: boolean } }>();
+const hasBank = computed(() => Boolean(props.finance && props.finance.showAccount !== false && (props.finance.bankName || props.finance.accountNumber || props.finance.accountName)));
 const branding = computed(() => (usePage().props.branding || {}) as { officeName?: string; officeAddress?: string; officePhone?: string; logoUrl?: string | null });
 // Bahasa label dokumen: ?lang=en dari alamat (mis. unduh PDF), atau dipilih lewat pemilih bahasa di halaman.
 const lang = ref<DocLang>(initialDocLang(usePage().url));

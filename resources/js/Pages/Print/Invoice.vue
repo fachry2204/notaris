@@ -28,6 +28,7 @@ const props = defineProps<{
         bankName?: string;
         accountNumber?: string;
         accountName?: string;
+        showAccount?: boolean;
     };
 }>();
 const paymentHistory = computed(() => props.payments
@@ -126,9 +127,10 @@ const tr = (value: any) => translateDoc(translations, lang.value, value);
         <DocumentTextBox v-if="invoiceTerms(invoice.description)" :title="t.terms" :value="tr(invoiceTerms(invoice.description))" compact />
                 <section
                     v-if="
-                        finance.bankName ||
+                        finance.showAccount !== false &&
+                        (finance.bankName ||
                         finance.accountNumber ||
-                        finance.accountName
+                        finance.accountName)
                     "
                     class="invoice-bank break-words rounded-xl border p-3 text-xs"
                 >

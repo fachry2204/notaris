@@ -42,6 +42,8 @@ class PrintController extends Controller
                 'bankName' => $settings['finance']['bankName'] ?? '',
                 'accountNumber' => $settings['finance']['accountNumber'] ?? '',
                 'accountName' => $settings['finance']['accountName'] ?? '',
+                // Nomor rekening di invoice bisa disembunyikan dari Pengaturan; bawaannya tampil.
+                'showAccount' => ($settings['finance']['showAccount'] ?? true) !== false,
             ],
         ]);
     }

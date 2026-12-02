@@ -241,6 +241,8 @@ class QuotationController extends Controller
                 'bankName' => $settings['finance']['bankName'] ?? '',
                 'accountNumber' => $settings['finance']['accountNumber'] ?? '',
                 'accountName' => $settings['finance']['accountName'] ?? '',
+                // Nomor rekening di quotation bisa disembunyikan dari Pengaturan; bawaannya tampil.
+                'showAccount' => ($settings['finance']['showAccount'] ?? true) !== false,
             ],
         ]);
     }
