@@ -183,7 +183,7 @@ const locate = () => {
     const precise = f.workLocationType === 'Office';
     acquireAccurateFix({
         acceptAccuracy: 5000,
-        ...(precise ? {} : { maxAccuracy: 5000 }),
+        ...(precise ? {} : { maxAccuracy: 5000, timeoutMs: 10000 }),
         onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; },
     }).then(async (position) => {
         gpsPermission.value = 'granted';
