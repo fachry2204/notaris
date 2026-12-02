@@ -13,6 +13,14 @@ use RuntimeException;
 
 class QuotationController extends Controller
 {
+    /** Switch rekening per dokumen; pengaturan lama (satu switch) tetap dibaca bila switch baru belum pernah disimpan. */
+    private function showAccountFor(array $settings, string $document): bool
+    {
+        $value = $settings['finance']['showAccount'.$document] ?? $settings['finance']['showAccount'] ?? true;
+
+        return $value !== false;
+    }
+
     use \App\Http\Controllers\Concerns\NotifiesManagers;
 
     private const STATUSES = ['Draft', 'Diterbitkan', 'Dikirim', 'Disetujui', 'Ditolak', 'Kedaluwarsa', 'Dibatalkan', 'Invoice Terbuat'];
@@ -242,7 +250,7 @@ class QuotationController extends Controller
                 'accountNumber' => $settings['finance']['accountNumber'] ?? '',
                 'accountName' => $settings['finance']['accountName'] ?? '',
                 // Nomor rekening di quotation bisa disembunyikan dari Pengaturan; bawaannya tampil.
-                'showAccount' => ($settings['finance']['showAccount'] ?? true) !== false,
+                'showAccount' => $this->showAccountFor($settings, 'Quotation'),
             ],
         ]);
     }

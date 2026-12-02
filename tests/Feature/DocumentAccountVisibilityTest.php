@@ -32,10 +32,11 @@ class DocumentAccountVisibilityTest extends TestCase
         return ['auth_user' => ['id' => 'acc-admin', 'role' => 'ADMINISTRATOR', 'source' => 'admin', 'fullName' => 'Admin Rekening']];
     }
 
-    private function setShowAccount(?bool $value): void
+    private function setShowAccount(bool $quotation, bool $invoice): void
     {
         $settings = json_decode((string) DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value'), true);
-        $settings['finance']['showAccount'] = $value;
+        $settings['finance']['showAccountQuotation'] = $quotation;
+        $settings['finance']['showAccountInvoice'] = $invoice;
         DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->update(['settings_value' => json_encode($settings)]);
     }
 
@@ -47,9 +48,26 @@ class DocumentAccountVisibilityTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', true));
     }
 
-    public function test_switch_off_hides_account_on_both_documents(): void
+    public function test_each_document_has_its_own_switch(): void
     {
-        $this->setShowAccount(false);
+        $this->setShowAccount(false, true);
+        $this->withSession($this->admin())->get('/print/quotation/acc-q')
+            ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', false));
+        $this->withSession($this->admin())->get('/print/invoice/acc-inv')
+            ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', true));
+
+        $this->setShowAccount(true, false);
+        $this->withSession($this->admin())->get('/print/quotation/acc-q')
+            ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', true));
+        $this->withSession($this->admin())->get('/print/invoice/acc-inv')
+            ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', false));
+    }
+
+    public function test_legacy_single_switch_still_applies_until_the_new_switches_are_saved(): void
+    {
+        $settings = json_decode((string) DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value'), true);
+        $settings['finance']['showAccount'] = false;
+        DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->update(['settings_value' => json_encode($settings)]);
         $this->withSession($this->admin())->get('/print/quotation/acc-q')
             ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', false));
         $this->withSession($this->admin())->get('/print/invoice/acc-inv')
@@ -60,12 +78,14 @@ class DocumentAccountVisibilityTest extends TestCase
     {
         $admin = $this->admin();
         $payload = $this->withSession($admin)->get('/dashboard/settings')->assertOk()->viewData('page')['props']['settings'];
-        $payload['finance']['showAccount'] = false;
+        $payload['finance']['showAccountQuotation'] = false;
+        $payload['finance']['showAccountInvoice'] = true;
         $payload['general'] = ['appName' => 'Notaris Uji', 'officeName' => 'Kantor Uji'];
         $this->withSession($admin)->putJson('/dashboard/settings', $payload)->assertRedirect();
 
         $saved = json_decode((string) DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value'), true);
-        $this->assertFalse($saved['finance']['showAccount']);
+        $this->assertFalse($saved['finance']['showAccountQuotation']);
+        $this->assertTrue($saved['finance']['showAccountInvoice']);
         $this->withSession($admin)->get('/print/quotation/acc-q')
             ->assertInertia(fn (Assert $page) => $page->where('finance.showAccount', false));
     }

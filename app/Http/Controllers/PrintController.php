@@ -7,6 +7,14 @@ use Inertia\Inertia;
 
 class PrintController extends Controller
 {
+    /** Switch rekening per dokumen; pengaturan lama (satu switch) tetap dibaca bila switch baru belum pernah disimpan. */
+    private function showAccountFor(array $settings, string $document): bool
+    {
+        $value = $settings['finance']['showAccount'.$document] ?? $settings['finance']['showAccount'] ?? true;
+
+        return $value !== false;
+    }
+
     public function invoice(string $id)
     {
         $invoice = DB::table('invoice')->where('id', $id)->first();
@@ -43,7 +51,7 @@ class PrintController extends Controller
                 'accountNumber' => $settings['finance']['accountNumber'] ?? '',
                 'accountName' => $settings['finance']['accountName'] ?? '',
                 // Nomor rekening di invoice bisa disembunyikan dari Pengaturan; bawaannya tampil.
-                'showAccount' => ($settings['finance']['showAccount'] ?? true) !== false,
+                'showAccount' => $this->showAccountFor($settings, 'Invoice'),
             ],
         ]);
     }
