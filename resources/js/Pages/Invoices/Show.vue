@@ -223,6 +223,7 @@ const remove = () =>
                     >
                         <Trash2 class="h-4 w-4" />
                     </button>
+                    <span class="inline-flex h-10 items-center text-sm font-bold text-slate-500">Status Invoice :</span>
                     <span
                         data-work-status
                         class="inline-flex h-10 items-center rounded-xl border px-4 text-sm font-black"
