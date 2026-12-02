@@ -43,6 +43,8 @@ const lang = ref<DocLang>(initialDocLang(page.url));
 const t = computed(() => docText(lang.value));
 const money = (value: any) => docMoney(lang.value, value);
 const date = (value: any) => docDate(lang.value, value);
+// Rincian subtotal/diskon/pajak hanya tampil bila invoice punya diskon atau pajak.
+const showBreakdown = computed(() => props.invoice.subtotal !== null && props.invoice.subtotal !== undefined && (Number(props.invoice.discount) > 0 || Number(props.invoice.taxAmount) > 0));
 // Terjemahan isian (judul, deskripsi, syarat) yang diisi pengguna saat cetak/unduh; hanya sementara di browser.
 const translations = readTemporaryTranslations(page.url);
 const tr = (value: any) => translateDoc(translations, lang.value, value);
@@ -170,6 +172,11 @@ const tr = (value: any) => translateDoc(translations, lang.value, value);
         </div>
         <div class="invoice-summary-column space-y-5">
             <section class="invoice-payment-summary rounded-xl border p-3 text-xs" :aria-label="t.paymentSummary">
+            <dl v-if="showBreakdown" class="mb-2 space-y-1 border-b pb-2">
+                <div class="flex flex-wrap justify-between gap-2"><dt>{{ t.subtotal }}</dt><dd class="font-bold">{{ money(invoice.subtotal) }}</dd></div>
+                <div v-if="Number(invoice.discount) > 0" class="flex flex-wrap justify-between gap-2"><dt>{{ t.discount }}</dt><dd class="font-bold">- {{ money(invoice.discount) }}</dd></div>
+                <div v-if="Number(invoice.taxAmount) > 0" class="flex flex-wrap justify-between gap-2"><dt>{{ t.tax }} ({{ Number(invoice.taxPercent) }}%)</dt><dd class="font-bold">{{ money(invoice.taxAmount) }}</dd></div>
+            </dl>
             <dl>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <dt>{{ t.totalInvoice }}</dt>

@@ -308,10 +308,17 @@ const remove = () =>
                 </div>
                 <div class="grid items-start gap-8 border-t border-slate-200 p-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
                     <div></div>
-                    <dl class="flex flex-wrap justify-between gap-3 text-lg font-black">
-                        <dt>Total Invoice</dt>
-                        <dd class="text-pink-600">{{ money(invoice.amount) }}</dd>
-                    </dl>
+                    <div class="w-full space-y-3 text-sm">
+                        <template v-if="invoice.subtotal !== null && invoice.subtotal !== undefined">
+                            <dl class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd class="font-bold">{{ money(invoice.subtotal) }}</dd></dl>
+                            <dl v-if="Number(invoice.discount) > 0" class="flex justify-between"><dt class="text-slate-500">Diskon</dt><dd class="font-bold">- {{ money(invoice.discount) }}</dd></dl>
+                            <dl v-if="Number(invoice.taxAmount) > 0" class="flex justify-between"><dt class="text-slate-500">Pajak ({{ Number(invoice.taxPercent) }}%)</dt><dd class="font-bold">{{ money(invoice.taxAmount) }}</dd></dl>
+                        </template>
+                        <dl class="flex flex-wrap justify-between gap-3 border-t border-slate-200 pt-4 text-lg font-black">
+                            <dt>Total Invoice</dt>
+                            <dd class="text-pink-600">{{ money(invoice.amount) }}</dd>
+                        </dl>
+                    </div>
                 </div>
             </section>
             <section v-if="invoiceTerms(invoice.description)" class="rounded-3xl border border-slate-200 bg-white p-6">

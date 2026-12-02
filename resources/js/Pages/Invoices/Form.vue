@@ -15,6 +15,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import RegisterClientModal from "@/Components/RegisterClientModal.vue";
 import { DEFAULT_INVOICE_TERMS, invoiceTerms } from "@/Utils/documentTerms";
 import DocumentTermsField from "@/Components/DocumentTermsField.vue";
+import CurrencyInput from "@/Components/CurrencyInput.vue";
 
 const props = defineProps<{
     invoice: any | null;
@@ -42,6 +43,9 @@ const form = useForm({
     jobId: props.jobId || "",
     jobType: props.jobType || "",
     dpAmount: 0,
+    // Diskon dan pajak ikut dari quotation sumber (bisa diubah); invoice lama memakai nilai tersimpannya.
+    discount: Number(props.invoice?.discount ?? props.sourceQuotation?.discount ?? 0),
+    taxPercent: Number(props.invoice?.taxPercent ?? props.sourceQuotation?.taxPercent ?? 0),
     paymentMethod: "",
     status: props.invoice?.status || "Belum Bayar",
     description: props.invoice
@@ -73,13 +77,16 @@ const addItem = () =>
 const removeItem = (index: number) => {
     if (form.items.length > 1) form.items.splice(index, 1);
 };
-const total = computed(() =>
+const subtotal = computed(() =>
     form.items.reduce(
         (sum, item) =>
             sum + Number(item.quantity || 0) * Number(item.unitPrice || 0),
         0,
     ),
 );
+const discountAmount = computed(() => Math.min(Math.max(0, Number(form.discount || 0)), subtotal.value));
+const taxAmount = computed(() => Math.round(Math.max(0, subtotal.value - discountAmount.value) * (Math.min(100, Math.max(0, Number(form.taxPercent || 0))) / 100) * 100) / 100);
+const total = computed(() => Math.max(0, subtotal.value - discountAmount.value) + taxAmount.value);
 const remainingPayment = computed(() =>
     Math.max(0, total.value - Number(form.dpAmount || 0)),
 );
@@ -394,8 +401,18 @@ const backUrl = computed(() => {
                     <section
                         class="rounded-3xl border border-slate-200 bg-white p-6"
                     >
-                        <p class="text-sm text-slate-500">Total Invoice</p>
-                        <p class="mt-2 text-2xl font-black text-pink-600">
+                        <dl class="space-y-2 text-sm">
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Subtotal</dt><dd class="font-bold">{{ money(subtotal) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Diskon</dt><dd class="font-bold">- {{ money(discountAmount) }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Pajak ({{ Number(form.taxPercent || 0) }}%)</dt><dd class="font-bold">{{ money(taxAmount) }}</dd></div>
+                        </dl>
+                        <div class="mt-3 grid grid-cols-2 gap-3">
+                            <label class="block"><span class="label">Diskon (Rp)</span><CurrencyInput v-model="form.discount" empty-as="zero" class="field" aria-label="Diskon invoice" /></label>
+                            <label class="block"><span class="label">Pajak (%)</span><input v-model.number="form.taxPercent" type="number" min="0" max="100" step="0.01" inputmode="decimal" class="field" aria-label="Persen pajak" /></label>
+                        </div>
+                        <p v-if="form.errors.discount || form.errors.taxPercent" class="error mt-2">{{ form.errors.discount || form.errors.taxPercent }}</p>
+                        <p class="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-500">Total Invoice</p>
+                        <p class="mt-1 text-2xl font-black text-pink-600">
                             {{ money(total) }}
                         </p>
                         <template v-if="!invoice">
