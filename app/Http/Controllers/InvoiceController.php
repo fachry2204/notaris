@@ -329,7 +329,7 @@ class InvoiceController extends Controller
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
         $data = $r->validate([
-            'workStatus' => 'required|in:On Progress,On Proses,Hold',
+            'workStatus' => 'required|in:On Progress,Hold',
             'reason' => 'required|string|min:3|max:2000',
         ]);
         $before = $invoice->workStatus ?: 'On Progress';

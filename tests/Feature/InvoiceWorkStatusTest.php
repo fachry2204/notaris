@@ -46,5 +46,6 @@ class InvoiceWorkStatusTest extends TestCase
     public function test_only_known_statuses_are_accepted(): void
     {
         $this->withSession($this->admin())->postJson('/dashboard/invoice/ws-inv/work-status', ['workStatus' => 'Selesai', 'reason' => 'Uji'])->assertStatus(422)->assertJsonValidationErrors('workStatus');
+        $this->withSession($this->admin())->postJson('/dashboard/invoice/ws-inv/work-status', ['workStatus' => 'On Proses', 'reason' => 'Uji'])->assertStatus(422)->assertJsonValidationErrors('workStatus');
     }
 }

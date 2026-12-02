@@ -114,7 +114,7 @@ const workStatusChoice = ref("");
 const workReason = ref("");
 const workError = ref("");
 const workBusy = ref(false);
-const workStatuses = ["On Progress", "On Proses", "Hold"];
+const workStatuses = ["On Progress", "Hold"];
 const openWorkStatus = () => { workStatusChoice.value = props.invoice.workStatus || "On Progress"; workReason.value = ""; workError.value = ""; workDialog.value = true; };
 const submitWorkStatus = () => {
     if (workStatusChoice.value === (props.invoice.workStatus || "On Progress")) { workError.value = "Pilih status yang berbeda dari status sekarang."; return; }
