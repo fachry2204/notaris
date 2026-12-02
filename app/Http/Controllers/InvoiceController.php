@@ -325,8 +325,11 @@ class InvoiceController extends Controller
 
     public function destroy(string $id)
     {
+        $r = request();
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
+        // Invoice dari quotation wajib disertai alasan pengembalian; alasannya disimpan di riwayat dokumen.
+        $reason = $invoice->quotationId ? trim((string) $r->validate(['reason' => 'required|string|min:3|max:2000'])['reason']) : null;
         [$type,$jobId] = $this->invoiceJob($invoice);
         app(\App\Services\TrashService::class)->move('invoice', $id, function () use ($id, $type, $jobId, $invoice) {
             foreach (self::TABLES as $table) {
@@ -341,6 +344,9 @@ class InvoiceController extends Controller
             $this->syncLinkedJobInvoiceStatus($invoice, 'Belum Bayar');
         });
 
+        if ($reason !== null) {
+            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Invoice dikembalikan ke quotation.', [['field' => 'alasan pengembalian', 'before' => null, 'after' => $reason]]);
+        }
         $message = $invoice->quotationId ? 'Invoice dikembalikan ke quotation. Invoice dipindahkan ke Trash selama 30 hari.' : 'Invoice dipindahkan ke Trash selama 30 hari.';
 
         return redirect()->route('invoices.index')->with('success', $message);

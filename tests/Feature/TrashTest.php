@@ -178,7 +178,7 @@ class TrashTest extends TestCase
     public function test_invoice_payments_proofs_and_quotation_status_are_restored_together(): void
     {
         [$id, $quotation, $payment, $path] = $this->invoice();
-        $this->delete('/dashboard/invoice/'.$id)->assertSessionHasNoErrors();
+        $this->delete('/dashboard/invoice/'.$id, ['reason' => 'Uji pengembalian invoice'])->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('invoice', ['id' => $id]);
         $this->assertDatabaseMissing('financerecord', ['id' => $payment]);
         $this->assertDatabaseMissing('payment_proofs', ['payment_id' => $payment]);
@@ -224,7 +224,7 @@ class TrashTest extends TestCase
     {
         $this->travelTo(now()->startOfSecond());
         [$id, , , $path] = $this->invoice();
-        $this->delete('/dashboard/invoice/'.$id)->assertSessionHasNoErrors();
+        $this->delete('/dashboard/invoice/'.$id, ['reason' => 'Uji pengembalian invoice'])->assertSessionHasNoErrors();
         $trash = $this->trashId($id);
         $this->travel(30)->days();
         $this->post('/dashboard/trash/'.$trash.'/restore')->assertSessionHasErrors('trash');
@@ -240,7 +240,7 @@ class TrashTest extends TestCase
     public function test_permanent_deletion_removes_files_and_cannot_be_restored(): void
     {
         [$id, , , $path] = $this->invoice();
-        $this->delete('/dashboard/invoice/'.$id)->assertSessionHasNoErrors();
+        $this->delete('/dashboard/invoice/'.$id, ['reason' => 'Uji pengembalian invoice'])->assertSessionHasNoErrors();
         $trash = $this->trashId($id);
         $this->delete('/dashboard/trash/'.$trash)->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('trash_items', ['id' => $trash]);
@@ -301,7 +301,7 @@ class TrashTest extends TestCase
     public function test_failed_file_cleanup_cannot_restore_partially_purged_data_and_can_retry(): void
     {
         [$id, , , $path] = $this->invoice();
-        $this->delete('/dashboard/invoice/'.$id)->assertSessionHasNoErrors();
+        $this->delete('/dashboard/invoice/'.$id, ['reason' => 'Uji pengembalian invoice'])->assertSessionHasNoErrors();
         $trash = $this->trashId($id);
         $realDisk = Storage::disk('local');
         $manager = Storage::getFacadeRoot();
@@ -322,7 +322,7 @@ class TrashTest extends TestCase
     public function test_restoration_does_not_overwrite_later_changes_or_create_orphans(): void
     {
         [$id, $quotation] = $this->invoice();
-        $this->delete('/dashboard/invoice/'.$id)->assertSessionHasNoErrors();
+        $this->delete('/dashboard/invoice/'.$id, ['reason' => 'Uji pengembalian invoice'])->assertSessionHasNoErrors();
         $trash = $this->trashId($id);
         DB::table('quotation')->where('id', $quotation)->update(['status' => 'Disetujui']);
         $this->post('/dashboard/trash/'.$trash.'/restore')->assertSessionHasErrors('trash');

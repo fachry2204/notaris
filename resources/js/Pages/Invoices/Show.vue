@@ -109,9 +109,20 @@ const updatePaymentAmount = (event: Event) => {
     input.setSelectionRange(cursor, cursor);
     input.setCustomValidity(form.amount > remaining() ? 'Nominal tidak boleh melebihi sisa tagihan.' : (digits && form.amount < 1 ? 'Nominal minimal Rp 1.' : ''));
 };
-const returnToQuotation = () =>
-    confirm("Kembalikan invoice ini ke quotation? Invoice dipindahkan ke Trash selama 30 hari dan status quotation kembali Diterbitkan.") &&
-    router.delete(`/dashboard/invoice/${props.invoice.id}`);
+const returnDialog = ref(false);
+const returnReason = ref("");
+const returnError = ref("");
+const returnBusy = ref(false);
+const openReturn = () => { returnReason.value = ""; returnError.value = ""; returnDialog.value = true; };
+const submitReturn = () => {
+    if (returnReason.value.trim().length < 3) { returnError.value = "Tulis alasan pengembalian minimal 3 karakter."; return; }
+    returnBusy.value = true;
+    router.delete(`/dashboard/invoice/${props.invoice.id}`, {
+        data: { reason: returnReason.value.trim() },
+        onError: (errors: Record<string, string>) => { returnError.value = errors.reason || errors.invoice || "Invoice belum dapat dikembalikan."; },
+        onFinish: () => { returnBusy.value = false; },
+    });
+};
 const remove = () =>
     confirm("Hapus invoice ini dan reset status tagihan berkas?") &&
     router.delete(`/dashboard/invoice/${props.invoice.id}`);
@@ -174,7 +185,7 @@ const remove = () =>
                         ><Edit3 class="h-4 w-4" />Edit</Link
                     ><button
                         v-if="invoice.quotationId"
-                        @click="returnToQuotation"
+                        @click="openReturn"
                         class="flex h-10 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 text-sm font-bold text-rose-600"
                     >
                         <Undo2 class="h-4 w-4" />Kembalikan ke Quotation</button
@@ -474,4 +485,20 @@ const remove = () =>
             </div>
         </Teleport>
     </AppLayout>
+    <Teleport to="body">
+        <div v-if="returnDialog" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
+            <form role="dialog" aria-modal="true" aria-labelledby="return-invoice-title" class="w-full max-w-md rounded-2xl border border-[#c8ad7f] bg-[#fffcf6] p-6 shadow-2xl" @submit.prevent="submitReturn">
+                <h2 id="return-invoice-title" class="text-lg font-black">Kembalikan ke Quotation</h2>
+                <p class="mt-2 text-sm text-slate-600">Invoice dipindahkan ke Trash selama 30 hari dan status quotation kembali Diterbitkan. Tulis alasannya; alasan ini akan tersimpan di riwayat invoice.</p>
+                <label class="mt-4 block text-sm font-bold">Alasan pengembalian
+                    <textarea v-model="returnReason" rows="4" maxlength="2000" required class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" placeholder="Contoh: salah nominal, client minta revisi item" aria-describedby="return-reason-error"></textarea>
+                </label>
+                <p v-if="returnError" id="return-reason-error" role="alert" class="mt-2 text-sm font-semibold text-rose-700">{{ returnError }}</p>
+                <div class="mt-5 flex flex-wrap justify-end gap-3">
+                    <button type="button" :disabled="returnBusy" class="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold disabled:opacity-50" @click="returnDialog = false">Batal</button>
+                    <button type="submit" :disabled="returnBusy" class="min-h-11 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white disabled:opacity-50">{{ returnBusy ? 'Memproses...' : 'Kembalikan' }}</button>
+                </div>
+            </form>
+        </div>
+    </Teleport>
 </template>

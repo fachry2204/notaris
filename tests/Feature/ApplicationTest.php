@@ -604,7 +604,7 @@ class ApplicationTest extends TestCase
         $this->assertDatabaseHas('badan_hukum', ['id' => $directJob->id, 'title' => $directTitle, 'sourceInvoiceId' => $invoiceId, 'invoiceStatus' => 'DP']);
         $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
         $this->withSession($session)->post('/dashboard/jobs/badan_hukum/'.$directJob->id.'/invoice', ['invoiceId' => $invoiceId])->assertSessionHasErrors('invoiceId');
-        $this->withSession($session)->delete('/dashboard/invoice/'.$invoiceId)->assertRedirect(route('invoices.index'));
+        $this->withSession($session)->delete('/dashboard/invoice/'.$invoiceId, ['reason' => 'Uji pengembalian invoice'])->assertRedirect(route('invoices.index'));
         $this->assertDatabaseHas('badan_hukum', ['id' => $editJob->id, 'sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING']);
         $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING']);
         $newJob = [...$job, 'title' => 'QA new invoice '.uniqid(), 'invoiceAction' => 'new', 'sourceInvoiceId' => null];
@@ -1248,6 +1248,10 @@ class ApplicationTest extends TestCase
             'status' => 'Invoice Terbuat',
         ]);
         $this->assertStringContainsString("/dashboard/invoice/{$invoice->id}", $response->getTargetUrl());
+        $store = app('session.store');
+        $store->put('auth_user', $session['auth_user'] ?? ['id' => 'uji', 'fullName' => 'Uji']);
+        request()->merge(['reason' => 'Uji pengembalian invoice']);
+        request()->setLaravelSession($store);
         $controller->destroy($invoice->id);
         $this->assertDatabaseMissing('invoice', ['id' => $invoice->id]);
         $this->assertDatabaseHas('quotation', [

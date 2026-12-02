@@ -29,9 +29,19 @@ class InvoiceReturnToQuotationTest extends TestCase
 
     public function test_returning_an_unpaid_invoice_restores_the_quotation(): void
     {
-        $this->withSession($this->admin())->delete('/dashboard/invoice/ret-inv')->assertRedirect();
+        $this->withSession($this->admin())->deleteJson('/dashboard/invoice/ret-inv', ['reason' => 'Salah nominal'])->assertRedirect();
         $this->assertSame('Diterbitkan', DB::table('quotation')->where('id', 'ret-q')->value('status'));
         $this->assertSame(0, DB::table('invoice')->where('id', 'ret-inv')->count());
+        $history = DB::table('document_edit_history')->where('document_type', 'invoice')->where('document_id', 'ret-inv')->first();
+        $this->assertNotNull($history);
+        $this->assertStringContainsString('Salah nominal', (string) $history->changes);
         $this->assertSame(1, DB::table('trash_items')->where('source_table', 'invoice')->where('source_id', 'ret-inv')->count());
+    }
+
+    public function test_return_without_reason_is_rejected(): void
+    {
+        $this->withSession($this->admin())->deleteJson('/dashboard/invoice/ret-inv', [])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->assertSame(1, DB::table('invoice')->where('id', 'ret-inv')->count());
+        $this->assertSame('Invoice Terbuat', DB::table('quotation')->where('id', 'ret-q')->value('status'));
     }
 }
