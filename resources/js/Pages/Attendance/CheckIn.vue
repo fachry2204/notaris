@@ -96,6 +96,13 @@ const officeWarning = computed(() => {
     return officeDistance.value!==null && officeDistance.value>props.attendanceSettings.office_radius_meters ? 'Anda tidak berada di sekitar kantor.' : '';
 });
 watch(()=>[f.workLocationType,f.latitude,f.longitude],()=>f.clearErrors('workLocationType'));
+// Syarat akurasi hanya berlaku untuk Office. Kalau jenisnya diganti ke WFH/Dinas Luar setelah gagal karena akurasi,
+// pesan lama dihapus dan lokasi dicari ulang dengan aturan yang sesuai.
+watch(()=>f.workLocationType,(value)=>{
+    if(value==='Office'||!locationError.value)return;
+    locationError.value='';
+    if(!locationResolved.value)locate();
+});
 watch(() => [f.latitude, f.longitude, f.locationLabel, f.workLocationType], () => {
     if (!f.photo) return;
     if (photoPreview.value) URL.revokeObjectURL(photoPreview.value);
@@ -612,9 +619,9 @@ onMounted(async () => {
                 <p v-if="f.errors.attendanceAction" class="text-sm font-bold text-rose-600">{{ f.errors.attendanceAction }}</p>
                 <p v-if="f.errors.photo" class="text-sm font-bold text-rose-600">{{ f.errors.photo }}</p>
 
-                <div class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
+                <div v-if="f.workLocationType === 'Office'" class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
                     <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
-                    <span>Akurasi GPS harus ≤ {{ GPS_MAX_ACCURACY_M }} m. Jika sinyal lemah, pindah ke area terbuka. WFH dan Dinas Luar tetap mencatat lokasi.</span>
+                    <span>Untuk absen di kantor, akurasi GPS harus ≤ {{ GPS_MAX_ACCURACY_M }} m. Jika sinyal lemah, pindah ke area terbuka.</span>
                 </div>
 
                 <button
