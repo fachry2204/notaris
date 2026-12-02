@@ -12,6 +12,7 @@ import {
     Receipt,
     Send,
     Trash2,
+    Undo2,
     UserPlus,
     X,
 } from "@lucide/vue";
@@ -108,6 +109,9 @@ const updatePaymentAmount = (event: Event) => {
     input.setSelectionRange(cursor, cursor);
     input.setCustomValidity(form.amount > remaining() ? 'Nominal tidak boleh melebihi sisa tagihan.' : (digits && form.amount < 1 ? 'Nominal minimal Rp 1.' : ''));
 };
+const returnToQuotation = () =>
+    confirm("Kembalikan invoice ini ke quotation? Invoice dipindahkan ke Trash selama 30 hari dan status quotation kembali Diterbitkan.") &&
+    router.delete(`/dashboard/invoice/${props.invoice.id}`);
 const remove = () =>
     confirm("Hapus invoice ini dan reset status tagihan berkas?") &&
     router.delete(`/dashboard/invoice/${props.invoice.id}`);
@@ -169,6 +173,13 @@ const remove = () =>
                         class="flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"
                         ><Edit3 class="h-4 w-4" />Edit</Link
                     ><button
+                        v-if="invoice.quotationId"
+                        @click="returnToQuotation"
+                        class="flex h-10 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 text-sm font-bold text-rose-600"
+                    >
+                        <Undo2 class="h-4 w-4" />Kembalikan ke Quotation</button
+                    ><button
+                        v-else
                         @click="remove"
                         class="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-rose-600"
                     >

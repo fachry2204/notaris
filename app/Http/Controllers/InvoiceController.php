@@ -341,7 +341,9 @@ class InvoiceController extends Controller
             $this->syncLinkedJobInvoiceStatus($invoice, 'Belum Bayar');
         });
 
-        return redirect()->route('invoices.index')->with('success', 'Invoice dipindahkan ke Trash selama 30 hari.');
+        $message = $invoice->quotationId ? 'Invoice dikembalikan ke quotation. Invoice dipindahkan ke Trash selama 30 hari.' : 'Invoice dipindahkan ke Trash selama 30 hari.';
+
+        return redirect()->route('invoices.index')->with('success', $message);
     }
 
     private function invoiceJob(object $invoice): array
