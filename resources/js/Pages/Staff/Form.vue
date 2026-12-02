@@ -72,6 +72,17 @@ const input =
                     </div>
                 </header>
                 <form @submit.prevent="save" class="space-y-8 p-5 sm:p-8">
+                    <!-- Pesan error dari server ditampilkan di sini; sebelumnya gagal simpan tidak memberi tahu apa-apa. -->
+                    <div
+                        v-if="Object.keys(f.errors).length"
+                        role="alert"
+                        class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800"
+                    >
+                        <p class="font-black">Data belum tersimpan. Perbaiki hal berikut:</p>
+                        <ul class="mt-2 list-disc space-y-1 pl-5">
+                            <li v-for="(message, field) in f.errors" :key="field">{{ message }}</li>
+                        </ul>
+                    </div>
                     <div class="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2">
                         <label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Nama Lengkap</span
