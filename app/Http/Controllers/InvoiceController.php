@@ -330,6 +330,10 @@ class InvoiceController extends Controller
         abort_unless($invoice, 404);
         // Invoice dari quotation wajib disertai alasan pengembalian; alasannya disimpan di riwayat dokumen.
         $reason = $invoice->quotationId ? trim((string) $r->validate(['reason' => 'required|string|min:3|max:2000'])['reason']) : null;
+        // Invoice yang sudah lunas dan punya pembayaran kedua (atau lebih) tidak boleh dikembalikan ke quotation.
+        if ($reason !== null && $invoice->status === 'Lunas' && DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->count() >= 2) {
+            throw ValidationException::withMessages(['invoice' => 'Invoice sudah lunas dan memiliki pembayaran kedua. Invoice seperti ini tidak dapat dikembalikan ke quotation.']);
+        }
         [$type,$jobId] = $this->invoiceJob($invoice);
         app(\App\Services\TrashService::class)->move('invoice', $id, function () use ($id, $type, $jobId, $invoice) {
             foreach (self::TABLES as $table) {
