@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import {
     ArrowLeft,
     CalendarDays,
@@ -44,6 +44,8 @@ const toggle = () =>
     confirm(
         `${p.staff.isActive ? "Nonaktifkan" : "Aktifkan"} akun pegawai ini?`,
     ) && router.patch(`/dashboard/pegawai/data/${p.staff.id}/status`);
+// Penolakan dari server (mis. akun punya riwayat operasional) ditampilkan di halaman.
+const pageErrors = computed(() => Object.values((usePage().props.errors || {}) as Record<string, string>)[0] || '');
 const reset = () =>
     confirm("Reset password pegawai? Sistem membuat password acak baru yang ditampilkan sekali.") &&
     router.post(`/dashboard/pegawai/data/${p.staff.id}/reset-password`);
@@ -51,6 +53,11 @@ const reset = () =>
 <template>
     <Head :title="staff.fullName" /><AppLayout
         ><main class="mx-auto max-w-5xl space-y-6 p-4">
+            <div
+                v-if="pageErrors"
+                role="alert"
+                class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800"
+            >{{ pageErrors }}</div>
             <div
                 class="flex flex-col justify-between gap-4 md:flex-row md:items-center"
             >

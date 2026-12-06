@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from 'vue';
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { CheckCircle2, Eye, Mail, Plus, Search, Shield, Trash2, User, XCircle, ChevronRight } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
@@ -12,6 +12,8 @@ const q = ref(p.search);
 const filter = ref<'all' | 'active' | 'inactive'>(p.status === 'active' || p.status === 'inactive' ? p.status : 'all');
 
 const list = computed(() => p.staff.data);
+// Penghapusan yang ditolak server (mis. pegawai punya riwayat kerja) harus terlihat, bukan diam saja.
+const pageErrors = computed(() => Object.values((usePage().props.errors || {}) as Record<string, string>)[0] || '');
 
 const find = () =>
     router.get(
@@ -32,6 +34,11 @@ const roleName = (x: string) =>
     <Head title="Data Pegawai" />
     <AppLayout>
         <main class="mx-auto max-w-7xl space-y-6 p-3 sm:p-5">
+            <div
+                v-if="pageErrors"
+                role="alert"
+                class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800"
+            >{{ pageErrors }}</div>
             <!-- Header section -->
             <PageHeader hide-mobile-icon title="Data Pegawai" section="Pegawai / Data Pegawai" description="Kelola informasi dan hak akses seluruh staff kantor."><template #icon><User class="h-6 w-6" /></template><template #actions><Link href="/dashboard/pegawai/new" class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md hover:opacity-90"><Plus class="h-4 w-4" /> Tambah Pegawai</Link></template></PageHeader>
 
