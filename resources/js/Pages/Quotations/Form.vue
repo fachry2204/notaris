@@ -321,7 +321,7 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                                     :stroke-width="2.4"
                                     class="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-pink-500"
                                 />
-                                <SmartSelect v-model="form.picUserId" :options="picOptions" placeholder="Pilih PIC quotation" required />
+                                <SmartSelect v-model="form.picUserId" :options="picOptions" placeholder="Pilih PIC quotation" required leading-icon />
                             </span>
                             <span v-if="form.errors.picUserId" class="error">{{
                                 form.errors.picUserId

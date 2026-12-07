@@ -16,7 +16,9 @@ const props = withDefaults(defineProps<{
     required?: boolean;
     id?: string;
     emptyLabel?: string;
-}>(), { placeholder: 'Pilih…', emptyLabel: 'Tidak ada hasil' });
+    /** Beri ruang di kiri untuk ikon yang diletakkan di atas kolom (mis. ikon orang). */
+    leadingIcon?: boolean;
+}>(), { placeholder: 'Pilih…', emptyLabel: 'Tidak ada hasil', leadingIcon: false });
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number | null]; change: [value: string | number | null] }>();
 
@@ -95,6 +97,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentClick)
     :aria-required="required"
     :disabled="disabled"
     class="field flex min-h-11 w-full items-center justify-between gap-2 text-left disabled:opacity-60"
+    :class="leadingIcon ? 'pl-11' : ''"
     @click="toggle"
     @keydown="onKeydown"
   >
