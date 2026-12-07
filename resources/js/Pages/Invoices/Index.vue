@@ -187,7 +187,7 @@ const badgeStyle = (status: string) => {
                                 </td>
                                 <td>
                                     <p class="font-bold text-slate-800">{{ x.clientName || '-' }}</p>
-                                    <p class="max-w-[240px] truncate text-xs text-slate-500">{{ x.jobTitle || '-' }}</p>
+                                    <p class="max-w-[280px] whitespace-normal break-words text-xs leading-relaxed text-slate-500">{{ x.jobTitle || '-' }}</p>
                                 </td>
                                 <td class="font-medium text-slate-700 text-xs">{{ date(x.date) }}</td>
                                 <td class="font-medium text-slate-700 text-xs">{{ date(x.dueDate) }}</td>
