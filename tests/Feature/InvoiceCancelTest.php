@@ -51,6 +51,13 @@ class InvoiceCancelTest extends TestCase
         $this->assertEquals(300000, $penalty->amount);
         $this->assertStringContainsString('Biaya Pinalti', $penalty->description);
         $this->assertStringContainsString('Rp 300.000', $penalty->description);
+
+        $invoiceHistory = DB::table('document_edit_history')->where('document_type', 'invoice')->where('document_id', 'cx-inv')->first();
+        $this->assertNotNull($invoiceHistory);
+        $this->assertStringContainsString('Client membatalkan', $invoiceHistory->reason);
+        $quotationHistory = DB::table('document_edit_history')->where('document_type', 'quotation')->where('document_id', 'cx-q')->first();
+        $this->assertNotNull($quotationHistory);
+        $this->assertStringContainsString('CX/INV/1', $quotationHistory->reason);
     }
 
     public function test_penalty_cannot_exceed_paid_amount(): void
