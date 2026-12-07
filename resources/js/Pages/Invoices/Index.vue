@@ -68,6 +68,8 @@ const badgeStyle = (status: string) => {
             return "bg-emerald-100 text-emerald-800 border border-emerald-300";
         case "DP Bayar":
             return "bg-sky-100 text-sky-800 border border-sky-300";
+        case "Dibatalkan":
+            return "bg-red-600 text-black border border-red-700";
         default:
             return "bg-amber-100 text-amber-800 border border-amber-300";
     }
