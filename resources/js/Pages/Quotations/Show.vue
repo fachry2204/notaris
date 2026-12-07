@@ -198,7 +198,7 @@ const publish = () => {
                         <span v-if="publication?.publishedAt">Quotation</span>
                     </Link>
                     <button
-                        v-if="!convertedInvoice"
+                        v-if="!convertedInvoice || convertedInvoice.status === 'Dibatalkan'"
                         @click="remove"
                         aria-label="Hapus Quotation"
                         title="Hapus Quotation"

@@ -167,6 +167,7 @@ const submitReturn = () => {
         onFinish: () => { returnBusy.value = false; },
     });
 };
+const pageErrors = computed(() => Object.values((page.props.errors || {}) as Record<string, string>)[0] || '');
 const remove = () =>
     confirm("Hapus invoice ini dan reset status tagihan berkas?") &&
     router.delete(`/dashboard/invoice/${props.invoice.id}`);
@@ -246,7 +247,7 @@ const remove = () =>
                     >
                         <Undo2 class="h-4 w-4" />Kembalikan ke Quotation</button
                     ><button
-                        v-else
+                        v-else-if="!invoice.quotationId"
                         @click="remove"
                         class="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-rose-600"
                     >
@@ -260,6 +261,11 @@ const remove = () =>
                     >{{ invoice.workStatus || 'On Progress' }}</span>
                 </div>
             </div>
+            <div
+                v-if="pageErrors"
+                role="alert"
+                class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800"
+            >{{ pageErrors }}</div>
             <div
                 v-if="invoice.status === 'Dibatalkan'"
                 class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800"

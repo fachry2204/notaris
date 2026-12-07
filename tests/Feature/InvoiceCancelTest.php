@@ -78,4 +78,20 @@ class InvoiceCancelTest extends TestCase
         $this->withSession($this->admin())->post('/dashboard/invoice/cx-inv/cancel', ['cancelReason' => 'Uji', 'penaltyAmount' => 0])->assertSessionHasNoErrors();
         $this->withSession($this->admin())->post('/dashboard/invoice/cx-inv/payment', ['amount' => 1000, 'date' => '2026-12-07', 'paymentMethod' => 'Cash'])->assertStatus(422);
     }
+
+    public function test_cancelled_quotation_can_be_deleted_together_with_its_cancelled_invoice(): void
+    {
+        DB::table('quotation_publications')->insert(['id' => 'cx-pub-del', 'quotationId' => 'cx-q', 'publishedAt' => now(), 'createdAt' => now(), 'updatedAt' => now()]);
+        $this->withSession($this->admin())->post('/dashboard/invoice/cx-inv/cancel', ['cancelReason' => 'Uji hapus', 'penaltyAmount' => 0])->assertSessionHasNoErrors();
+        $this->withSession($this->admin())->delete('/dashboard/quotation/cx-q')->assertRedirect();
+        $this->assertSame(0, DB::table('quotation')->where('id', 'cx-q')->count());
+        $this->assertSame(0, DB::table('invoice')->where('id', 'cx-inv')->count());
+        $this->assertGreaterThan(0, DB::table('trash_items')->where('source_table', 'quotation')->where('source_id', 'cx-q')->count());
+    }
+
+    public function test_quotation_with_active_invoice_cannot_be_deleted(): void
+    {
+        $this->withSession($this->admin())->delete('/dashboard/quotation/cx-q')->assertSessionHasErrors('delete');
+        $this->assertSame(1, DB::table('quotation')->where('id', 'cx-q')->count());
+    }
 }

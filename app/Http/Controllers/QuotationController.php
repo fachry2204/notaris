@@ -161,12 +161,21 @@ class QuotationController extends Controller
     public function destroy(string $id)
     {
         abort_unless(DB::table('quotation')->where('id', $id)->exists(), 404);
-        if (DB::table('invoice')->where('quotationId', $id)->exists()) {
+        // Quotation yang invoice-nya masih aktif tidak bisa dihapus. Kalau invoice-nya sudah dibatalkan,
+        // invoice itu ikut dipindahkan ke Trash bersama quotation (keduanya bisa dipulihkan selama 30 hari).
+        $linked = DB::table('invoice')->where('quotationId', $id)->get();
+        if ($linked->contains(fn ($invoice) => $invoice->status !== 'Dibatalkan')) {
             return back()->withErrors([
-                'delete' => 'Quotation yang sudah menjadi Invoice tidak dapat dihapus.',
+                'delete' => 'Quotation yang sudah menjadi Invoice aktif tidak dapat dihapus. Batalkan invoice terlebih dahulu.',
             ]);
         }
-        app(\App\Services\TrashService::class)->move('quotation', $id);
+        DB::transaction(function () use ($id, $linked) {
+            $trash = app(\App\Services\TrashService::class);
+            foreach ($linked as $invoice) {
+                $trash->move('invoice', $invoice->id);
+            }
+            $trash->move('quotation', $id);
+        });
 
         return redirect()->route('quotations.index')->with('success', 'Quotation dipindahkan ke Trash selama 30 hari.');
     }
