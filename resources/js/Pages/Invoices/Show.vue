@@ -22,6 +22,7 @@ import RegisterClientModal from "@/Components/RegisterClientModal.vue";
 import PdfDownloadButton from "@/Components/PdfDownloadButton.vue";
 import PrintLanguageButton from "@/Components/PrintLanguageButton.vue";
 import MultilineText from "@/Components/MultilineText.vue";
+import CurrencyInput from "@/Components/CurrencyInput.vue";
 import { invoiceTerms } from "@/Utils/documentTerms";
 import { documentFreeTexts } from "@/Utils/documentLanguage";
 
@@ -131,6 +132,27 @@ const submitWorkStatus = () => {
         onFinish: () => { workBusy.value = false; },
     });
 };
+// Batalkan invoice: alasan dan pinalti (Rupiah). Sisa pembayaran dikembalikan ke client.
+const cancelDialog = ref(false);
+const cancelReason = ref("");
+const cancelPenalty = ref<number | null>(0);
+const cancelError = ref("");
+const cancelBusy = ref(false);
+const cancelPaid = computed(() => Number(paid() || 0));
+const cancelRefund = computed(() => Math.max(0, cancelPaid.value - Number(cancelPenalty.value || 0)));
+const openCancelInvoice = () => { cancelReason.value = ""; cancelPenalty.value = 0; cancelError.value = ""; cancelDialog.value = true; };
+const submitCancelInvoice = () => {
+    if (cancelReason.value.trim().length < 3) { cancelError.value = "Tulis alasan pembatalan minimal 3 karakter."; return; }
+    if (cancelPenalty.value === null || cancelPenalty.value === undefined || cancelPenalty.value < 0) { cancelError.value = "Isi jumlah pinalti (0 jika tidak ada)."; return; }
+    if (Number(cancelPenalty.value) > cancelPaid.value) { cancelError.value = "Pinalti tidak boleh melebihi total yang sudah dibayar."; return; }
+    cancelBusy.value = true;
+    router.post(`/dashboard/invoice/${props.invoice.id}/cancel`, { cancelReason: cancelReason.value.trim(), penaltyAmount: Math.round(Number(cancelPenalty.value || 0)) }, {
+        preserveScroll: true,
+        onSuccess: () => { cancelDialog.value = false; },
+        onError: (errors: Record<string, string>) => { cancelError.value = errors.cancelReason || errors.penaltyAmount || errors.invoice || "Invoice belum dapat dibatalkan."; },
+        onFinish: () => { cancelBusy.value = false; },
+    });
+};
 const returnDialog = ref(false);
 const returnReason = ref("");
 const returnError = ref("");
@@ -176,7 +198,7 @@ const remove = () =>
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button v-if="invoice.status !== 'Lunas'" type="button" @click="showPaymentModal = true" class="flex h-10 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-black"><Plus class="h-4 w-4" /> Catat Pembayaran</button>
+                    <button v-if="invoice.status !== 'Lunas' && invoice.status !== 'Dibatalkan'" type="button" @click="showPaymentModal = true" class="flex h-10 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-black"><Plus class="h-4 w-4" /> Catat Pembayaran</button>
                     <button
                         :disabled="notificationForm.processing"
                         @click="sendNotification"
@@ -206,12 +228,19 @@ const remove = () =>
                         class="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold"
                         @click="openWorkStatus"
                     >Ubah status</button
+                    ><button
+                        v-if="invoice.quotationId && invoice.status !== 'Dibatalkan'"
+                        type="button"
+                        class="flex h-10 items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 text-sm font-bold text-rose-700"
+                        @click="openCancelInvoice"
+                    >Batalkan Invoice</button
                     ><Link
+                        v-if="invoice.status !== 'Dibatalkan'"
                         :href="`/dashboard/invoice/${invoice.id}/edit`"
                         class="flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"
                         ><Edit3 class="h-4 w-4" />Edit</Link
                     ><button
-                        v-if="invoice.quotationId"
+                        v-if="invoice.quotationId && invoice.status !== 'Dibatalkan'"
                         @click="openReturn"
                         class="flex h-10 items-center gap-2 rounded-xl border border-rose-200 bg-white px-4 text-sm font-bold text-rose-600"
                     >
@@ -230,6 +259,12 @@ const remove = () =>
                         :class="workStatusStyle"
                     >{{ invoice.workStatus || 'On Progress' }}</span>
                 </div>
+            </div>
+            <div
+                v-if="invoice.status === 'Dibatalkan'"
+                class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800"
+            >
+                Invoice ini dibatalkan. Alasan: {{ invoice.cancelReason || '-' }}. Pinalti {{ money(invoice.penaltyAmount || 0) }}, dikembalikan ke client {{ money(invoice.refundAmount || 0) }}.
             </div>
             <div
                 v-if="page.props.flash?.success"
@@ -535,6 +570,28 @@ const remove = () =>
                 <div class="mt-5 flex flex-wrap justify-end gap-3">
                     <button type="button" :disabled="workBusy" class="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold disabled:opacity-50" @click="workDialog = false">Batal</button>
                     <button type="submit" :disabled="workBusy" class="min-h-11 rounded-xl bg-[#C99A3D] px-5 text-sm font-bold text-white disabled:opacity-50">{{ workBusy ? 'Menyimpan...' : 'Simpan status' }}</button>
+                </div>
+            </form>
+        </div>
+        <div v-if="cancelDialog" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
+            <form role="dialog" aria-modal="true" aria-labelledby="cancel-invoice-title" class="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-2xl" @submit.prevent="submitCancelInvoice">
+                <h2 id="cancel-invoice-title" class="text-lg font-black text-rose-700">Batalkan Invoice</h2>
+                <p class="mt-2 text-sm text-slate-600">Quotation ikut dibatalkan. Pinalti dicatat sebagai pemasukan, dan sisa pembayaran dicatat sebagai pengeluaran (dikembalikan ke client).</p>
+                <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-500">Total sudah dibayar</span><span class="font-bold">{{ money(cancelPaid) }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Pinalti</span><span class="font-bold">- {{ money(cancelPenalty || 0) }}</span></div>
+                    <div class="mt-2 flex justify-between border-t border-slate-200 pt-2"><span class="font-bold">Dikembalikan ke client</span><span class="font-black text-rose-700">{{ money(cancelRefund) }}</span></div>
+                </div>
+                <label class="mt-4 block text-sm font-bold">Jumlah pinalti (Rp)
+                    <CurrencyInput v-model="cancelPenalty" empty-as="zero" class="mt-2 block h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-normal" aria-label="Jumlah pinalti" />
+                </label>
+                <label class="mt-4 block text-sm font-bold">Alasan pembatalan
+                    <textarea v-model="cancelReason" rows="3" maxlength="2000" required class="mt-2 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal" placeholder="Contoh: client membatalkan proses"></textarea>
+                </label>
+                <p v-if="cancelError" role="alert" class="mt-2 text-sm font-semibold text-rose-700">{{ cancelError }}</p>
+                <div class="mt-5 flex flex-wrap justify-end gap-3">
+                    <button type="button" :disabled="cancelBusy" class="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold disabled:opacity-50" @click="cancelDialog = false">Tutup</button>
+                    <button type="submit" :disabled="cancelBusy" class="min-h-11 rounded-xl bg-rose-600 px-5 text-sm font-bold text-white disabled:opacity-50">{{ cancelBusy ? 'Membatalkan...' : 'Batalkan Invoice' }}</button>
                 </div>
             </form>
         </div>

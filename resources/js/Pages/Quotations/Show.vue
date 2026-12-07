@@ -61,11 +61,16 @@ const notifyClient = () => {
     if (confirm('Kirim pesan quotation kepada client melalui kanal notifikasi yang aktif?')) notificationForm.post(`/dashboard/quotation/${props.quotation.id}/notify`, { preserveScroll: true });
 };
 const showCancelDialog = ref(false);
+const showInvoiceNotice = ref(false);
 const cancelForm = useForm({
     cancellationReason: "",
     cancelQuotation: "",
 });
 const openCancelDialog = () => {
+    if (props.convertedInvoice) {
+        showInvoiceNotice.value = true;
+        return;
+    }
     cancelForm.reset();
     cancelForm.clearErrors();
     showCancelDialog.value = true;
@@ -141,9 +146,8 @@ const publish = () => {
                     <button v-if="['Diterbitkan', 'Dikirim', 'Disetujui', 'Invoice Terbuat'].includes(quotation.status)" type="button" :disabled="notificationForm.processing" @click="notifyClient" class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white disabled:opacity-50"><Send class="h-3.5 w-3.5" />{{ notificationForm.processing ? 'Mengirim...' : 'Kirim Pesan' }}</button>
                     <button
                         v-if="
-                            ['Diterbitkan', 'Dikirim', 'Disetujui'].includes(quotation.status) &&
-                            quotation.status !== 'Dibatalkan' &&
-                            !convertedInvoice
+                            ['Diterbitkan', 'Dikirim', 'Disetujui', 'Invoice Terbuat'].includes(quotation.status) &&
+                            quotation.status !== 'Dibatalkan'
                         "
                         :disabled="cancelForm.processing"
                         @click="openCancelDialog"
@@ -437,6 +441,16 @@ const publish = () => {
             </section>
 
             <Teleport to="body">
+                <div v-if="showInvoiceNotice" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4">
+                    <div role="dialog" aria-modal="true" aria-labelledby="invoice-notice-title" class="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl">
+                        <h2 id="invoice-notice-title" class="text-lg font-black text-amber-800">Quotation tidak bisa dibatalkan di sini</h2>
+                        <p class="mt-2 text-sm text-slate-600">Quotation ini sudah menjadi invoice <span class="font-mono font-bold">{{ convertedInvoice?.invoiceNumber }}</span>. Pembatalan harus dilakukan melalui invoice, supaya pinalti dan pengembalian dana tercatat dengan benar.</p>
+                        <div class="mt-5 flex flex-wrap justify-end gap-3">
+                            <button type="button" class="min-h-11 rounded-xl border border-stone-300 bg-white px-4 text-sm font-bold" @click="showInvoiceNotice = false">Tutup</button>
+                            <Link :href="`/dashboard/invoice/${convertedInvoice?.id}`" class="inline-flex min-h-11 items-center rounded-xl bg-amber-600 px-5 text-sm font-bold text-white">Buka Invoice</Link>
+                        </div>
+                    </div>
+                </div>
                 <div
                     v-if="showCancelDialog"
                     class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"

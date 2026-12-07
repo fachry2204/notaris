@@ -249,11 +249,91 @@ class InvoiceController extends Controller
         return redirect()->route('invoices.show', $id)->with('success', 'Invoice diperbarui.');
     }
 
+    /**
+     * Batalkan invoice dari quotation: quotation ikut batal, pinalti dicatat sebagai pemasukan,
+     * sisa pembayaran dikembalikan ke client dan dicatat sebagai pengeluaran.
+     */
+    public function cancel(Request $r, string $id)
+    {
+        $invoice = DB::table('invoice')->where('id', $id)->first();
+        abort_unless($invoice, 404);
+        abort_if($invoice->status === 'Dibatalkan', 422, 'Invoice ini sudah dibatalkan.');
+        abort_unless($invoice->quotationId, 422, 'Pembatalan hanya tersedia untuk invoice dari quotation.');
+
+        $data = $r->validate([
+            'cancelReason' => 'required|string|min:3|max:2000',
+            'penaltyAmount' => 'required|integer|min:0',
+        ], [
+            'cancelReason.required' => 'Alasan pembatalan wajib diisi.',
+            'cancelReason.min' => 'Alasan pembatalan minimal 3 karakter.',
+            'penaltyAmount.required' => 'Isi jumlah pinalti (0 jika tidak ada pinalti).',
+        ]);
+
+        $paid = (float) DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->sum('amount');
+        $penalty = (float) $data['penaltyAmount'];
+        if ($penalty > $paid) {
+            throw ValidationException::withMessages([
+                'penaltyAmount' => 'Pinalti tidak boleh melebihi total yang sudah dibayar (Rp '.number_format($paid, 0, ',', '.').').',
+            ]);
+        }
+        $refund = round($paid - $penalty, 2);
+        $reason = trim($data['cancelReason']);
+        $number = $invoice->invoiceNumber;
+        $now = now();
+
+        DB::transaction(function () use ($r, $id, $invoice, $number, $reason, $penalty, $refund, $paid, $now) {
+            DB::table('invoice')->where('id', $id)->update([
+                'status' => 'Dibatalkan',
+                'cancelReason' => $reason,
+                'cancelledAt' => $now,
+                'penaltyAmount' => $penalty,
+                'refundAmount' => $refund,
+                'updatedAt' => $now,
+            ]);
+            DB::table('quotation')->where('id', $invoice->quotationId)->update([
+                'status' => 'Dibatalkan',
+                'cancellationReason' => 'Invoice '.$number.' dibatalkan: '.$reason,
+                'cancelledAt' => $now,
+                'updatedAt' => $now,
+            ]);
+            if ($refund > 0) {
+                DB::table('expense')->insert([
+                    'id' => 'EXP-'.Str::random(10),
+                    'category' => 'Pengembalian Dana Client',
+                    'amount' => $refund,
+                    'description' => 'Pengembalian dana client - Invoice '.$number.' - Batal: '.$reason,
+                    'expenseDate' => $now,
+                    'createdAt' => $now,
+                ]);
+            }
+            if ($penalty > 0) {
+                DB::table('financerecord')->insert([
+                    'id' => 'FIN-'.Str::random(10),
+                    'invoiceId' => null,
+                    'type' => 'INCOME',
+                    'amount' => $penalty,
+                    'description' => 'Biaya Pinalti - Invoice '.$number.' - Batal: '.$reason.' - Jumlah pinalti: Rp '.number_format($penalty, 0, ',', '.'),
+                    'date' => $now->toDateString(),
+                    'createdAt' => $now,
+                ]);
+            }
+            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Invoice dibatalkan. Alasan: '.$reason, [
+                ['field' => 'status', 'before' => $invoice->status, 'after' => 'Dibatalkan'],
+                ['field' => 'pinalti', 'before' => null, 'after' => $penalty],
+                ['field' => 'dikembalikan ke client', 'before' => null, 'after' => $refund],
+            ]);
+            app(\App\Services\DocumentEditHistory::class)->activity($r, 'quotation', $invoice->quotationId, 'Quotation dibatalkan karena invoice '.$number.' dibatalkan. Alasan: '.$reason);
+        });
+
+        return back()->with('success', 'Invoice dibatalkan. Pinalti Rp '.number_format($penalty, 0, ',', '.').', dikembalikan ke client Rp '.number_format($refund, 0, ',', '.').'.');
+    }
+
     public function payment(Request $r, string $id)
     {
         $d = $r->validate(['amount' => 'required|numeric|min:1', 'date' => 'required|date', 'description' => 'nullable|string', 'paymentMethod' => 'required|in:Transfer,Cash', 'proofs' => 'nullable|array|max:10', 'proofs.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120']);
         $inv = DB::table('invoice')->where('id', $id)->first();
         abort_unless($inv, 404);
+        abort_if($inv->status === 'Dibatalkan', 422, 'Invoice yang sudah dibatalkan tidak dapat menerima pembayaran.');
         $alreadyPaid = (float) DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->sum('amount');
         abort_if($alreadyPaid + (float) $d['amount'] > (float) $inv->amount, 422, 'Nominal pembayaran melebihi sisa tagihan.');
         [$type,$jobId] = $this->invoiceJob($inv);
