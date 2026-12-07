@@ -247,8 +247,9 @@ const remove = () =>
                     >
                         <Undo2 class="h-4 w-4" />Kembalikan ke Quotation</button
                     ><button
-                        v-else-if="!invoice.quotationId"
-                        @click="remove"
+                        v-else
+                        :title="invoice.quotationId && invoice.status !== 'Dibatalkan' ? 'Hapus invoice (kembalikan ke quotation)' : 'Hapus invoice'"
+                        @click="invoice.quotationId && invoice.status !== 'Dibatalkan' ? openReturn() : remove()"
                         class="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-rose-600"
                     >
                         <Trash2 class="h-4 w-4" />

@@ -432,19 +432,22 @@ class InvoiceController extends Controller
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
         // Invoice dari quotation wajib disertai alasan pengembalian; alasannya disimpan di riwayat dokumen.
-        $reason = $invoice->quotationId ? trim((string) $r->validate(['reason' => 'required|string|min:3|max:2000'])['reason']) : null;
+        // Alasan wajib hanya bila quotation akan dikembalikan ke Diterbitkan (invoice aktif). Invoice yang sudah dibatalkan cukup dihapus.
+        $quotationStatus = $invoice->quotationId ? DB::table('quotation')->where('id', $invoice->quotationId)->value('status') : null;
+        $returnsQuotation = $quotationStatus === 'Invoice Terbuat';
+        $reason = $returnsQuotation ? trim((string) $r->validate(['reason' => 'required|string|min:3|max:2000'])['reason']) : null;
         // Invoice yang sudah lunas dan punya pembayaran kedua (atau lebih) tidak boleh dikembalikan ke quotation.
         if ($reason !== null && $invoice->status === 'Lunas' && DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->count() >= 2) {
             throw ValidationException::withMessages(['invoice' => 'Invoice sudah lunas dan memiliki pembayaran kedua. Invoice seperti ini tidak dapat dikembalikan ke quotation.']);
         }
         [$type,$jobId] = $this->invoiceJob($invoice);
-        app(\App\Services\TrashService::class)->move('invoice', $id, function () use ($id, $type, $jobId, $invoice) {
+        app(\App\Services\TrashService::class)->move('invoice', $id, function () use ($id, $type, $jobId, $invoice, $returnsQuotation) {
             foreach (self::TABLES as $table) {
                 DB::table($table)->where('sourceInvoiceId', $id)->update(['sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING', 'updatedAt' => now()]);
             }
             DB::table('invoice')->where('id', $id)->delete();
             if ($type === 'quotation') {
-                DB::table('quotation')->where('id', $jobId)->update(['status' => 'Diterbitkan', 'updatedAt' => now()]);
+                if ($returnsQuotation) DB::table('quotation')->where('id', $jobId)->update(['status' => 'Diterbitkan', 'updatedAt' => now()]);
             } else {
                 DB::table($type)->where('id', $jobId)->update(['invoiceStatus' => 'PENDING', 'updatedAt' => now()]);
             }
@@ -454,7 +457,7 @@ class InvoiceController extends Controller
         if ($reason !== null) {
             app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Invoice dikembalikan ke quotation.', [['field' => 'alasan pengembalian', 'before' => null, 'after' => $reason]]);
         }
-        $message = $invoice->quotationId ? 'Invoice dikembalikan ke quotation. Invoice dipindahkan ke Trash selama 30 hari.' : 'Invoice dipindahkan ke Trash selama 30 hari.';
+        $message = $returnsQuotation ? 'Invoice dikembalikan ke quotation. Invoice dipindahkan ke Trash selama 30 hari.' : 'Invoice dipindahkan ke Trash selama 30 hari.';
 
         return redirect()->route('invoices.index')->with('success', $message);
     }

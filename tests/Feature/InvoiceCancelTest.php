@@ -94,4 +94,12 @@ class InvoiceCancelTest extends TestCase
         $this->withSession($this->admin())->delete('/dashboard/quotation/cx-q')->assertSessionHasErrors('delete');
         $this->assertSame(1, DB::table('quotation')->where('id', 'cx-q')->count());
     }
+
+    public function test_cancelled_invoice_can_be_deleted_without_reason_and_keeps_quotation_cancelled(): void
+    {
+        $this->withSession($this->admin())->post('/dashboard/invoice/cx-inv/cancel', ['cancelReason' => 'Uji', 'penaltyAmount' => 0])->assertSessionHasNoErrors();
+        $this->withSession($this->admin())->deleteJson('/dashboard/invoice/cx-inv', [])->assertRedirect();
+        $this->assertSame(0, DB::table('invoice')->where('id', 'cx-inv')->count());
+        $this->assertSame('Dibatalkan', DB::table('quotation')->where('id', 'cx-q')->value('status'));
+    }
 }
