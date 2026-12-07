@@ -145,6 +145,7 @@ const badgeStyle = (status: string) => {
                         <div>
                             <span class="block text-[10px] uppercase tracking-wider opacity-60">Total Invoice</span>
                             <span class="font-black text-sm">{{ money(x.amount) }}</span>
+                            <span class="mt-0.5 block text-[11px] font-bold text-emerald-700">Total terbayar: {{ money(x.paidAmount || 0) }}</span>
                         </div>
                         <Link
                             :href="`/dashboard/invoice/${x.id}`"
@@ -190,7 +191,10 @@ const badgeStyle = (status: string) => {
                                 </td>
                                 <td class="font-medium text-slate-700 text-xs">{{ date(x.date) }}</td>
                                 <td class="font-medium text-slate-700 text-xs">{{ date(x.dueDate) }}</td>
-                                <td class="font-black text-slate-900">{{ money(x.amount) }}</td>
+                                <td class="font-black text-slate-900">
+                                    {{ money(x.amount) }}
+                                    <span class="mt-0.5 block text-xs font-bold text-emerald-700">Total terbayar: {{ money(x.paidAmount || 0) }}</span>
+                                </td>
                                 <td>
                                     <span class="inline-block rounded-full px-3 py-1 text-xs font-black uppercase" :class="badgeStyle(x.status)">
                                         {{ x.status }}
