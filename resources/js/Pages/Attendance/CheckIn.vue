@@ -52,6 +52,7 @@ const photoPreview = ref("");
 const cameraFacing = ref<"user" | "environment">("user");
 const currentTime = ref(new Date());
 const locating = ref(false);
+const findingAddress = ref(false);
 const locationError = ref("");
 const manualAddress = ref(false);
 const photoNotice = ref("");
@@ -199,7 +200,9 @@ const locate = () => {
         f.latitude = position.coords.latitude;
         f.longitude = position.coords.longitude;
         f.locationAccuracy = Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null;
-        gpsProgress.value = 'Lokasi didapat · mencari nama alamat…';
+        // Seperti Google Maps: lokasi langsung tampil, nama alamat menyusul tanpa menahan tampilan.
+        locating.value = false;
+        findingAddress.value = true;
 
         try {
             const params = new URLSearchParams({
@@ -222,6 +225,7 @@ const locate = () => {
             f.locationSource = "manual";
             locationError.value = "GPS berhasil didapat, tetapi alamat otomatis belum tersedia. Isi alamat secara manual atau coba deteksi lagi.";
         } finally {
+            findingAddress.value = false;
             locating.value = false;
         }
     }).catch((error) => {
@@ -580,7 +584,7 @@ onMounted(async () => {
                         :disabled="locating"
                         maxlength="255"
                         rows="2"
-                        :placeholder="locating ? 'Sedang mendeteksi lokasi GPS dan alamat...' : manualAddress ? 'Masukkan alamat lokasi Anda saat ini' : 'Alamat akan terisi otomatis dari GPS'"
+                        :placeholder="findingAddress ? 'Lokasi didapat, mencari nama alamat…' : locating ? 'Sedang mendeteksi lokasi GPS dan alamat...' : manualAddress ? 'Masukkan alamat lokasi Anda saat ini' : 'Alamat akan terisi otomatis dari GPS'"
                         class="w-full resize-none rounded-xl border border-[#d8c9aa] bg-[#f4efe5] px-4 py-2 text-xs leading-relaxed text-[#514a3e] read-only:cursor-not-allowed"
                     ></textarea>
                 </label>
