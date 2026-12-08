@@ -3,7 +3,7 @@ import SmartSelect from "@/Components/SmartSelect.vue";
 import { Head, useForm, Link, router, usePage } from "@inertiajs/vue3";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import AttachmentThumbnail from "@/Components/AttachmentThumbnail.vue";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import {
     ClipboardList,
     FilePlus2,
@@ -13,6 +13,7 @@ import {
     Eye,
     X,
     FileText,
+    AlertTriangle,
 } from "@lucide/vue";
 
 const page = usePage();
@@ -33,6 +34,7 @@ const p = defineProps<{
     selectedStaffId?: string;
     sourceInvoiceId?: string;
     linkedInvoice?: { id: string; invoiceNumber: string; status: string } | null;
+    uploadLimit?: number;
     availableInvoices?: Array<{ id: string; invoiceNumber: string; status: string; amount: number; clientId?: string | null; clientName?: string | null }>;
 }>();
 const flow = p.job?.jobType || p.flowType || "badan_hukum";
@@ -292,6 +294,20 @@ const submit = () => {
     }
     attachmentError.value = "";
     const completedRows = attachmentRows.value.filter((row) => row.file);
+    // Cek dulu di browser hal yang tidak ditangkap atribut required (SmartSelect) dan batas ukuran upload server.
+    f.clearErrors();
+    const local: Record<string, string> = {};
+    if (!f.clientId) local.clientId = "required";
+    if (f.invoiceAction === "existing" && !f.sourceInvoiceId) local.sourceInvoiceId = "required";
+    f.employeeTasks.forEach((task, i) => { if (!task.userId) local[`employeeTasks.${i}.userId`] = "required"; });
+    completedRows.forEach((row, i) => {
+        if ((row.file as File).size > uploadLimit) local[`attachments.${i}`] = "too-large";
+    });
+    if (Object.keys(local).length) {
+        f.setError(local as any);
+        openErrorDialog();
+        return;
+    }
     f.attachments = completedRows.map((row) => row.file as File);
     f.attachmentDescriptions = completedRows.map((row) =>
         row.note.trim() ? `${row.category} — ${row.note.trim()}` : row.category,
@@ -303,12 +319,54 @@ const submit = () => {
     if (p.job) {
         f.transform((data) => ({ ...data, _method: "put" })).post(
             `/dashboard/jobs/${flow}/${p.job.id}`,
-            { forceFormData: true },
+            { forceFormData: true, onError: openErrorDialog },
         );
         return;
     }
-    f.post("/dashboard/jobs", { forceFormData: true });
+    f.post("/dashboard/jobs", { forceFormData: true, onError: openErrorDialog });
 };
+
+const uploadLimit = p.uploadLimit || 10 * 1024 * 1024;
+const uploadLimitMb = (uploadLimit / 1048576).toLocaleString("id-ID", { maximumFractionDigits: 1 });
+const errorDialog = ref<HTMLDialogElement>();
+const openErrorDialog = async () => { await nextTick(); if (!errorDialog.value?.open) errorDialog.value?.showModal(); };
+const attachmentFile = (i: number) => (attachmentRows.value.filter((row) => row.file)[i]?.file as File | undefined);
+const fieldNames: Record<string, [string, string]> = {
+    trackingCode: ["Informasi Registrasi", "Nomor Berkas"], tanggalMasuk: ["Informasi Registrasi", "Tanggal Berkas Masuk"], clientId: ["Informasi Registrasi", "Client"],
+    type: ["Detail Pekerjaan", "Jenis Pekerjaan"], title: ["Detail Pekerjaan", "Jenis Pekerjaan / judul"], pengurusanUntuk: ["Detail Pekerjaan", "Pengurusan Untuk"],
+    companyName: ["Detail Pekerjaan", "Nama Badan Hukum / Judul Pengurusan"], priority: ["Detail Pekerjaan", "Prioritas"], deadline: ["Detail Pekerjaan", "Target Penyelesaian"],
+    status: ["Detail Pekerjaan", "Status"], notes: ["Catatan dan Dokumen", "Catatan"], description: ["Catatan dan Dokumen", "Alasan Perubahan"],
+    sourceInvoiceId: ["Invoice", "Pilih invoice"], invoiceAction: ["Invoice", "Pilihan invoice"],
+};
+const subFields: Record<string, string> = { name: "Nama", position: "Jabatan", phone: "No. HP", email: "Email", userId: "Nama Pegawai", taskType: "Tugas Pegawai", customTask: "Keterangan Tugas Lainnya", fee: "Fee Pegawai" };
+// Ubah kunci error server (mis. "employeeTasks.0.userId") menjadi lokasi yang bisa dicari pengguna di form.
+const errorLocation = (key: string): [string, string] => {
+    const [root, index, sub] = key.split(".");
+    const n = Number(index) + 1;
+    if (root === "founders") return [flow === "badan_hukum" ? "Data Pendiri" : "Data Pihak Terkait", `Baris ${n} — ${subFields[sub] || sub}`];
+    if (root === "employeeTasks") return ["Tugas Pegawai", `Baris ${n} — ${subFields[sub] || sub}`];
+    if (["attachments", "attachmentDescriptions", "attachmentDeposits"].includes(root)) {
+        const file = attachmentFile(Number(index));
+        return ["Catatan dan Dokumen", `Lampiran ${n}${file ? ` (${file.name})` : ""}`];
+    }
+    return fieldNames[root] || ["Form", key];
+};
+const errorReason = (key: string, message: string) => {
+    const file = key.startsWith("attachments.") ? attachmentFile(Number(key.split(".")[1])) : undefined;
+    const size = file ? ` Ukuran file ${(file.size / 1048576).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB.` : "";
+    if (message === "too-large" || /failed to upload|greater than .*kilobytes/i.test(message))
+        return `File terlalu besar, maksimal ${uploadLimitMb} MB per file.${size} Kecilkan/kompres file (mis. scan ulang dengan resolusi lebih rendah) atau pecah menjadi beberapa file.`;
+    if (message === "required" || /is required|required when/i.test(message)) return "Wajib diisi, tetapi masih kosong.";
+    if (/valid email/i.test(message)) return "Format email tidak valid (contoh: nama@domain.com).";
+    if (/selected .* is invalid/i.test(message)) return "Pilihan tidak ditemukan atau sudah tidak tersedia. Pilih ulang dari daftar.";
+    if (/must be a file|must be a valid/i.test(message)) return "Isian tidak valid. Pilih ulang file/nilainya.";
+    if (/must not be greater than|may not be greater/i.test(message)) return "Terlalu panjang/terlalu besar. Persingkat isinya.";
+    return message;
+};
+const errorList = computed(() => Object.entries(f.errors as Record<string, string>).map(([key, message]) => {
+    const [section, field] = errorLocation(key);
+    return { key, section, field, reason: errorReason(key, message), raw: message };
+}));
 
 const previewFile = ref<any>(null);
 const openPreview = (file: any) => {
@@ -369,13 +427,6 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                 @submit.prevent="submit"
                 class="mt-6 space-y-8 rounded-3xl border bg-white p-6 md:p-9"
             >
-                <!-- Pesan error dari server ditampilkan di sini; sebelumnya gagal simpan tanpa keterangan. -->
-                <div v-if="Object.keys(f.errors).length" role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
-                    <p class="font-black">Berkas belum tersimpan. Perbaiki hal berikut:</p>
-                    <ul class="mt-2 list-disc space-y-1 pl-5">
-                        <li v-for="(message, field) in f.errors" :key="field">{{ message }}</li>
-                    </ul>
-                </div>
                 <section>
                     <h2 class="text-lg font-black">Informasi Registrasi</h2>
                     <div class="mt-5 grid gap-5 md:grid-cols-2">
@@ -802,7 +853,7 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                                 </h3>
                                 <p class="mt-1 text-xs text-slate-400">
                                     Bisa menambahkan beberapa dokumen, maksimal
-                                    10 MB per file.
+                                    {{ uploadLimitMb }} MB per file.
                                 </p>
                             </div>
                             <button
@@ -980,12 +1031,9 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                         </div>
                     </div>
                 </section>
-                <p
-                    v-if="Object.keys(f.errors).length"
-                    class="rounded-xl bg-red-50 p-4 text-sm font-bold text-red-600"
-                >
-                    Ada isian yang belum benar. Periksa field wajib.
-                </p>
+                <button v-if="errorList.length" type="button" class="flex w-full items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-left text-sm font-bold text-rose-700" @click="openErrorDialog">
+                    <AlertTriangle class="h-5 w-5 shrink-0" aria-hidden="true" />Berkas belum tersimpan: {{ errorList.length }} isian perlu diperbaiki. Lihat detail
+                </button>
                 <div class="flex flex-col gap-3 sm:flex-row">
                     <button
                         :disabled="f.processing"
@@ -1010,6 +1058,25 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
             </form>
         </div></AppLayout
     >
+    <dialog ref="errorDialog" aria-labelledby="job-error-title" class="m-auto max-h-[88dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-rose-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-black/50">
+        <div class="flex items-start gap-3 p-5">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600"><AlertTriangle class="h-5 w-5" aria-hidden="true" /></span>
+            <div>
+                <h2 id="job-error-title" class="text-lg font-black">Berkas belum tersimpan</h2>
+                <p class="mt-1 text-sm text-slate-600">{{ errorList.length }} isian perlu diperbaiki. Data yang sudah diisi tidak hilang.</p>
+            </div>
+        </div>
+        <ul class="space-y-3 px-5">
+            <li v-for="item in errorList" :key="item.key" class="rounded-xl border border-rose-100 bg-rose-50/60 p-3 text-sm">
+                <p class="text-[11px] font-black uppercase tracking-wider text-rose-700">Bagian: {{ item.section }}</p>
+                <p class="mt-1 font-black text-slate-900">{{ item.field }}</p>
+                <p class="mt-1 text-slate-700">{{ item.reason }}</p>
+            </li>
+        </ul>
+        <footer class="mt-5 flex justify-end border-t border-slate-100 p-4">
+            <button type="button" autofocus class="min-h-11 rounded-xl bg-pink-600 px-5 text-sm font-bold text-white" @click="errorDialog?.close()">Mengerti, perbaiki</button>
+        </footer>
+    </dialog>
     <Teleport to="body">
         <div
             v-if="previewFile"

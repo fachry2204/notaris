@@ -147,6 +147,7 @@ class JobController extends Controller
         }
 
         return Inertia::render('Jobs/Form', [
+            'uploadLimit' => $this->uploadLimitBytes(),
             'job' => null,
             'flowType' => $type,
             'selectedClientId' => $selectedClientId,
@@ -581,7 +582,7 @@ class JobController extends Controller
         $linkedInvoice = DB::table('invoice')->where(fn ($query) => $query->where($foreignKey, $id)
             ->when($job->sourceInvoiceId ?? null, fn ($query, $source) => $query->orWhere('id', $source)))->first();
 
-        return Inertia::render('Jobs/Form', ['linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices(), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
+        return Inertia::render('Jobs/Form', ['uploadLimit' => $this->uploadLimitBytes(), 'linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices(), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
     }
 
     public function update(Request $request, string $type, string $id)
@@ -763,6 +764,15 @@ class JobController extends Controller
         }
 
         return false;
+    }
+
+    // Batas ukuran per file lampiran: yang terkecil antara aturan validasi (10 MB) dan upload_max_filesize PHP server.
+    private function uploadLimitBytes(): int
+    {
+        $ini = trim((string) ini_get('upload_max_filesize'));
+        $bytes = (int) $ini * match (strtolower(substr($ini, -1))) { 'g' => 1073741824, 'm' => 1048576, 'k' => 1024, default => 1 };
+
+        return $bytes > 0 ? min($bytes, 10240 * 1024) : 10240 * 1024;
     }
 
     private function validated(Request $r, bool $creating = true): array
