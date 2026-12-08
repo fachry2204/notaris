@@ -87,13 +87,19 @@ const requestPermissions = async () => {
     if (locationOk && cameraOk) { permissionDialog.value = false; locate(); }
     else permissionMessage.value = 'Izin belum lengkap. Jika permintaan tidak muncul atau sebelumnya ditolak, ubah izin di pengaturan situs atau perangkat, lalu tekan Coba Lagi.';
 };
+// PC/laptop tidak punya GPS: browser hanya memberi satu lokasi kasar (Wi-Fi/IP), jadi jangan menunggu 5 sampel presisi.
+const isDesktop = !/Mobi|Android|iPhone|iPad|iPod|Tablet|Silk|Windows Phone/i.test(navigator.userAgent);
+const DESKTOP_MAX_ACCURACY_M = 300;
+const gpsSampleTarget = isDesktop ? 1 : 5;
+const officeMaxAccuracy = isDesktop ? DESKTOP_MAX_ACCURACY_M : GPS_MAX_ACCURACY_M;
 const locationResolved = computed(() => f.latitude !== null && f.longitude !== null && Boolean(f.locationLabel.trim()));
 const officeDistance = computed(() => f.latitude!==null && f.longitude!==null && props.attendanceSettings.office_latitude!==null && props.attendanceSettings.office_longitude!==null
     ? distanceMeters(Number(props.attendanceSettings.office_latitude),Number(props.attendanceSettings.office_longitude),f.latitude,f.longitude) : null);
 const officeWarning = computed(() => {
     if(f.workLocationType!=='Office')return '';
     if(props.attendanceSettings.office_latitude===null || props.attendanceSettings.office_longitude===null)return 'Lokasi kantor belum diatur. Hubungi pimpinan atau admin.';
-    return officeDistance.value!==null && officeDistance.value>props.attendanceSettings.office_radius_meters ? 'Anda tidak berada di sekitar kantor.' : '';
+    const slack = isDesktop ? Math.min(f.locationAccuracy ?? 0, DESKTOP_MAX_ACCURACY_M) : 0;
+    return officeDistance.value!==null && officeDistance.value-slack>props.attendanceSettings.office_radius_meters ? 'Anda tidak berada di sekitar kantor.' : '';
 });
 watch(()=>[f.workLocationType,f.latitude,f.longitude],()=>f.clearErrors('workLocationType'));
 // Syarat akurasi hanya berlaku untuk Office. Kalau jenisnya diganti ke WFH/Dinas Luar setelah gagal karena akurasi,
@@ -128,13 +134,13 @@ const todayLabel = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: '
 const wibTime = computed(() => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false }).format(currentTime.value).replace('.', ':'));
 const gpsState = computed(() => {
     if (locating.value) return { label: 'Mencari…', tone: 'text-amber-700' };
-    if (locationResolved.value) return f.locationAccuracy !== null && f.locationAccuracy <= GPS_MAX_ACCURACY_M
+    if (locationResolved.value) return f.locationAccuracy !== null && f.locationAccuracy <= officeMaxAccuracy
         ? { label: 'Akurat', tone: 'text-emerald-700' }
         : { label: 'Kurang akurat', tone: 'text-amber-700' };
     if (locationError.value) return { label: 'Gagal', tone: 'text-rose-700' };
     return { label: 'Belum dicari', tone: 'text-stone-500' };
 });
-const gpsBarWidth = computed(() => locationResolved.value ? '100%' : `${Math.max(8, Math.round((gpsSamples.value / 5) * 100))}%`);
+const gpsBarWidth = computed(() => locationResolved.value ? '100%' : `${Math.max(8, Math.round((gpsSamples.value / gpsSampleTarget) * 100))}%`);
 const accuracyLabel = computed(() => {
     const value = f.locationAccuracy ?? gpsAccuracy.value;
     return value === null || value === undefined ? '—' : `±${Math.round(value)} m`;
@@ -183,8 +189,9 @@ const locate = () => {
     const precise = f.workLocationType === 'Office';
     acquireAccurateFix({
         acceptAccuracy: 5000,
-        ...(precise ? {} : { maxAccuracy: 5000, timeoutMs: 10000 }),
-        onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/5 · akurasi ±${acc.toFixed(0)} m`; },
+        samples: gpsSampleTarget,
+        ...(precise ? (isDesktop ? { maxAccuracy: DESKTOP_MAX_ACCURACY_M, timeoutMs: 15000 } : {}) : { maxAccuracy: 5000, timeoutMs: 10000 }),
+        onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/${gpsSampleTarget} · akurasi ±${acc.toFixed(0)} m`; },
     }).then(async (position) => {
         gpsPermission.value = 'granted';
         f.latitude = position.coords.latitude;
@@ -523,7 +530,7 @@ onMounted(async () => {
                     <div class="mt-3 grid grid-cols-3 gap-1.5">
                         <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Akurasi<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ accuracyLabel }}</b></div>
                         <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Jarak kantor<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ distanceLabel }}</b></div>
-                        <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Sampel<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ gpsSamples }}/5</b></div>
+                        <div class="rounded-xl bg-[#FBF8F1] p-2 text-[10px] font-bold text-stone-500">Sampel<b class="mt-0.5 block text-[12.5px] text-stone-900">{{ gpsSamples }}/{{ gpsSampleTarget }}</b></div>
                     </div>
                     <p v-if="locating && gpsProgress" class="mt-2 text-center text-xs font-bold text-[#8a611c]">{{ gpsProgress }}</p>
                 </section>
@@ -621,7 +628,8 @@ onMounted(async () => {
 
                 <div v-if="f.workLocationType === 'Office'" class="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-950">
                     <TriangleAlert class="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
-                    <span>Untuk absen di kantor, akurasi GPS harus ≤ {{ GPS_MAX_ACCURACY_M }} m. Jika sinyal lemah, pindah ke area terbuka.</span>
+                    <span v-if="isDesktop">Absen kantor dari PC/laptop memakai lokasi perkiraan browser (akurasi ≤ {{ officeMaxAccuracy }} m, lingkaran lokasi harus menyentuh area kantor). Nyalakan Wi-Fi agar lokasi lebih tepat.</span>
+                    <span v-else>Untuk absen di kantor, akurasi GPS harus ≤ {{ GPS_MAX_ACCURACY_M }} m. Jika sinyal lemah, pindah ke area terbuka.</span>
                 </div>
 
                 <button

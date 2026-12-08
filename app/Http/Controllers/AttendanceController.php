@@ -18,6 +18,8 @@ class AttendanceController extends Controller
     use \App\Http\Controllers\Concerns\NotifiesManagers;
 
     private const MAX_GPS_ACCURACY_METERS = 25;
+    // PC/laptop tidak punya chip GPS; lokasi browser dari Wi-Fi/IP biasanya meleset 50-300 m.
+    private const MAX_DESKTOP_ACCURACY_METERS = 300;
 
     public function index(Request $request)
     {
@@ -287,10 +289,14 @@ class AttendanceController extends Controller
         if ($data['workLocationType'] === 'Office') {
             $distance = $settingsService->officeDistance($settings, (float)$data['latitude'], (float)$data['longitude']);
             if ($distance === null) throw ValidationException::withMessages(['workLocationType'=>'Lokasi kantor belum diatur. Hubungi pimpinan atau admin.']);
-            if ($distance > $settings['office_radius_meters']) throw ValidationException::withMessages(['workLocationType'=>'Anda tidak berada di sekitar kantor. Jarak '.round($distance,1).' meter; radius kantor '.$settings['office_radius_meters'].' meter.']);
+            // Desktop: diterima bila lingkaran akurasi masih menyentuh radius kantor (seperti lingkaran biru Google Maps).
+            $desktop = self::deviceType($request) === 'Desktop';
+            $maxAccuracy = $desktop ? self::MAX_DESKTOP_ACCURACY_METERS : self::MAX_GPS_ACCURACY_METERS;
+            $slack = $desktop ? min((float) ($data['locationAccuracy'] ?? 0), self::MAX_DESKTOP_ACCURACY_METERS) : 0;
+            if ($distance - $slack > $settings['office_radius_meters']) throw ValidationException::withMessages(['workLocationType'=>'Anda tidak berada di sekitar kantor. Jarak '.round($distance,1).' meter; radius kantor '.$settings['office_radius_meters'].' meter.']);
             // Absen di kantor hanya diterima jika GPS presisi; sinyal kasar bisa mencatat lokasi yang keliru.
-            if (! isset($data['locationAccuracy']) || (float) $data['locationAccuracy'] > self::MAX_GPS_ACCURACY_METERS) {
-                throw ValidationException::withMessages(['locationAccuracy' => 'Akurasi GPS belum memenuhi syarat (maksimal '.self::MAX_GPS_ACCURACY_METERS.' m). Pindah ke area terbuka lalu coba lagi.']);
+            if (! isset($data['locationAccuracy']) || (float) $data['locationAccuracy'] > $maxAccuracy) {
+                throw ValidationException::withMessages(['locationAccuracy' => 'Akurasi GPS belum memenuhi syarat (maksimal '.$maxAccuracy.' m). Pindah ke area terbuka lalu coba lagi.']);
             }
         }
         $notificationEvidence = DB::transaction(function () use ($staff, $request, $data, $distance, $settings) {

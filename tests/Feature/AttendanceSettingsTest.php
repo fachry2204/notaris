@@ -10,6 +10,7 @@ use Tests\TestCase;
 
 class AttendanceSettingsTest extends TestCase
 {
+    private string $phone='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148';
     use DatabaseTransactions;
 
     private function manager(): array { return ['auth_user'=>['id'=>'settings-manager','role'=>'PIMPINAN','source'=>'user']]; }
@@ -42,20 +43,38 @@ class AttendanceSettingsTest extends TestCase
         $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',$this->policy())->assertSessionHasNoErrors();
         $owner=['auth_user'=>['id'=>'geofence-user','role'=>'STAFFADMIN','source'=>'user']];
         $payload=fn($latitude,$action='checkin',$type='Office')=>['attendanceAction'=>$action,'workLocationType'=>$type,'locationLabel'=>'Alamat Pengujian','locationSource'=>'manual','latitude'=>$latitude,'longitude'=>0,'locationAccuracy'=>3,'photo'=>UploadedFile::fake()->image('selfie.jpg')];
-        $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(.0001))->assertSessionHasErrors('workLocationType');
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(.0001))->assertSessionHasErrors('workLocationType');
         $this->assertDatabaseMissing('attendance',['staffId'=>'geofence-staff']);
         $this->assertCount(0,Storage::disk('public_root')->allFiles());
-        $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(.00008))->assertSessionHasNoErrors();
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(.00008))->assertSessionHasNoErrors();
         $record=DB::table('attendance')->where('staffId','geofence-staff')->first();
         $notes=json_decode($record->notes,true);
         $this->assertSame(10,$notes['checkIn']['officeVerification']['radiusMeters']);
         $this->assertLessThan(10,$notes['checkIn']['officeVerification']['distanceMeters']);
-        $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(.001,'checkout'))->assertSessionHasErrors('workLocationType');
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(.001,'checkout'))->assertSessionHasErrors('workLocationType');
         $this->assertNull(DB::table('attendance')->where('id',$record->id)->value('checkOut'));
-        $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(0,'checkout'))->assertSessionHasNoErrors();
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(0,'checkout'))->assertSessionHasNoErrors();
         $this->assertNotNull(DB::table('attendance')->where('id',$record->id)->value('checkOut'));
         DB::table('attendance')->where('id',$record->id)->delete();
-        $this->withSession($owner)->post('/dashboard/pegawai/absensi',$payload(1,'checkin','WFH'))->assertSessionHasNoErrors();
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(1,'checkin','WFH'))->assertSessionHasNoErrors();
+    }
+
+    public function test_desktop_office_checkin_accepts_coarse_location_when_accuracy_circle_reaches_office(): void
+    {
+        Storage::fake('public_root');
+        DB::table('user')->insert(['id'=>'desk-user','username'=>'desk-user','email'=>'desk@example.invalid','fullName'=>'Desk Test','passwordHash'=>'unused','role'=>'STAFFADMIN','isActive'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
+        DB::table('staff')->insert(['id'=>'desk-staff','userId'=>'desk-user','attendance_enabled'=>true,'createdAt'=>now(),'updatedAt'=>now()]);
+        $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',$this->policy())->assertSessionHasNoErrors();
+        $owner=['auth_user'=>['id'=>'desk-user','role'=>'STAFFADMIN','source'=>'user']];
+        $desktop='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
+        // ~111 m dari kantor (radius 10 m), akurasi 209 m seperti laptop via Wi-Fi.
+        $payload=fn($accuracy,$latitude=.001)=>['attendanceAction'=>'checkin','workLocationType'=>'Office','locationLabel'=>'Alamat Pengujian','locationSource'=>'manual','latitude'=>$latitude,'longitude'=>0,'locationAccuracy'=>$accuracy,'photo'=>UploadedFile::fake()->image('selfie.jpg')];
+        $this->withSession($owner)->withHeader('User-Agent',$this->phone)->post('/dashboard/pegawai/absensi',$payload(209))->assertSessionHasErrors();
+        $this->withSession($owner)->withHeader('User-Agent',$desktop)->post('/dashboard/pegawai/absensi',$payload(350))->assertSessionHasErrors('locationAccuracy');
+        $this->withSession($owner)->withHeader('User-Agent',$desktop)->post('/dashboard/pegawai/absensi',$payload(209,.01))->assertSessionHasErrors('workLocationType');
+        $this->assertDatabaseMissing('attendance',['staffId'=>'desk-staff']);
+        $this->withSession($owner)->withHeader('User-Agent',$desktop)->post('/dashboard/pegawai/absensi',$payload(209))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('attendance',['staffId'=>'desk-staff']);
     }
 
     public function test_attendance_status_uses_shared_grace_without_changing_original_records(): void
