@@ -216,7 +216,7 @@ class AttendanceController extends Controller
             $client = Http::withHeaders([
                 'User-Agent' => (string) config('services.geocoding.user_agent'),
                 'Accept-Language' => 'id',
-            ])->acceptJson()->connectTimeout(5)->timeout(12);
+            ])->acceptJson()->connectTimeout(3)->timeout(6);
             if (app()->isLocal()) {
                 $client = $client->withoutVerifying();
             }

@@ -16,6 +16,8 @@ export type GpsOptions = {
     maxAccuracy?: number;  // akurasi maksimum (meter) untuk menerima fix
     acceptAccuracy?: number; // pembacaan dengan akurasi lebih buruk dari ini dibuang (default 100 m)
     timeoutMs?: number;    // batas waktu seluruh proses
+    highAccuracy?: boolean; // false = mode lokasi jaringan (lebih cepat di PC tanpa GPS)
+    maximumAge?: number;    // boleh memakai lokasi tersimpan browser selama ms ini
     onProgress?: (received: number, accuracy: number) => void;
 };
 
@@ -74,7 +76,7 @@ export function acquireAccurateFix(options: GpsOptions = {}): Promise<GpsFix> {
                 clearTimeout(timer);
                 reject(error);
             },
-            { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
+            { enableHighAccuracy: options.highAccuracy ?? true, maximumAge: options.maximumAge ?? 0, timeout: timeoutMs },
         );
 
         const timer = setTimeout(finish, timeoutMs);

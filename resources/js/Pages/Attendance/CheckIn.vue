@@ -190,13 +190,16 @@ const locate = () => {
     acquireAccurateFix({
         acceptAccuracy: 5000,
         samples: gpsSampleTarget,
-        ...(precise ? (isDesktop ? { maxAccuracy: DESKTOP_MAX_ACCURACY_M, timeoutMs: 15000 } : {}) : { maxAccuracy: 5000, timeoutMs: 10000 }),
+        // PC: lokasi jaringan + lokasi tersimpan 2 menit, jauh lebih cepat dan hasilnya sama (Wi-Fi/IP).
+        ...(isDesktop ? { highAccuracy: false, maximumAge: 120000 } : {}),
+        ...(precise ? (isDesktop ? { maxAccuracy: DESKTOP_MAX_ACCURACY_M, timeoutMs: 10000 } : {}) : { maxAccuracy: 5000, timeoutMs: 10000 }),
         onProgress: (n, acc) => { gpsSamples.value = n; gpsAccuracy.value = acc; gpsProgress.value = `Sampel ${n}/${gpsSampleTarget} · akurasi ±${acc.toFixed(0)} m`; },
     }).then(async (position) => {
         gpsPermission.value = 'granted';
         f.latitude = position.coords.latitude;
         f.longitude = position.coords.longitude;
         f.locationAccuracy = Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : null;
+        gpsProgress.value = 'Lokasi didapat · mencari nama alamat…';
 
         try {
             const params = new URLSearchParams({
