@@ -453,7 +453,7 @@ const mobile = computed(() => (isManagerRole.value ? [
                 <div class="min-w-0 flex-1"><slot /></div>
                 <footer class="mt-6 hidden shrink-0 flex-col gap-2 md:flex border-t border-[#E5DCCB] pt-4 text-xs leading-relaxed text-stone-600 lg:flex-row lg:items-center lg:justify-between" aria-label="Informasi hak cipta">
                     <p class="min-w-0 break-words">Copyright {{ new Date().getFullYear() }} © {{ officeName }}</p>
-                    <p class="min-w-0 break-words lg:text-right">System Develover by Fachry Hidayat | Garuda Sever<span class="block text-[11px] text-stone-400" :title="appBuild">ver {{ appVersion }}</span></p>
+                    <p class="min-w-0 break-words lg:text-right">System Develover by Fachry Hidayat | Garuda Sever <span class="text-stone-400" :title="appBuild">| ver {{ appVersion }}</span></p>
                 </footer>
             </main>
         </div>
