@@ -369,6 +369,13 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                 @submit.prevent="submit"
                 class="mt-6 space-y-8 rounded-3xl border bg-white p-6 md:p-9"
             >
+                <!-- Pesan error dari server ditampilkan di sini; sebelumnya gagal simpan tanpa keterangan. -->
+                <div v-if="Object.keys(f.errors).length" role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+                    <p class="font-black">Berkas belum tersimpan. Perbaiki hal berikut:</p>
+                    <ul class="mt-2 list-disc space-y-1 pl-5">
+                        <li v-for="(message, field) in f.errors" :key="field">{{ message }}</li>
+                    </ul>
+                </div>
                 <section>
                     <h2 class="text-lg font-black">Informasi Registrasi</h2>
                     <div class="mt-5 grid gap-5 md:grid-cols-2">
