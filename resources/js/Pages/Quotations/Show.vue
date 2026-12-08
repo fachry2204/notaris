@@ -213,16 +213,18 @@ const publish = () => {
                 class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700"
             >{{ notificationForm.errors.notification }}</div>
             <div
-                v-if="convertedInvoice"
-                class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-blue-800"
+                v-if="convertedInvoice && convertedInvoice.status !== 'Dibatalkan'"
+                role="alert"
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-900"
             >
                 <div class="flex items-center gap-2 text-sm font-semibold">
                     <LockKeyhole class="h-4 w-4 shrink-0" />
                     <span>
-                        Status Invoice Terbuat. Quotation terkunci dan tidak
-                        dapat diedit atau dihapus selama Invoice masih ada.
+                        Quotation ini sudah terbit invoice <span class="font-mono">{{ convertedInvoice.invoiceNumber }}</span>.
+                        Quotation terkunci. Pembatalan dilakukan melalui invoice.
                     </span>
                 </div>
+                <Link :href="`/dashboard/invoice/${convertedInvoice.id}`" class="inline-flex h-9 items-center rounded-lg bg-amber-600 px-3 text-xs font-bold text-white">Buka Invoice</Link>
             </div>
             <div
                 v-if="quotation.status === 'Dibatalkan'"
