@@ -102,4 +102,11 @@ class InvoiceCancelTest extends TestCase
         $this->assertSame(0, DB::table('invoice')->where('id', 'cx-inv')->count());
         $this->assertSame('Dibatalkan', DB::table('quotation')->where('id', 'cx-q')->value('status'));
     }
+
+    public function test_draft_quotation_can_be_cancelled_with_reason(): void
+    {
+        DB::table('quotation')->insert(['id' => 'cx-draft', 'quotationNumber' => 'CX/DRAFT', 'picUserId' => 'cx-pic', 'subject' => 'Draft', 'quotationDate' => '2026-12-08', 'status' => 'Draft', 'createdAt' => now(), 'updatedAt' => now()]);
+        $this->withSession($this->admin())->post('/dashboard/quotation/cx-draft/cancel', ['cancellationReason' => 'Batal dari draft'])->assertSessionHasNoErrors();
+        $this->assertSame('Dibatalkan', DB::table('quotation')->where('id', 'cx-draft')->value('status'));
+    }
 }

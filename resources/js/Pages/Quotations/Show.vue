@@ -146,7 +146,7 @@ const publish = () => {
                     <button v-if="['Diterbitkan', 'Dikirim', 'Disetujui', 'Invoice Terbuat'].includes(quotation.status)" type="button" :disabled="notificationForm.processing" @click="notifyClient" class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white disabled:opacity-50"><Send class="h-3.5 w-3.5" />{{ notificationForm.processing ? 'Mengirim...' : 'Kirim Pesan' }}</button>
                     <button
                         v-if="
-                            ['Diterbitkan', 'Dikirim', 'Disetujui', 'Invoice Terbuat'].includes(quotation.status) &&
+                            ['Draft', 'Diterbitkan', 'Dikirim', 'Disetujui', 'Invoice Terbuat'].includes(quotation.status) &&
                             quotation.status !== 'Dibatalkan'
                         "
                         :disabled="cancelForm.processing"

@@ -224,7 +224,7 @@ class QuotationController extends Controller
             ->where('quotationId', $id)
             ->whereNotNull('publishedAt')
             ->exists();
-        abort_unless($published, 422, 'Quotation hanya dapat dibatalkan setelah diterbitkan.');
+        abort_unless($published || $quotation->status === 'Draft', 422, 'Quotation hanya dapat dibatalkan setelah diterbitkan.');
 
         if (DB::table('invoice')->where('quotationId', $id)->exists()) {
             return back()->withErrors([
