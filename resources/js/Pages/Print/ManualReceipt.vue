@@ -2,37 +2,16 @@
 import { computed } from "vue";
 import { Head, usePage } from "@inertiajs/vue3";
 import PrintFooter from "@/Components/PrintFooter.vue";
+import { docDate } from "@/Utils/documentLanguage";
 
-const props = defineProps<{
+defineProps<{
     receipt: { receipt_number: string; receipt_date: string; submitter: string; receiver: string; description: string | null };
     items: { id: number; name: string; file_name: string | null }[];
     settings?: any;
     verificationUrl: string;
 }>();
 const page = usePage();
-const branding = computed(() => (page.props.branding || {}) as { officeName?: string; officeAddress?: string });
-
-const notarisName = computed(
-    () => props.settings?.officeName || "SALFA NOVIA ROZA, S.H., M.Kn",
-);
-const notarisRole = computed(
-    () => props.settings?.officeTitle || "Notaris, PPAT, NPAK, Notaris Pasar Modal Jakarta Selatan",
-);
-const notarisSk = computed(
-    () =>
-        props.settings?.officeSk ||
-        "SK. MENTERI HUKUM DAN HAK ASASI MANUSIA RI NOMOR : AHU-00081.AH.02.02. TAHUN 2024 TANGGAL 30 Oktober 2024",
-);
-const officeAddress = computed(
-    () =>
-        branding.value.officeAddress || "",
-);
-const officePhone = computed(
-    () => props.settings?.officePhone || "0822-4114-5758",
-);
-const officeEmail = computed(
-    () => props.settings?.officeEmail || "kantornotarissnr@gmail.com",
-);
+const branding = computed(() => (page.props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
 
 const printedAtDate = computed(() => {
     const formatted = new Intl.DateTimeFormat("id-ID", {
@@ -63,37 +42,26 @@ const formatDateOnly = (dateStr: string) => {
     <Head :title="`Tanda Terima ${receipt.receipt_number}`" />
     <div class="min-h-screen bg-slate-100 p-4 sm:p-8 print:min-h-0 print:bg-white print:p-0">
         <main class="receipt-print mx-auto max-w-4xl bg-white p-8 sm:p-12 shadow-sm rounded-xl print:p-0 print:shadow-none print:rounded-none">
-            <!-- KOP SURAT NOTARIS -->
-            <div class="border-b-4 border-double border-slate-900 pb-4 text-center space-y-0.5 font-serif text-slate-900 leading-tight">
-                <h1 class="text-xl sm:text-2xl font-bold uppercase tracking-wide">
-                    {{ branding.officeName || "Kantor Notaris" }}
-                </h1>
-                <p class="text-sm font-bold pt-0.5">
-                    {{ notarisRole }}
-                </p>
-                <p class="text-[11px] font-bold tracking-tight uppercase pt-0.5 max-w-2xl mx-auto">
-                    SK. MENTERI HUKUM DAN HAK ASASI MANUSIA RI NOMOR : AHU-00081.AH.02.02.
-                </p>
-                <p class="text-[11px] font-bold tracking-tight uppercase max-w-2xl mx-auto">
-                    TAHUN 2024 TANGGAL 30 Oktober 2024
-                </p>
-                <p v-if="officeAddress" class="whitespace-pre-line text-xs pt-1">{{ officeAddress }}</p>
-                <p class="text-xs font-medium pt-0.5">
-                    Telp. {{ officePhone }} Email : {{ officeEmail }}
-                </p>
-                <p class="text-xs font-medium text-blue-800 underline">
-                    
-                </p>
-            </div>
+            <!-- KOP: sama dengan kop Quotation -->
+            <header class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 border-b-2 border-pink-500 pb-6">
+                <div class="flex min-w-0 items-start gap-4">
+                    <img v-if="branding.logoUrl" :src="branding.logoUrl" :alt="`Logo ${branding.officeName || 'kantor'}`" class="h-16 w-16 shrink-0 object-contain" />
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[0.2em] text-pink-600">{{ branding.officeName || "Kantor Notaris" }}</p>
+                        <p v-if="branding.officeAddress" class="mt-2 max-w-md whitespace-pre-line text-sm text-slate-600">{{ branding.officeAddress }}</p>
+                    </div>
+                </div>
+                <div class="shrink-0 text-right">
+                    <p class="font-mono font-black text-pink-600">{{ receipt.receipt_number }}</p>
+                    <p class="mt-1 text-sm">{{ docDate("id", receipt.receipt_date) }}</p>
+                </div>
+            </header>
 
             <!-- JUDUL DOKUMEN -->
             <div class="mt-6 text-center print:mt-3">
                 <h2 class="text-lg font-black uppercase tracking-wider text-slate-900 font-serif underline decoration-2 underline-offset-4">
                     TANDA TERIMA
                 </h2>
-                <p class="mt-1 text-xs font-mono font-bold text-slate-600">
-                    Nomor: <span class="text-slate-900 bg-slate-100 px-2 py-0.5 rounded">{{ receipt.receipt_number }}</span>
-                </p>
             </div>
 
             <!-- STATEMENT PENYERAHAN -->
