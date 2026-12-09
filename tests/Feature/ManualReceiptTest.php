@@ -42,7 +42,7 @@ class ManualReceiptTest extends TestCase
             ],
         ])->assertSessionHasNoErrors();
         $receipt = DB::table('manual_receipts')->first();
-        $this->assertSame('TT-2026-0001', $receipt->receipt_number);
+        $this->assertSame('TTB/0001/XII/2026', $receipt->receipt_number);
         $this->assertSame('Uji STAFFADMIN', $receipt->created_by);
         $items = DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->orderBy('sort')->get();
         $this->assertSame(['KTP Direksi', 'NPWP Perusahaan'], $items->pluck('name')->all());
@@ -52,7 +52,7 @@ class ManualReceiptTest extends TestCase
 
         // Nomor berikutnya berurutan per tahun.
         $this->withSession($this->as('STAFFADMIN'))->post('/dashboard/tanda-terima', ['receipt_date' => '2026-12-09', 'submitter' => 'A', 'receiver' => 'B', 'items' => [['name' => 'Surat']]])->assertSessionHasNoErrors();
-        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TT-2026-0002')->exists());
+        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TTB/0002/XII/2026')->exists());
 
         // Edit: baris 1 lepas lampiran, baris 2 dihapus, baris baru ditambah dengan file.
         $this->withSession($this->as('ADMINISTRATOR'))->post("/dashboard/tanda-terima/{$receipt->id}", [
@@ -72,18 +72,23 @@ class ManualReceiptTest extends TestCase
         $this->withSession($this->as('STAFFADMIN'))->get('/dashboard/tanda-terima?q=Akta')
             ->assertInertia(fn ($page) => $page->component('ManualReceipts/Index')->has('receipts', 1)->where('receipts.0.items.1.name', 'Akta Pendirian'));
         $this->withSession($this->as("STAFFADMIN"))->get("/print/tanda-terima-manual/{$receipt->id}")
-            ->assertInertia(fn ($page) => $page->component('Print/ManualReceipt')->where('receipt.receipt_number', 'TT-2026-0001')->has('items', 2));
+            ->assertInertia(fn ($page) => $page->component('Print/ManualReceipt')->where('receipt.receipt_number', 'TTB/0001/XII/2026')->has('items', 2));
 
         // Hapus ke Trash beserta baris dokumen, lalu bisa dipulihkan.
         $this->withSession($this->as('STAFFADMIN'))->delete("/dashboard/tanda-terima/{$receipt->id}")->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('manual_receipts', ['id' => $receipt->id]);
         $this->assertSame(0, DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->count());
         $trash = DB::table('trash_items')->where('source_table', 'manual_receipts')->first();
-        $this->assertSame('TT-2026-0001', $trash->label);
+        $this->assertSame('TTB/0001/XII/2026', $trash->label);
         // Nomor di Trash tidak dipakai ulang.
-        $this->withSession($this->as('STAFFADMIN'))->delete('/dashboard/tanda-terima/'.DB::table('manual_receipts')->where('receipt_number', 'TT-2026-0002')->value('id'));
+        $this->withSession($this->as('STAFFADMIN'))->delete('/dashboard/tanda-terima/'.DB::table('manual_receipts')->where('receipt_number', 'TTB/0002/XII/2026')->value('id'));
         $this->withSession($this->as('STAFFADMIN'))->post('/dashboard/tanda-terima', ['receipt_date' => '2026-12-10', 'submitter' => 'A', 'receiver' => 'B', 'items' => [['name' => 'Surat']]])->assertSessionHasNoErrors();
-        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TT-2026-0003')->exists());
+        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TTB/0003/XII/2026')->exists());
+        // Bulan mengikuti tanggal, urutan tetap per tahun; tahun baru mulai dari 0001.
+        $this->withSession($this->as('STAFFADMIN'))->post('/dashboard/tanda-terima', ['receipt_date' => '2026-01-05', 'submitter' => 'A', 'receiver' => 'B', 'items' => [['name' => 'Surat']]]);
+        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TTB/0004/I/2026')->exists());
+        $this->withSession($this->as('STAFFADMIN'))->post('/dashboard/tanda-terima', ['receipt_date' => '2027-02-01', 'submitter' => 'A', 'receiver' => 'B', 'items' => [['name' => 'Surat']]]);
+        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TTB/0001/II/2027')->exists());
         app(TrashService::class)->restore($trash->id);
         $this->assertSame(2, DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->count());
     }

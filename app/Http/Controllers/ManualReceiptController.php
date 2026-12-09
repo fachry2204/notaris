@@ -35,15 +35,14 @@ class ManualReceiptController extends Controller
         $stored = [];
         try {
             DB::transaction(function () use ($data, $request, &$stored) {
-                $year = substr($data['receipt_date'], 0, 4);
-                $prefix = "TT-{$year}-";
-                // Nomor yang ada di Trash ikut dihitung agar tidak dipakai ulang dan tetap bisa dipulihkan.
-                $last = max(
-                    (string) DB::table('manual_receipts')->where('receipt_number', 'like', $prefix.'%')->lockForUpdate()->max('receipt_number'),
-                    (string) DB::table('trash_items')->where('source_table', 'manual_receipts')->where('label', 'like', $prefix.'%')->max('label'),
-                );
+                $year = (int) substr($data['receipt_date'], 0, 4);
+                $month = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][(int) substr($data['receipt_date'], 5, 2) - 1];
+                // Urutan per tahun. Nomor yang ada di Trash ikut dihitung agar tidak dipakai ulang dan tetap bisa dipulihkan.
+                $used = DB::table('manual_receipts')->where('receipt_number', 'like', "TTB/%/{$year}")->lockForUpdate()->pluck('receipt_number')
+                    ->merge(DB::table('trash_items')->where('source_table', 'manual_receipts')->where('label', 'like', "TTB/%/{$year}")->pluck('label'));
+                $next = $used->map(fn ($number) => (int) explode('/', $number)[1])->max() + 1;
                 $id = DB::table('manual_receipts')->insertGetId([
-                    'receipt_number' => $prefix.str_pad((string) ((int) substr((string) $last, strlen($prefix)) + 1), 4, '0', STR_PAD_LEFT),
+                    'receipt_number' => sprintf('TTB/%04d/%s/%d', $next, $month, $year),
                     'receipt_date' => $data['receipt_date'], 'submitter' => trim($data['submitter']), 'receiver' => trim($data['receiver']),
                     'description' => $data['description'] ?? null,
                     'created_by' => $request->session()->get('auth_user.fullName') ?: $request->session()->get('auth_user.username'),
