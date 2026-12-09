@@ -337,7 +337,7 @@ const publish = () => {
                             <p
                                 class="text-xs font-black uppercase tracking-widest text-slate-400"
                             >
-                                Masa Berlaku
+                                Tanggal Quotation
                             </p>
                             <p class="mt-3 flex items-center gap-2 font-bold">
                                 <CalendarDays class="h-5 w-5 text-pink-600" />
