@@ -142,11 +142,13 @@ const formatDateOnly = (dateStr: string) => {
             <!-- TANDA TANGAN -->
             <div class="receipt-signatures mt-12 grid grid-cols-2 gap-12 text-center text-xs font-medium print:mt-5">
                 <div>
+                    <p class="invisible" aria-hidden="true">&nbsp;</p>
                     <p class="font-bold text-slate-700">Penerima,</p>
                     <div class="h-24 print:h-16"></div>
                     <p class="border-t border-slate-300 pt-1 font-bold text-slate-900">{{ receipt.receiver }}</p>
                 </div>
                 <div>
+                    <p class="text-slate-700">Jakarta Selatan, {{ formatDateOnly(receipt.receipt_date) }}</p>
                     <p class="font-bold text-slate-700">Penyerah,</p>
                     <div class="h-24 print:h-16"></div>
                     <p class="border-t border-slate-300 pt-1 font-bold text-slate-900">{{ receipt.submitter }}</p>
