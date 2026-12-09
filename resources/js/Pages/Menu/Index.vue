@@ -29,6 +29,7 @@ const groups = [
         { label: "Data Client", href: "/dashboard/clients", icon: "users", roles: STAFF },
         { label: "Data Berkas", href: "/dashboard/jobs/inbound", icon: "folder", roles: STAFF },
         { label: "Daftar Akta", href: "/dashboard/akta", icon: "book", roles: STAFF },
+        { label: "Tanda Terima", href: "/dashboard/tanda-terima", icon: "check", roles: STAFF },
         { label: "Berkas Formulir", href: "/dashboard/formulir", icon: "file", roles: ALL },
     ] },
     { title: "Pegawai", items: [

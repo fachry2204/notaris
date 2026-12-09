@@ -28,6 +28,7 @@ class TrashService
         'payroll_periods' => ['Draf Payroll', '/dashboard/payroll'],
         'notarial_registers' => ['Registrasi Surat Notaris', '/dashboard/jobs'],
         'form_files' => ['Berkas Formulir', '/dashboard/formulir'],
+        'manual_receipts' => ['Tanda Terima', '/dashboard/tanda-terima'],
     ];
 
     // These owned records must travel together, including relations without foreign keys.
@@ -41,6 +42,7 @@ class TrashService
         'signed_deeds' => [['signed_deed_photos', 'deed_id']],
         'jobprogress' => [['job_progress_photos', 'progress_id']],
         'job_employee_task' => [['task_status_history', 'taskId']],
+        'manual_receipts' => [['manual_receipt_items', 'manual_receipt_id']],
     ];
 
     private const FILE_COLUMNS = [
@@ -52,6 +54,7 @@ class TrashService
         'job_progress_photos' => ['local' => ['file_path']],
         'signed_deed_photos' => ['local' => ['file_path']],
         'form_files' => ['local' => ['file_path']],
+        'manual_receipt_items' => ['local' => ['file_path']],
     ];
 
     public function move(string $table, string|int $id, ?Closure $afterDelete = null): string
@@ -89,7 +92,7 @@ class TrashService
                 $category = $kinds[$root->kind] ?? $category;
                 if (isset($kinds[$root->kind])) $url = '/dashboard/jobs/registers/'.$root->kind;
             }
-            $label = $root->quotationNumber ?? $root->invoiceNumber ?? $root->trackingCode ?? $root->tracking_code ?? $root->letter_number ?? $root->title ?? $root->fullName ?? $root->name ?? $root->fileName ?? $root->description ?? $root->period ?? (string) $id;
+            $label = $root->receipt_number ?? $root->quotationNumber ?? $root->invoiceNumber ?? $root->trackingCode ?? $root->tracking_code ?? $root->letter_number ?? $root->title ?? $root->fullName ?? $root->name ?? $root->fileName ?? $root->description ?? $root->period ?? (string) $id;
             DB::table('trash_items')->insert([
                 'id' => $trashId, 'source_table' => $table, 'source_id' => (string) $id,
                 'category' => $category, 'label' => Str::limit((string) $label, 250, ''), 'return_url' => $url,

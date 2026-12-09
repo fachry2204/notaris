@@ -32,6 +32,7 @@ import {
     Plus,
     Wallet,
     LayoutGrid,
+    ClipboardCheck,
 } from "@lucide/vue";
 
 defineProps<{ hideMobileHeader?: boolean; dashboardTheme?: boolean }>();
@@ -79,7 +80,7 @@ const role = computed(() => user.value?.role || "");
 // Ikon 3D berwarna untuk menu sidebar desktop, dipetakan dari label menu.
 const ICON3D_BY_LABEL: Record<string, string> = {
     'Dashboard': 'home', 'Statistik': 'chart', 'Quotation': 'file', 'Invoice': 'receipt', 'Keuangan': 'wallet',
-    'Data Client': 'users', 'Data Berkas': 'folder', 'Daftar Akta': 'book', 'Berkas Formulir': 'file', 'Payroll': 'coin', 'Data Pegawai': 'brief',
+    'Data Client': 'users', 'Data Berkas': 'folder', 'Daftar Akta': 'book', 'Berkas Formulir': 'file', 'Tanda Terima': 'check', 'Payroll': 'coin', 'Data Pegawai': 'brief',
     'Data Tugas': 'check', 'Absensi': 'fp', 'Laporan Absensi': 'cal', 'Produktivitas': 'star', 'KPI Karyawan': 'chart',
     'Pengaturan': 'gear', 'Pengguna & Hak Akses': 'shield',
 };
@@ -147,6 +148,12 @@ const sections = [
                 "Daftar Akta",
                 ClipboardList,
                 "/dashboard/akta",
+                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN"],
+            ],
+            [
+                "Tanda Terima",
+                ClipboardCheck,
+                "/dashboard/tanda-terima",
                 ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN"],
             ],
             [

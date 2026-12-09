@@ -102,6 +102,20 @@ class PrintController extends Controller
         ]);
     }
 
+    public function manualReceipt(int $id)
+    {
+        $receipt = DB::table('manual_receipts')->where('id', $id)->first();
+        abort_unless((bool) $receipt, 404);
+        $storedSettings = DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value');
+
+        return Inertia::render('Print/ManualReceipt', [
+            'verificationUrl' => DocumentVerificationController::url('tanda-terima-manual', (string) $id),
+            'receipt' => $receipt,
+            'items' => DB::table('manual_receipt_items')->where('manual_receipt_id', $id)->orderBy('sort')->orderBy('id')->get(['id', 'name', 'file_name']),
+            'settings' => $storedSettings ? json_decode($storedSettings, true) ?: [] : [],
+        ]);
+    }
+
     public function legacyReceipt(string $id)
     {
         foreach (['badan_hukum', 'non_badan_hukum', 'ppat'] as $type) {

@@ -43,6 +43,7 @@ Route::get('/print/invoice/{id}', [PrintController::class, 'invoice'])->middlewa
 Route::get('/print/quotation/{id}', [QuotationController::class, 'print'])->middleware('print.access')->name('print.quotation');
 Route::get('/print/tanda-terima/{id}', [PrintController::class, 'legacyReceipt'])->middleware('print.access')->name('print.receipt.legacy');
 Route::get('/print/tanda-terima/{type}/{id}', [PrintController::class, 'receipt'])->middleware('print.access')->name('print.receipt');
+Route::get('/print/tanda-terima-manual/{id}', [PrintController::class, 'manualReceipt'])->whereNumber('id')->middleware('print.access')->name('print.manual-receipt');
 
 Route::middleware('admin.auth')->group(function () {
     Route::redirect('/admin', '/admin/frontend')->name('admin.index');
@@ -189,5 +190,12 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/formulir', [\App\Http\Controllers\FormFileController::class, 'store'])->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.store');
     Route::post('/dashboard/formulir/{id}', [\App\Http\Controllers\FormFileController::class, 'update'])->whereNumber('id')->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.update');
     Route::delete('/dashboard/formulir/{id}', [\App\Http\Controllers\FormFileController::class, 'destroy'])->whereNumber('id')->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.destroy');
+    Route::middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->group(function () {
+        Route::get('/dashboard/tanda-terima', [\App\Http\Controllers\ManualReceiptController::class, 'index'])->name('manual-receipts.index');
+        Route::post('/dashboard/tanda-terima', [\App\Http\Controllers\ManualReceiptController::class, 'store'])->name('manual-receipts.store');
+        Route::post('/dashboard/tanda-terima/{id}', [\App\Http\Controllers\ManualReceiptController::class, 'update'])->whereNumber('id')->name('manual-receipts.update');
+        Route::delete('/dashboard/tanda-terima/{id}', [\App\Http\Controllers\ManualReceiptController::class, 'destroy'])->whereNumber('id')->name('manual-receipts.destroy');
+        Route::get('/dashboard/tanda-terima/{id}/dokumen/{item}', [\App\Http\Controllers\ManualReceiptController::class, 'file'])->whereNumber(['id', 'item'])->name('manual-receipts.file');
+    });
     Route::get('/dashboard/saksi', [ModuleController::class, 'witnesses'])->name('witnesses.index');
 });
