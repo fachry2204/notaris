@@ -7,10 +7,14 @@ export const DEFAULT_DOCUMENT_TERMS = [
     "- Khusus PPh & BPHTB wajib dibayarkan sebelum AJB.",
 ].join("\n");
 
-export const DEFAULT_INVOICE_TERMS = [
-    "Biaya ini dibayarkan sebelum/sesaat setelah tandatangan akta.",
-    "- Apabila berkas asli akan dikirimkan ke alamat klien, maka biaya pengiriman akan dibayarkan oleh klien.",
+// Sama dengan preset "Notaris" di quotation (tombol "Isi Kata" pada invoice).
+export const NOTARIS_TERMS = [
+    "- Apabila lanjut proses maka wajib DP 50 % dari total pembayaran",
+    "- Biaya ini dibayarkan sebelum/sesaat setelah tandatangan akta.",
+    "- Apabila Berkas Asli akan dikirimkan ke alamat Klien, maka biaya pengiriman akan dibayarkan oleh Klien",
 ].join("\n");
+
+export const DEFAULT_INVOICE_TERMS = NOTARIS_TERMS;
 
 // Replace the previous shared default without discarding individually edited terms.
 export function invoiceTerms(value?: string | null): string {
@@ -37,12 +41,5 @@ export const QUOTATION_TERM_PRESETS: { label: string; text: string }[] = [
             "- Khusus BPHTB wajib dibayarkan sebelum Balik Nama Waris.",
         ]),
     },
-    {
-        label: "Notaris",
-        text: join([
-            "- Apabila lanjut proses maka wajib DP 50 % dari total pembayaran",
-            "- Biaya ini dibayarkan sebelum/sesaat setelah tandatangan akta.",
-            "- Apabila Berkas Asli akan dikirimkan ke alamat Klien, maka biaya pengiriman akan dibayarkan oleh Klien",
-        ]),
-    },
+    { label: "Notaris", text: NOTARIS_TERMS },
 ];
