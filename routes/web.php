@@ -184,5 +184,10 @@ Route::middleware('legacy.auth')->group(function () {
     Route::patch('/dashboard/productivity/{id}/overtime/{overtime}', [OvertimeController::class, 'review'])->name('productivity.overtime.review');
     Route::get('/dashboard/productivity/{id}', [ModuleController::class, 'productivityShow'])->name('productivity.show');
     Route::get('/dashboard/akta', [ModuleController::class, 'deeds'])->name('deeds.index');
+    Route::get('/dashboard/formulir', [\App\Http\Controllers\FormFileController::class, 'index'])->name('form-files.index');
+    Route::get('/dashboard/formulir/{id}/download', [\App\Http\Controllers\FormFileController::class, 'download'])->whereNumber('id')->name('form-files.download');
+    Route::post('/dashboard/formulir', [\App\Http\Controllers\FormFileController::class, 'store'])->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.store');
+    Route::post('/dashboard/formulir/{id}', [\App\Http\Controllers\FormFileController::class, 'update'])->whereNumber('id')->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.update');
+    Route::delete('/dashboard/formulir/{id}', [\App\Http\Controllers\FormFileController::class, 'destroy'])->whereNumber('id')->middleware('role:ADMINISTRATOR,PIMPINAN,STAFFADMIN')->name('form-files.destroy');
     Route::get('/dashboard/saksi', [ModuleController::class, 'witnesses'])->name('witnesses.index');
 });

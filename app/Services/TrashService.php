@@ -27,6 +27,7 @@ class TrashService
         'admin' => ['User Login Admin', '/dashboard/system/users'],
         'payroll_periods' => ['Draf Payroll', '/dashboard/payroll'],
         'notarial_registers' => ['Registrasi Surat Notaris', '/dashboard/jobs'],
+        'form_files' => ['Berkas Formulir', '/dashboard/formulir'],
     ];
 
     // These owned records must travel together, including relations without foreign keys.
@@ -50,6 +51,7 @@ class TrashService
         'uploaded_job_receipts' => ['local' => ['file_path']],
         'job_progress_photos' => ['local' => ['file_path']],
         'signed_deed_photos' => ['local' => ['file_path']],
+        'form_files' => ['local' => ['file_path']],
     ];
 
     public function move(string $table, string|int $id, ?Closure $afterDelete = null): string
