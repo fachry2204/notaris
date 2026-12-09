@@ -37,7 +37,11 @@ class ManualReceiptController extends Controller
             DB::transaction(function () use ($data, $request, &$stored) {
                 $year = substr($data['receipt_date'], 0, 4);
                 $prefix = "TT-{$year}-";
-                $last = DB::table('manual_receipts')->where('receipt_number', 'like', $prefix.'%')->lockForUpdate()->max('receipt_number');
+                // Nomor yang ada di Trash ikut dihitung agar tidak dipakai ulang dan tetap bisa dipulihkan.
+                $last = max(
+                    (string) DB::table('manual_receipts')->where('receipt_number', 'like', $prefix.'%')->lockForUpdate()->max('receipt_number'),
+                    (string) DB::table('trash_items')->where('source_table', 'manual_receipts')->where('label', 'like', $prefix.'%')->max('label'),
+                );
                 $id = DB::table('manual_receipts')->insertGetId([
                     'receipt_number' => $prefix.str_pad((string) ((int) substr((string) $last, strlen($prefix)) + 1), 4, '0', STR_PAD_LEFT),
                     'receipt_date' => $data['receipt_date'], 'submitter' => trim($data['submitter']), 'receiver' => trim($data['receiver']),

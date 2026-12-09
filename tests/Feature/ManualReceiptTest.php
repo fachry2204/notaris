@@ -80,6 +80,10 @@ class ManualReceiptTest extends TestCase
         $this->assertSame(0, DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->count());
         $trash = DB::table('trash_items')->where('source_table', 'manual_receipts')->first();
         $this->assertSame('TT-2026-0001', $trash->label);
+        // Nomor di Trash tidak dipakai ulang.
+        $this->withSession($this->as('STAFFADMIN'))->delete('/dashboard/tanda-terima/'.DB::table('manual_receipts')->where('receipt_number', 'TT-2026-0002')->value('id'));
+        $this->withSession($this->as('STAFFADMIN'))->post('/dashboard/tanda-terima', ['receipt_date' => '2026-12-10', 'submitter' => 'A', 'receiver' => 'B', 'items' => [['name' => 'Surat']]])->assertSessionHasNoErrors();
+        $this->assertTrue(DB::table('manual_receipts')->where('receipt_number', 'TT-2026-0003')->exists());
         app(TrashService::class)->restore($trash->id);
         $this->assertSame(2, DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->count());
     }
