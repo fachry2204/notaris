@@ -11,7 +11,7 @@ defineProps<{
     verificationUrl: string;
 }>();
 const page = usePage();
-const branding = computed(() => (page.props.branding || {}) as { officeName?: string; officeAddress?: string; logoUrl?: string | null });
+const branding = computed(() => (page.props.branding || {}) as { officeName?: string; officeAddress?: string; officePhone?: string; logoUrl?: string | null });
 
 const printedAtDate = computed(() => {
     const formatted = new Intl.DateTimeFormat("id-ID", {
@@ -49,6 +49,7 @@ const formatDateOnly = (dateStr: string) => {
                     <div>
                         <p class="text-xs font-black uppercase tracking-[0.2em] text-pink-600">{{ branding.officeName || "Kantor Notaris" }}</p>
                         <p v-if="branding.officeAddress" class="mt-2 max-w-md whitespace-pre-line text-sm text-slate-600">{{ branding.officeAddress }}</p>
+                        <p v-if="branding.officePhone" class="mt-1 text-sm text-slate-600">Telp. {{ branding.officePhone }}</p>
                     </div>
                 </div>
                 <div class="shrink-0 text-right">
