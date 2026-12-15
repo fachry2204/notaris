@@ -12,7 +12,7 @@ use Throwable;
 
 class FormFileController extends Controller
 {
-    private const FILE_RULE = 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,webp|max:10240';
+    private const FILE_RULE = 'file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,webp|max:102400';
 
     public function index(Request $request)
     {

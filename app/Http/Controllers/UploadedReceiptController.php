@@ -20,7 +20,7 @@ class UploadedReceiptController extends Controller
     {
         $this->ensureJob($type, $id);
         $data = $request->validate([
-            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:102400',
             'document_date' => 'required|date',
             'receiver' => 'required|string|max:191',
             'submitter' => 'required|string|max:191',

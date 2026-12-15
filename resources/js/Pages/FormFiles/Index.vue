@@ -157,7 +157,7 @@ const errorList = computed(() => Object.values(form.errors));
                     <p v-if="form.file" class="mt-1 break-all font-bold text-stone-900">{{ form.file.name }} <span class="font-normal text-stone-500">({{ size(form.file.size) }})</span></p>
                     <p v-else class="mt-1"><b>Pilih file</b> atau tarik ke sini</p>
                     <p v-if="editing && !form.file" class="mt-1 text-xs text-stone-500">File saat ini: {{ editing.file_name }} — kosongkan jika tidak diganti</p>
-                    <p class="mt-1 text-xs text-stone-500">PDF, Word, Excel, gambar · maks. 10 MB</p>
+                    <p class="mt-1 text-xs text-stone-500">PDF, Word, Excel, gambar · maks. 100 MB</p>
                 </label>
 
                 <div class="mt-5 flex justify-end gap-2.5">

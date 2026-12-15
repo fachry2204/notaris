@@ -75,4 +75,13 @@ class FormFileTest extends TestCase
             ->assertSessionHasErrors(['name', 'file']);
         $this->assertSame(0, DB::table('form_files')->count());
     }
+
+    public function test_files_up_to_100_mb_are_accepted(): void
+    {
+        $this->withSession($this->as('ADMINISTRATOR'))->post('/dashboard/formulir', ['name' => 'Besar', 'file' => UploadedFile::fake()->create('besar.pdf', 60 * 1024, 'application/pdf')])
+            ->assertSessionHasNoErrors();
+        $this->withSession($this->as('ADMINISTRATOR'))->post('/dashboard/formulir', ['name' => 'Terlalu besar', 'file' => UploadedFile::fake()->create('lebih.pdf', 101 * 1024, 'application/pdf')])
+            ->assertSessionHasErrors(['file']);
+        $this->assertSame(['Besar'], DB::table('form_files')->pluck('name')->all());
+    }
 }

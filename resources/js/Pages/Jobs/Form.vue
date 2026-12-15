@@ -326,7 +326,7 @@ const submit = () => {
     f.post("/dashboard/jobs", { forceFormData: true, onError: openErrorDialog });
 };
 
-const uploadLimit = p.uploadLimit || 10 * 1024 * 1024;
+const uploadLimit = p.uploadLimit || 100 * 1024 * 1024;
 const uploadLimitMb = (uploadLimit / 1048576).toLocaleString("id-ID", { maximumFractionDigits: 1 });
 const errorDialog = ref<HTMLDialogElement>();
 const openErrorDialog = async () => { await nextTick(); if (!errorDialog.value?.open) errorDialog.value?.showModal(); };

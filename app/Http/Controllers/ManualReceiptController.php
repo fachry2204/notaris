@@ -107,7 +107,7 @@ class ManualReceiptController extends Controller
             'items' => 'required|array|min:1|max:50',
             'items.*.id' => 'nullable|integer',
             'items.*.name' => 'required|string|max:191',
-            'items.*.file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'items.*.file' => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:102400',
             'items.*.remove_file' => 'nullable|boolean',
         ], [], [
             'items' => 'daftar dokumen', 'items.*.name' => 'nama dokumen', 'items.*.file' => 'file lampiran',

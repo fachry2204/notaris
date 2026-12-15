@@ -198,7 +198,7 @@ const errorList = computed(() => [...new Set(Object.values(form.errors))]);
                             <p v-if="rowError(index)" class="ml-8 mt-1 text-xs font-semibold text-rose-600">{{ rowError(index) }}</p>
                         </div>
                         <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#d6d3d1] bg-white px-3 text-sm font-bold text-stone-700" @click="addRow"><Plus class="h-4 w-4" aria-hidden="true" />Tambah Dokumen</button>
-                        <p class="text-xs text-stone-500">Lampiran: PDF atau gambar, maksimal 10 MB per file.</p>
+                        <p class="text-xs text-stone-500">Lampiran: PDF atau gambar, maksimal 100 MB per file.</p>
                     </div>
                 </fieldset>
 
