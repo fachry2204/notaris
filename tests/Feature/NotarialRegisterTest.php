@@ -33,7 +33,7 @@ class NotarialRegisterTest extends TestCase
             DB::table('notarial_registers')->insert(['id' => $id, 'kind' => $kind, 'tracking_code' => $tracking, 'letter_number' => 'UJI/'.$tracking, 'appearing_parties' => json_encode(['Penghadap Uji Satu', 'Penghadap Uji Dua']), 'decedent_names' => json_encode(['Pewaris Uji']), 'record_date' => today(), 'work_type' => 'Pekerjaan Uji', 'applicant_name' => 'Pemohon Uji', 'notes' => "Catatan uji\nBaris kedua", 'created_at' => now(), 'updated_at' => now()]);
             $before = (array) DB::table('notarial_registers')->where('id', $id)->first();
             $base = '/dashboard/jobs/registers/'.$kind;
-            $this->withSession($this->actor())->from($base.'/'.$id)->delete($base.'/'.$id)->assertRedirect($base)->assertSessionHasNoErrors();
+            $this->withDeletePin()->withSession($this->actor())->from($base.'/'.$id)->delete($base.'/'.$id)->assertRedirect($base)->assertSessionHasNoErrors();
             $this->assertDatabaseMissing('notarial_registers', ['id' => $id]);
             $this->withSession($this->actor())->get('/dashboard/jobs?search='.$tracking)->assertInertia(fn ($page) => $page->where('jobs.total', 0));
             $trash = DB::table('trash_items')->where('source_table', 'notarial_registers')->where('source_id', $id)->first();
@@ -52,8 +52,8 @@ class NotarialRegisterTest extends TestCase
     {
         $id = (string) Str::uuid();
         DB::table('notarial_registers')->insert(['id' => $id, 'kind' => 'legalisasi', 'letter_number' => 'DELETE-GUARD-TEST', 'created_at' => now(), 'updated_at' => now()]);
-        $this->withSession($this->actor('SUPPORT_OFFICER'))->delete('/dashboard/jobs/registers/legalisasi/'.$id)->assertForbidden();
-        $this->withSession($this->actor())->delete('/dashboard/jobs/registers/waarmerking/'.$id)->assertNotFound();
+        $this->withDeletePin()->withSession($this->actor('SUPPORT_OFFICER'))->delete('/dashboard/jobs/registers/legalisasi/'.$id)->assertForbidden();
+        $this->withDeletePin()->withSession($this->actor())->delete('/dashboard/jobs/registers/waarmerking/'.$id)->assertNotFound();
         $this->assertDatabaseHas('notarial_registers', ['id' => $id, 'kind' => 'legalisasi']);
         $this->assertDatabaseMissing('trash_items', ['source_id' => $id]);
     }

@@ -169,13 +169,7 @@ class QuotationController extends Controller
                 'delete' => 'Quotation yang sudah menjadi Invoice aktif tidak dapat dihapus. Batalkan invoice terlebih dahulu.',
             ]);
         }
-        DB::transaction(function () use ($id, $linked) {
-            $trash = app(\App\Services\TrashService::class);
-            foreach ($linked as $invoice) {
-                $trash->move('invoice', $invoice->id);
-            }
-            $trash->move('quotation', $id);
-        });
+        app(\App\Services\TrashService::class)->move('quotation', $id);
 
         return redirect()->route('quotations.index')->with('success', 'Quotation dipindahkan ke Trash selama 30 hari.');
     }

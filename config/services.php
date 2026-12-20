@@ -37,6 +37,7 @@ return [
 
     'geocoding' => [
         'url' => env('GEOCODING_URL', 'https://nominatim.openstreetmap.org/reverse'),
+        'fallback_url' => env('GEOCODING_FALLBACK_URL', 'https://api.bigdatacloud.net/data/reverse-geocode-client'),
         'user_agent' => env('GEOCODING_USER_AGENT', 'NotarisDigital/1.0 (+https://cms.salfanoviaroza.com)'),
     ],
 

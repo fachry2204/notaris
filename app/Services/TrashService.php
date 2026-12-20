@@ -33,7 +33,8 @@ class TrashService
 
     // These owned records must travel together, including relations without foreign keys.
     private const CHILDREN = [
-        'quotation' => [['quotation_item', 'quotationId'], ['quotation_publications', 'quotationId']],
+        // Invoice ikut dalam paket quotation agar dihapus dan dipulihkan sekaligus.
+        'quotation' => [['quotation_item', 'quotationId'], ['quotation_publications', 'quotationId'], ['invoice', 'quotationId']],
         'invoice' => [['invoice_item', 'invoiceId'], ['financerecord', 'invoiceId']],
         'financerecord' => [['payment_proofs', 'payment_id']],
         'user' => [['staff', 'userId'], ['payroll_profiles', 'user_id']],
@@ -142,7 +143,7 @@ class TrashService
             }
             if ($entry['table'] === 'invoice') {
                 $invoice = $entry['row'];
-                if ($invoice['quotationId'] ?? null) $this->outsideRow('quotation', $invoice['quotationId'], $outside);
+                if (($invoice['quotationId'] ?? null) && !isset($rows['quotation:'.$invoice['quotationId']])) $this->outsideRow('quotation', $invoice['quotationId'], $outside);
                 foreach (['badan_hukum' => 'badanHukumId', 'non_badan_hukum' => 'nonBadanHukumId', 'ppat' => 'ppatId'] as $jobTable => $fk) {
                     foreach (DB::table($jobTable)->where('sourceInvoiceId', $invoice['id'])->orWhere('id', $invoice[$fk] ?? '')->lockForUpdate()->get() as $record) $outside[$jobTable.':'.$record->id] = ['table' => $jobTable, 'row' => (array) $record];
                 }
@@ -181,6 +182,14 @@ class TrashService
                     DB::table($patch['table'])->where('id', $patch['id'])->update($patch['before']);
                 }
                 DB::table('trash_items')->where('id', $id)->delete();
+                // Data lama: invoice yang dulu masuk Trash terpisah dari quotation-nya ikut dipulihkan.
+                if ($item->source_table === 'quotation') {
+                    foreach (DB::table('trash_items')->where('source_table', 'invoice')->whereNull('purging_at')->get() as $linked) {
+                        $rows = json_decode(Crypt::decryptString($linked->payload), true)['rows'] ?? [];
+                        if (($rows[0]['row']['quotationId'] ?? null) !== $item->source_id) continue;
+                        try { $this->restore($linked->id); } catch (ValidationException) { /* tetap di Trash, bisa dipulihkan manual */ }
+                    }
+                }
 
                 return $item->return_url;
             }, 3);

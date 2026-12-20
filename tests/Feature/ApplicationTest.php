@@ -366,6 +366,30 @@ class ApplicationTest extends TestCase
         $this->assertSame('Alamat uji', $response->getData(true)['address']);
     }
 
+    public function test_reverse_geocoding_uses_office_address_inside_office_area(): void
+    {
+        foreach (['ATTENDANCE_SETTINGS' => ['office_latitude' => -6.2601, 'office_longitude' => 106.8101, 'office_radius_meters' => 10],
+            'GLOBAL_APP_SETTINGS' => ['general' => ['officeAddress' => "Jl. Uji No. 1\nJakarta Selatan"]]] as $key => $value) {
+            DB::table('app_settings')->updateOrInsert(['settings_key' => $key], ['settings_value' => json_encode($value)]);
+        }
+        Http::fake();
+        $request = Request::create('/dashboard/pegawai/absensi/location', 'GET', ['latitude' => -6.26015, 'longitude' => 106.81015]);
+        $response = app(\App\Http\Controllers\AttendanceController::class)->reverseGeocode($request);
+        $this->assertSame('Jl. Uji No. 1, Jakarta Selatan', $response->getData(true)['address']);
+        Http::assertNothingSent();
+    }
+
+    public function test_reverse_geocoding_falls_back_when_primary_provider_fails(): void
+    {
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([], 503),
+            '*' => Http::response(['localityInfo' => ['administrative' => [['name' => 'Indonesia', 'order' => 2], ['name' => 'Setiabudi', 'order' => 8]]], 'postcode' => '12920'], 200),
+        ]);
+        $request = Request::create('/dashboard/pegawai/absensi/location', 'GET', ['latitude' => -7.1 - random_int(1, 9999) / 100000, 'longitude' => 110.4]);
+        $response = app(\App\Http\Controllers\AttendanceController::class)->reverseGeocode($request);
+        $this->assertSame('Setiabudi, Indonesia, 12920', $response->getData(true)['address']);
+    }
+
     public function test_attendance_keeps_gps_and_marks_manual_address_when_geocoding_is_unavailable(): void
     {
         if (! Schema::hasTable('attendance')) {

@@ -175,6 +175,40 @@ class TrashTest extends TestCase
         $this->assertDatabaseHas('document_edit_history', ['document_id' => $id, 'reason' => 'Catatan rahasia']);
     }
 
+    public function test_quotation_with_cancelled_invoice_is_one_trash_item_and_restored_together(): void
+    {
+        [$invoice, $quotation, $payment] = $this->invoice();
+        DB::table('invoice')->where('id', $invoice)->update(['status' => 'Dibatalkan']);
+        $this->delete('/dashboard/quotation/'.$quotation)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('invoice', ['id' => $invoice]);
+        $this->assertDatabaseMissing('trash_items', ['source_table' => 'invoice', 'source_id' => $invoice]);
+        $this->post('/dashboard/trash/'.$this->trashId($quotation).'/restore')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoice', ['id' => $invoice, 'quotationId' => $quotation]);
+        $this->assertDatabaseHas('financerecord', ['id' => $payment]);
+    }
+
+    public function test_cancelled_invoice_cannot_be_edited(): void
+    {
+        [$invoice] = $this->invoice();
+        DB::table('invoice')->where('id', $invoice)->update(['status' => 'Dibatalkan']);
+        $this->get('/dashboard/invoice/'.$invoice.'/edit')->assertRedirect(route('invoices.show', $invoice));
+        $this->put('/dashboard/invoice/'.$invoice, ['editReason' => 'x', 'status' => 'Lunas', 'date' => today()->toDateString(), 'items' => [['description' => 'a', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 1]]])
+            ->assertSessionHasErrors('invoice');
+        $this->assertDatabaseHas('invoice', ['id' => $invoice, 'status' => 'Dibatalkan']);
+    }
+
+    public function test_restoring_quotation_also_restores_invoice_trashed_separately(): void
+    {
+        [$invoice, $quotation] = $this->invoice();
+        DB::table('invoice')->where('id', $invoice)->update(['status' => 'Dibatalkan']);
+        $trash = app(TrashService::class);
+        $trash->move('invoice', $invoice);
+        $trash->move('quotation', $quotation);
+        $this->post('/dashboard/trash/'.$this->trashId($quotation).'/restore')->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('invoice', ['id' => $invoice]);
+        $this->assertDatabaseMissing('trash_items', ['source_table' => 'invoice', 'source_id' => $invoice]);
+    }
+
     public function test_invoice_payments_proofs_and_quotation_status_are_restored_together(): void
     {
         [$id, $quotation, $payment, $path] = $this->invoice();
@@ -209,7 +243,7 @@ class TrashTest extends TestCase
             $this->withSession(['auth_user' => ['id' => 'trash-staff', 'role' => $role]]);
             $this->get('/dashboard/trash')->assertForbidden();
             $this->post('/dashboard/trash/'.$trash.'/restore')->assertForbidden();
-            $this->delete('/dashboard/trash/'.$trash)->assertForbidden();
+            $this->withDeletePin()->delete('/dashboard/trash/'.$trash)->assertForbidden();
         }
         $this->assertDatabaseHas('trash_items', ['id' => $trash]);
         DB::table('user')->where('id', $this->actorId)->update(['role' => 'PIMPINAN']);

@@ -74,6 +74,7 @@ class HandleInertiaRequests extends Middleware
             ),
             'auth' => [
                 'canManageTrash' => fn () => \App\Services\TrashAccess::allowed($request),
+                'needsDeletePin' => fn () => $request->session()->has('auth_user') && ! app(\App\Services\DeletePin::class)->isHolder($request->session()->get('auth_user')),
                 'user' => $request->session()->get('auth_user'),
                 'photoUrl' => function () use ($request) {
                     $user = $request->session()->get('auth_user');

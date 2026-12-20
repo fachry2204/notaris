@@ -23,6 +23,14 @@ abstract class TestCase extends BaseTestCase
         return parent::withSession($data);
     }
 
+    /** Siapkan pemegang PIN hapus uji dan kirim PIN-nya, untuk penghapusan oleh pegawai biasa. */
+    protected function withDeletePin(): static
+    {
+        DB::table('user')->updateOrInsert(['id' => 'test-pin-holder'], ['username' => 'test-pin-holder', 'email' => 'test-pin-holder@example.invalid', 'passwordHash' => 'not-used', 'fullName' => 'Pemegang PIN Uji', 'role' => 'PIMPINAN', 'isActive' => true, 'deletePinHash' => \Illuminate\Support\Facades\Hash::make('135790'), 'createdAt' => now(), 'updatedAt' => now()]);
+
+        return $this->withHeader('X-Delete-Pin', '135790');
+    }
+
     private function ensureSessionAccount(array $user): void
     {
         $id = (string) $user['id'];

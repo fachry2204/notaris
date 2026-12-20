@@ -62,6 +62,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
     Route::post('/dashboard/notifications/push-subscription', [\App\Http\Controllers\NotificationController::class, 'subscribe'])->middleware('throttle:30,1')->name('notifications.subscribe');
     Route::put('/dashboard/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/dashboard/profile/delete-pin', [\App\Http\Controllers\ProfileController::class, 'updateDeletePin'])->middleware('throttle:10,1')->name('profile.delete-pin');
     Route::get('/dashboard/clients/new', [ClientController::class, 'create'])->name('clients.create');
     Route::get('/dashboard/clients/{id}/deletion-check', [ClientController::class, 'deletionCheck'])->name('clients.deletion-check');
     Route::resource('dashboard/clients', ClientController::class)->only(['index', 'store', 'show', 'edit', 'update', 'destroy'])->names('clients');

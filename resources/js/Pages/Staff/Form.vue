@@ -13,6 +13,7 @@ const f = useForm({
     birthday: p.staff?.birthday?.slice(0, 10) || "",
     division: p.staff?.division || "",
     isActive: Boolean(p.staff?.isActive ?? true),
+    canApproveDelete: Boolean(p.staff?.canApproveDelete ?? false),
     photo: null as File | null,
     ktp: null as File | null,
 });
@@ -105,6 +106,7 @@ const input =
                                 required
                                 :class="input" /></label
                         ><label class="block"><span class="label">Divisi (opsional)</span><input v-model="f.division" :class="input" maxlength="120" placeholder="Contoh: Administrasi" /></label>
+                        <label class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm"><input v-model="f.canApproveDelete" type="checkbox" class="mt-1 h-4 w-4" /><span><span class="font-bold">Pemegang PIN hapus</span><span class="block text-slate-600">Pegawai ini dapat mengatur PIN di Profil untuk menyetujui penghapusan data oleh pegawai lain.</span></span></label>
                         <label class="flex min-w-0 flex-col gap-2"
                             ><span class="label">Nomor Handphone</span
                             ><input v-model="f.phone" :class="input" /></label

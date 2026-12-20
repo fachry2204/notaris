@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AttendanceSettingsService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
@@ -200,7 +201,20 @@ class AttendanceController extends Controller
         ]);
         $latitude = round((float) $coordinates['latitude'], 5);
         $longitude = round((float) $coordinates['longitude'], 5);
-        $cacheKey = "attendance-address:{$latitude}:{$longitude}";
+
+        // Di area kantor: pakai alamat kantor dari Pengaturan, tanpa layanan luar yang sering lambat/dibatasi.
+        $settings = app(AttendanceSettingsService::class)->read();
+        $officeDistance = app(AttendanceSettingsService::class)->officeDistance($settings, $latitude, $longitude);
+        if ($officeDistance !== null && $officeDistance <= (float) $settings['office_radius_meters'] + 100) {
+            $general = json_decode((string) DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value'), true)['general'] ?? [];
+            $officeAddress = trim(preg_replace('/\s*\R\s*/', ', ', (string) ($general['officeAddress'] ?? '')));
+            if ($officeAddress !== '') {
+                return response()->json(['address' => Str::limit($officeAddress, 255, '')]);
+            }
+        }
+
+        // Dibulatkan ke ~11 m agar titik yang berdekatan memakai hasil yang sama.
+        $cacheKey = 'attendance-address:'.round($latitude, 4).':'.round($longitude, 4);
 
         // A cache permission error must not prevent an address lookup.
         try {
@@ -212,31 +226,45 @@ class AttendanceController extends Controller
             Log::notice('Attendance address cache unavailable.', ['exception' => get_class($exception)]);
         }
 
-        try {
-            $client = Http::withHeaders([
-                'User-Agent' => (string) config('services.geocoding.user_agent'),
-                'Accept-Language' => 'id',
-            ])->acceptJson()->connectTimeout(3)->timeout(6);
-            if (app()->isLocal()) {
-                $client = $client->withoutVerifying();
+        $address = '';
+        $failure = null;
+        // Nominatim dulu; jika gagal atau kosong, layanan cadangan tanpa kunci API.
+        foreach ([
+            fn ($client) => trim((string) $client->get((string) config('services.geocoding.url'), [
+                'format' => 'jsonv2', 'lat' => $latitude, 'lon' => $longitude, 'zoom' => 18, 'addressdetails' => 1,
+            ])->throw()->json('display_name')),
+            function ($client) use ($latitude, $longitude) {
+                $data = $client->get((string) config('services.geocoding.fallback_url'), [
+                    'latitude' => $latitude, 'longitude' => $longitude, 'localityLanguage' => 'id',
+                ])->throw()->json();
+                $admin = collect($data['localityInfo']['administrative'] ?? [])->sortByDesc('order')->pluck('name');
+
+                return $admin->merge([$data['postcode'] ?? null])->filter()->unique()->implode(', ');
+            },
+        ] as $lookup) {
+            try {
+                $client = Http::withHeaders([
+                    'User-Agent' => (string) config('services.geocoding.user_agent'),
+                    'Accept-Language' => 'id',
+                ])->acceptJson()->connectTimeout(3)->timeout(5);
+                if (app()->isLocal()) {
+                    $client = $client->withoutVerifying();
+                }
+                $address = Str::limit($lookup($client), 255, '');
+                if ($address !== '') break;
+            } catch (ConnectionException $exception) {
+                $failure = ['Server tidak dapat menghubungi layanan alamat.', 'connection_error'];
+                Log::warning('Attendance geocoding connection failed.', ['exception' => get_class($exception)]);
+            } catch (RequestException $exception) {
+                $failure = ['Layanan alamat sedang tidak tersedia.', 'provider_error'];
+                Log::warning('Attendance geocoding provider returned an error.', ['status' => $exception->response->status()]);
+            } catch (\Throwable $exception) {
+                $failure = ['Pencarian alamat gagal.', 'lookup_error'];
+                Log::warning('Attendance geocoding failed.', ['exception' => get_class($exception)]);
             }
-            $response = $client->get((string) config('services.geocoding.url'), [
-                'format' => 'jsonv2',
-                'lat' => $latitude,
-                'lon' => $longitude,
-                'zoom' => 18,
-                'addressdetails' => 1,
-            ])->throw();
-            $address = Str::limit(trim((string) $response->json('display_name')), 255, '');
-        } catch (ConnectionException $exception) {
-            Log::warning('Attendance geocoding connection failed.', ['exception' => get_class($exception)]);
-            return response()->json(['message' => 'Server tidak dapat menghubungi layanan alamat.', 'code' => 'connection_error'], 502);
-        } catch (RequestException $exception) {
-            Log::warning('Attendance geocoding provider returned an error.', ['status' => $exception->response->status()]);
-            return response()->json(['message' => 'Layanan alamat sedang tidak tersedia.', 'code' => 'provider_error'], 502);
-        } catch (\Throwable $exception) {
-            Log::warning('Attendance geocoding failed.', ['exception' => get_class($exception)]);
-            return response()->json(['message' => 'Pencarian alamat gagal.', 'code' => 'lookup_error'], 502);
+        }
+        if ($address === '' && $failure) {
+            return response()->json(['message' => $failure[0], 'code' => $failure[1]], 502);
         }
 
         if (! $address) {

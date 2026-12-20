@@ -75,7 +75,7 @@ class ManualReceiptTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('Print/ManualReceipt')->where('receipt.receipt_number', 'TTB/0001/XII/2026')->has('items', 2));
 
         // Hapus ke Trash beserta baris dokumen, lalu bisa dipulihkan.
-        $this->withSession($this->as('STAFFADMIN'))->delete("/dashboard/tanda-terima/{$receipt->id}")->assertSessionHasNoErrors();
+        $this->withDeletePin()->withSession($this->as('STAFFADMIN'))->delete("/dashboard/tanda-terima/{$receipt->id}")->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('manual_receipts', ['id' => $receipt->id]);
         $this->assertSame(0, DB::table('manual_receipt_items')->where('manual_receipt_id', $receipt->id)->count());
         $trash = DB::table('trash_items')->where('source_table', 'manual_receipts')->first();

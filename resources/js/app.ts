@@ -5,6 +5,8 @@ import { createInertiaApp, router } from "@inertiajs/vue3";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createApp, DefineComponent, h } from "vue";
 import PwaInstall from "@/Components/PwaInstall.vue";
+import DeletePinDialog from "@/Components/DeletePinDialog.vue";
+import { installDeletePin } from "@/Utils/deletePin";
 import { ZiggyVue } from "../../vendor/tightenco/ziggy";
 
 // Setelah deploy, file JavaScript lama bisa sudah dihapus dari server. Browser yang masih terbuka
@@ -49,7 +51,7 @@ createInertiaApp({
             (
                 (props.initialPage.props as any).branding?.appName as string
             )?.trim() || appName;
-        createApp({ render: () => [h(App, props), h(PwaInstall)] })
+        createApp({ render: () => [h(App, props), h(PwaInstall), h(DeletePinDialog)] })
             .use(plugin)
             .use(ZiggyVue)
             .mount(el);
@@ -59,6 +61,17 @@ createInertiaApp({
         color: "#C99A3D",
     },
 });
+
+// Aplikasi (PWA) yang dibuka lagi dari latar belakang atau tombol Kembali menampilkan data lama:
+// ambil ulang data halaman tanpa memuat ulang seluruh aplikasi.
+installDeletePin();
+
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > 30_000) router.reload();
+});
+window.addEventListener("popstate", () => setTimeout(() => router.reload(), 0));
 
 // Cache only the generic offline page; authenticated pages and data stay online.
 if ("serviceWorker" in navigator && window.isSecureContext) {

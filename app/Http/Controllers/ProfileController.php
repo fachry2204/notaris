@@ -18,7 +18,7 @@ class ProfileController extends Controller
     public function show(Request $request) {
         [$source, $id, $account] = $this->account($request);
         $photo = $source === 'user' ? DB::table('staff')->where('userId', $id)->value('photoPath') : $account->photoPath;
-        return Inertia::render('Profile/Show', ['mustChangePassword' => (bool) $request->session()->get('auth_user.mustChangePassword'), 'profile' => ['fullName'=>$account->fullName, 'email'=>$account->email, 'phone'=>$account->phone, 'username'=>$account->username, 'role'=>$account->role, 'photoPath'=>$photo]]);
+        return Inertia::render('Profile/Show', ['mustChangePassword' => (bool) $request->session()->get('auth_user.mustChangePassword'), 'profile' => ['fullName'=>$account->fullName, 'email'=>$account->email, 'phone'=>$account->phone, 'username'=>$account->username, 'role'=>$account->role, 'photoPath'=>$photo], 'deletePin' => app(\App\Services\DeletePin::class)->isHolder($request->session()->get('auth_user')) ? ['isSet' => !empty($account->deletePinHash)] : null]);
     }
     public function update(Request $request) {
         [$source, $id, $account] = $this->account($request);
@@ -49,5 +49,18 @@ class ProfileController extends Controller
         foreach (['fullName','email'] as $field) $request->session()->put('auth_user.'.$field,$data[$field]);
         if (!empty($data['password'])) $request->session()->put('auth_user.mustChangePassword', false);
         return back()->with('success','Profil berhasil diperbarui.');
+    }
+    public function updateDeletePin(Request $request) {
+        [$source, $id, $account] = $this->account($request);
+        abort_unless(app(\App\Services\DeletePin::class)->isHolder($request->session()->get('auth_user')), 403);
+        $data = $request->validate(['pin_current_password'=>'required|string','delete_pin'=>'required|digits:6|confirmed'], [
+            'pin_current_password.required'=>'Masukkan password akun untuk mengubah PIN.',
+            'delete_pin.required'=>'PIN wajib diisi.', 'delete_pin.digits'=>'PIN harus 6 angka.', 'delete_pin.confirmed'=>'Konfirmasi PIN tidak sama.',
+        ]);
+        $hash = preg_replace('/^\\$2[ab]\\$/', '$2y$', $account->passwordHash);
+        if (!password_verify($data['pin_current_password'], $hash)) throw ValidationException::withMessages(['pin_current_password'=>'Password tidak sesuai.']);
+        if (password_verify($data['delete_pin'], $hash)) throw ValidationException::withMessages(['delete_pin'=>'PIN harus berbeda dari password.']);
+        DB::table($source)->where('id', $id)->update(['deletePinHash'=>Hash::make($data['delete_pin']), 'updatedAt'=>now()]);
+        return back()->with('success','PIN hapus berhasil disimpan.');
     }
 }

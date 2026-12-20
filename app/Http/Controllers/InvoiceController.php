@@ -205,6 +205,9 @@ class InvoiceController extends Controller
     {
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
+        if ($invoice->status === 'Dibatalkan') {
+            return redirect()->route('invoices.show', $id)->withErrors(['invoice' => 'Invoice sudah dibatalkan dan terkunci. Data tidak dapat diedit.']);
+        }
         [$type, $jobId] = $this->invoiceJob($invoice);
         $job = $this->sourceDocument($type, $jobId);
         abort_unless($job, 404, 'Sumber invoice ini tidak ditemukan. Hubungi administrator.');
@@ -214,6 +217,11 @@ class InvoiceController extends Controller
 
     public function update(Request $r, string $id)
     {
+        $invoice = DB::table('invoice')->where('id', $id)->first();
+        abort_unless($invoice, 404);
+        if ($invoice->status === 'Dibatalkan') {
+            return redirect()->route('invoices.show', $id)->withErrors(['invoice' => 'Invoice sudah dibatalkan dan terkunci. Data tidak dapat diedit.']);
+        }
         $d = $r->validate([
             'editReason' => 'required|string|max:2000',
             'status' => 'required|in:Belum Bayar,DP Bayar,Lunas',
@@ -234,7 +242,7 @@ class InvoiceController extends Controller
         abort_unless($invoice, 404);
         DB::transaction(function () use ($id, $d, $amount, $totals, $invoice, $r) {
             $before = DB::table('invoice')->where('id', $id)->lockForUpdate()->first();
-            abort_unless($before, 404);
+            abort_unless($before && $before->status !== 'Dibatalkan', 422, 'Invoice sudah dibatalkan dan terkunci.');
             $payload = ['amount' => $amount, 'subtotal' => $totals['subtotal'], 'discount' => $totals['discount'], 'taxPercent' => (float) ($d['taxPercent'] ?? 0), 'taxAmount' => $totals['taxAmount'], 'status' => $d['status'], 'description' => $d['description'] ?? null, 'date' => $d['date'], 'dueDate' => $d['dueDate'] ?? null];
             $oldItems = DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get();
             app(\App\Services\DocumentEditHistory::class)->record($r, 'invoice', $id, $before, $payload, $oldItems, $d['items'], $d['editReason']);
