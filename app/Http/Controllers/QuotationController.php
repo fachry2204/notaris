@@ -239,6 +239,29 @@ class QuotationController extends Controller
         return back()->with('success', 'Quotation berhasil dibatalkan.');
     }
 
+    public function reactivate(Request $request, string $id)
+    {
+        $data = $request->validate(['reactivationReason' => 'required|string|min:3|max:2000'], [
+            'reactivationReason.required' => 'Alasan wajib diisi.',
+            'reactivationReason.min' => 'Alasan minimal 3 karakter.',
+        ]);
+        $quotation = DB::table('quotation')->where('id', $id)->first();
+        abort_unless($quotation, 404);
+        if ($quotation->status !== 'Dibatalkan') {
+            return back()->withErrors(['reactivationReason' => 'Hanya quotation berstatus Dibatalkan yang dapat diaktifkan kembali.']);
+        }
+        // Pembatalan lewat invoice: invoice batal tetap tertaut, jadi quotation tidak bisa dipakai ulang.
+        if (DB::table('invoice')->where('quotationId', $id)->exists()) {
+            return back()->withErrors(['reactivationReason' => 'Quotation ini dibatalkan melalui invoice, sehingga tidak dapat diaktifkan kembali. Buat quotation baru.']);
+        }
+        DB::transaction(function () use ($id, $data, $request) {
+            DB::table('quotation')->where('id', $id)->update(['status' => 'Draft', 'cancellationReason' => null, 'cancelledAt' => null, 'updatedAt' => now()]);
+            app(\App\Services\DocumentEditHistory::class)->activity($request, 'quotation', $id, 'Quotation diaktifkan kembali. Alasan: '.trim($data['reactivationReason']), [['field' => 'status', 'before' => 'Dibatalkan', 'after' => 'Draft']]);
+        });
+
+        return back()->with('success', 'Quotation diaktifkan kembali sebagai Draft dan dapat diedit.');
+    }
+
     public function print(string $id)
     {
         $storedSettings = DB::table('app_settings')->where('settings_key', 'GLOBAL_APP_SETTINGS')->value('settings_value');

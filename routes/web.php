@@ -122,6 +122,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/quotation/{id}/publish', [QuotationController::class, 'publish'])->name('quotations.publish');
     Route::post('/dashboard/quotation/{id}/notify', [QuotationController::class, 'notify'])->name('quotations.notify');
     Route::post('/dashboard/quotation/{id}/cancel', [QuotationController::class, 'cancel'])->name('quotations.cancel');
+    Route::post('/dashboard/quotation/{id}/reactivate', [QuotationController::class, 'reactivate'])->name('quotations.reactivate');
     Route::delete('/dashboard/quotation/{id}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
     Route::get('/dashboard/finance', [FinanceController::class, 'index'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.index');
     Route::post('/dashboard/finance/income', [FinanceController::class, 'storeIncome'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.income.store');

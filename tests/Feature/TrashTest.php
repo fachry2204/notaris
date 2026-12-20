@@ -187,6 +187,20 @@ class TrashTest extends TestCase
         $this->assertDatabaseHas('financerecord', ['id' => $payment]);
     }
 
+    public function test_cancelled_quotation_can_be_reactivated_with_reason(): void
+    {
+        $id = $this->quotation();
+        DB::table('quotation')->where('id', $id)->update(['status' => 'Dibatalkan', 'cancellationReason' => 'salah', 'cancelledAt' => now()]);
+        $this->post('/dashboard/quotation/'.$id.'/reactivate', ['reactivationReason' => ''])->assertSessionHasErrors('reactivationReason');
+        $this->post('/dashboard/quotation/'.$id.'/reactivate', ['reactivationReason' => 'Client jadi lanjut'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('quotation', ['id' => $id, 'status' => 'Draft', 'cancellationReason' => null]);
+        $this->get('/dashboard/quotation/'.$id.'/edit')->assertOk();
+
+        [, $viaInvoice] = $this->invoice();
+        DB::table('quotation')->where('id', $viaInvoice)->update(['status' => 'Dibatalkan']);
+        $this->post('/dashboard/quotation/'.$viaInvoice.'/reactivate', ['reactivationReason' => 'coba'])->assertSessionHasErrors('reactivationReason');
+    }
+
     public function test_cancelled_invoice_cannot_be_edited(): void
     {
         [$invoice] = $this->invoice();

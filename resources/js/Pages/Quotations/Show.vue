@@ -11,6 +11,7 @@ import {
     Mail,
     Phone,
     Receipt,
+    RotateCcw,
     Send,
     Trash2,
     UserRound,
@@ -92,6 +93,12 @@ const cancelQuotation = () => {
         },
     });
 };
+const reactivateForm = useForm({ reactivationReason: "" });
+const showReactivateDialog = ref(false);
+const reactivate = () => reactivateForm.post(`/dashboard/quotation/${props.quotation.id}/reactivate`, {
+    preserveScroll: true,
+    onSuccess: () => { showReactivateDialog.value = false; reactivateForm.reset(); },
+});
 const publish = () => {
     if (!confirm('Terbitkan quotation agar dapat digunakan untuk membuat invoice?')) return;
     publishForm.post(`/dashboard/quotation/${props.quotation.id}/publish`, {
@@ -233,8 +240,8 @@ const publish = () => {
                 <div class="flex items-center gap-2 text-sm font-semibold">
                     <LockKeyhole class="h-4 w-4 shrink-0" />
                     <span>
-                        Quotation dibatalkan dan terkunci. Data tidak dapat
-                        diedit; hanya dapat dihapus.
+                        Quotation dibatalkan dan terkunci. Aktifkan kembali
+                        untuk mengedit, atau hapus.
                     </span>
                 </div>
                 <div class="mt-3 border-t border-rose-200 pt-3">
@@ -250,6 +257,9 @@ const publish = () => {
                         }}
                     </p>
                 </div>
+                <button v-if="!convertedInvoice" type="button" class="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-700" @click="reactivateForm.clearErrors(); showReactivateDialog = true">
+                    <RotateCcw class="h-3.5 w-3.5" /> Aktifkan Kembali
+                </button>
             </div>
             <div
                 v-if="page.props.flash?.success"
@@ -529,6 +539,19 @@ const publish = () => {
                                         : "Batalkan Quotation"
                                 }}
                             </button>
+                        </div>
+                    </section>
+                </div>
+                <div v-if="showReactivateDialog" class="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4" @keydown.esc="showReactivateDialog = false">
+                    <section role="dialog" aria-modal="true" aria-labelledby="reactivate-title" class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+                        <h2 id="reactivate-title" class="text-lg font-black text-slate-900">Aktifkan Kembali Quotation</h2>
+                        <p class="mt-1 text-sm text-slate-500">Status kembali menjadi Draft sehingga quotation dapat diedit dan diterbitkan ulang. Alasan dicatat di riwayat dokumen.</p>
+                        <label for="reactivation-reason" class="mt-5 block text-sm font-bold text-slate-700">Alasan <span class="text-rose-500">*</span></label>
+                        <textarea id="reactivation-reason" v-model="reactivateForm.reactivationReason" rows="4" maxlength="2000" autofocus placeholder="Jelaskan alasan quotation diaktifkan kembali..." class="mt-2 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-400 focus:ring-4 focus:ring-emerald-50" />
+                        <p v-if="reactivateForm.errors.reactivationReason" class="mt-2 text-sm font-semibold text-rose-600">{{ reactivateForm.errors.reactivationReason }}</p>
+                        <div class="mt-6 flex justify-end gap-2">
+                            <button type="button" :disabled="reactivateForm.processing" class="h-9 rounded-lg border border-slate-200 px-4 text-xs font-bold text-slate-600" @click="showReactivateDialog = false">Kembali</button>
+                            <button type="button" :disabled="reactivateForm.processing || !reactivateForm.reactivationReason.trim()" class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-xs font-bold text-white disabled:opacity-50" @click="reactivate"><RotateCcw class="h-3.5 w-3.5" />{{ reactivateForm.processing ? "Memproses..." : "Aktifkan Kembali" }}</button>
                         </div>
                     </section>
                 </div>
