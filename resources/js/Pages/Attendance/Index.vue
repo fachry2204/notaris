@@ -303,10 +303,10 @@ const cardStatusStyle = (x: any) => {
                     </div>
                 </header>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <table class="w-full min-w-[1150px] border-collapse text-left text-sm [&_th]:whitespace-nowrap [&_th]:border [&_th]:border-slate-200 [&_th]:px-3 [&_th]:py-3 [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
+                        <thead class="bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
                             <tr>
-                                <th class="p-4 pl-6">Pegawai</th>
+                                <th class="min-w-[220px]">Pegawai</th>
                                 <th>Tanggal</th>
                                 <th>Masuk</th>
                                 <th>Pulang</th>
@@ -318,7 +318,7 @@ const cardStatusStyle = (x: any) => {
                                 <th class="pr-6 text-right">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100">
+                        <tbody>
                             <tr v-if="!rows.length">
                                 <td
                                     colspan="10"
@@ -332,10 +332,10 @@ const cardStatusStyle = (x: any) => {
                                 :key="x.id"
                                 class="hover:bg-slate-50/80 transition-colors"
                             >
-                                <td class="p-4 pl-6 font-bold text-slate-800">
+                                <td class="min-w-[220px] font-bold text-slate-800">
                                     {{ x.staffName || "-" }}
                                 </td>
-                                <td class="text-xs text-slate-600 font-medium">{{ date(x.date) }}</td>
+                                <td class="whitespace-nowrap text-xs text-slate-600 font-medium">{{ date(x.date) }}</td>
                                 <td>
                                     <span
                                         class="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200"
@@ -360,7 +360,7 @@ const cardStatusStyle = (x: any) => {
                                         >{{ x.displayStatus || x.status || 'Hadir' }}</span
                                     >
                                 </td>
-                                <td class="text-[11px] leading-5 text-slate-600">
+                                <td class="whitespace-nowrap text-[11px] leading-5 text-slate-600">
                                     <div v-if="x.checkInDevice || x.checkInIp"><span class="font-bold text-slate-800">Masuk:</span> {{ x.checkInDevice || '-' }} · <span class="font-mono">{{ x.checkInIp || '-' }}</span></div>
                                     <div v-if="x.checkOutDevice || x.checkOutIp"><span class="font-bold text-slate-800">Pulang:</span> {{ x.checkOutDevice || '-' }} · <span class="font-mono">{{ x.checkOutIp || '-' }}</span></div>
                                     <span v-if="!x.checkInDevice && !x.checkInIp && !x.checkOutDevice && !x.checkOutIp" class="text-slate-400">-</span>
