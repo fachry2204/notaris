@@ -140,6 +140,7 @@ let founderKey = 0;
 const dragFrom = ref<number | null>(null);
 const dragReady = ref<number | null>(null);
 const f = useForm({
+    loadedAt: p.job?.updatedAt || "",
     jobType: flow,
     trackingCode: p.job?.trackingCode || "",
     sourceInvoiceId: p.job ? null : p.sourceInvoiceId || null,
@@ -348,7 +349,7 @@ const fieldNames: Record<string, [string, string]> = {
     type: ["Detail Pekerjaan", "Jenis Pekerjaan"], title: ["Detail Pekerjaan", "Jenis Pekerjaan / judul"], pengurusanUntuk: ["Detail Pekerjaan", "Pengurusan Untuk"],
     companyName: ["Detail Pekerjaan", "Nama Badan Hukum / Judul Pengurusan"], priority: ["Detail Pekerjaan", "Prioritas"], deadline: ["Detail Pekerjaan", "Target Penyelesaian"],
     status: ["Detail Pekerjaan", "Status"], notes: ["Catatan dan Dokumen", "Catatan"], description: ["Catatan dan Dokumen", "Alasan Perubahan"],
-    sourceInvoiceId: ["Invoice", "Pilih invoice"], invoiceAction: ["Invoice", "Pilihan invoice"],
+    loadedAt: ["Berkas", "Halaman kedaluwarsa"], sourceInvoiceId: ["Invoice", "Pilih invoice"], invoiceAction: ["Invoice", "Pilihan invoice"],
 };
 const subFields: Record<string, string> = { name: "Nama", position: "Jabatan", phone: "No. HP", email: "Email", userId: "Nama Pegawai", taskType: "Tugas Pegawai", customTask: "Keterangan Tugas Lainnya", fee: "Fee Pegawai" };
 // Ubah kunci error server (mis. "employeeTasks.0.userId") menjadi lokasi yang bisa dicari pengguna di form.

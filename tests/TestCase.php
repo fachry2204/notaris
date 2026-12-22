@@ -23,6 +23,16 @@ abstract class TestCase extends BaseTestCase
         return parent::withSession($data);
     }
 
+    /** Tes lama menyimpan berkas tanpa membuka form; sertakan versi berkas saat ini seperti yang dilakukan form asli. */
+    public function put($uri, array $data = [], array $headers = [])
+    {
+        if (! array_key_exists('loadedAt', $data) && preg_match('#^/dashboard/jobs/(badan_hukum|non_badan_hukum|ppat)/([^/]+)$#', (string) $uri, $m)) {
+            $data['loadedAt'] = (string) DB::table($m[1])->where('id', $m[2])->value('updatedAt');
+        }
+
+        return parent::put($uri, $data, $headers);
+    }
+
     /** Siapkan pemegang PIN hapus uji dan kirim PIN-nya, untuk penghapusan oleh pegawai biasa. */
     protected function withDeletePin(): static
     {

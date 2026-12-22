@@ -407,7 +407,9 @@ class JobController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($data, $tasks, $job) {
+        DB::transaction(function () use ($data, $tasks, $job, $type, $id) {
+            // Fee berubah: tandai berkas berubah agar form lama yang terbuka tidak menimpanya.
+            DB::table($type)->where('id', $id)->update(['updatedAt' => now()]);
             foreach ($data['employeeTasks'] as $employeeTask) {
                 $task = $tasks->get($employeeTask['id']);
                 $fee = max(0, (float) $employeeTask['fee']);
@@ -588,6 +590,8 @@ class JobController extends Controller
     public function update(Request $request, string $type, string $id)
     {
         abort_unless(isset(self::TABLES[$type]), 404);
+        $staleMessage = 'Halaman ini sudah kedaluwarsa. Berkas telah diubah oleh pengguna lain atau di halaman lain. Muat ulang halaman (tekan F5), periksa data terbaru, lalu ubah lagi agar data tidak tertimpa.';
+        $request->validate(['loadedAt' => ['required', 'string']], ['loadedAt.required' => $staleMessage]);
         $request->validate(['description' => ['required', 'string', 'max:2000', function ($attribute, $value, $fail) { if (trim($value) === '') $fail('Alasan perubahan wajib diisi.'); }]]);
         $data = $this->validated($request, false);
         $manualNumber = $this->validateTrackingCode($request, $type, $id);
@@ -611,9 +615,13 @@ class JobController extends Controller
         abort_unless((bool) $old, 404);
         $actorUserId = $this->attachmentUserId($request, $data['staffId'] ?? $old->staffId);
         $fk = $this->foreignKey($type);
-        DB::transaction(function () use ($data, $founders, $employeeTasks, $attachments, $attachmentDescriptions, $attachmentDeposits, $savedAttachmentDeposits, $actorUserId, $request, $type, $id, $old, $fk, $invoiceAction, $sourceInvoiceId) {
+        DB::transaction(function () use ($staleMessage, $data, $founders, $employeeTasks, $attachments, $attachmentDescriptions, $attachmentDeposits, $savedAttachmentDeposits, $actorUserId, $request, $type, $id, $old, $fk, $invoiceAction, $sourceInvoiceId) {
             $lockedJob = DB::table($type)->where('id', $id)->lockForUpdate()->first();
             abort_unless($lockedJob, 404);
+            // Kunci versi: form yang dibuka sebelum perubahan terakhir tidak boleh menimpa data yang lebih baru.
+            if ((string) $lockedJob->updatedAt !== (string) $request->input('loadedAt')) {
+                throw ValidationException::withMessages(['loadedAt' => $staleMessage]);
+            }
             $oldFounders = DB::table('founder')->where($fk, $id)->orderBy('name')->get(['name', 'position', 'phone', 'email']);
             $oldTasks = DB::table('job_employee_task as t')->leftJoin('user as u', 'u.id', '=', 't.userId')->where("t.$fk", $id)->orderBy('u.fullName')->orderBy('t.taskType')->get(['u.fullName', 't.taskType', 't.customTask']);
             $oldDeposits = DB::table('attachment')->where($fk, $id)->get(['id', 'fileName', 'isPhysicalDeposited'])->keyBy('id');
