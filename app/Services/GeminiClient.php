@@ -43,7 +43,8 @@ class GeminiClient
     }
 
     /** @return array{model: string, data: array} */
-    public function generateJson(string $prompt, float $temperature = 0.3): array
+    /** @param array{mime: string, data: string}|null $file berkas (data base64) yang dibaca Gemini bersama prompt */
+    public function generateJson(string $prompt, float $temperature = 0.3, ?array $file = null): array
     {
         $config = $this->config();
         if (! $config['enabled'] || $config['apiKey'] === '') {
@@ -53,7 +54,7 @@ class GeminiClient
         $response = Http::withHeaders(['x-goog-api-key' => $config['apiKey']])
             ->timeout(60)
             ->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$config['model'].':generateContent', [
-                'contents' => [['parts' => [['text' => $prompt]]]],
+                'contents' => [['parts' => [...($file ? [['inline_data' => ['mime_type' => $file['mime'], 'data' => $file['data']]]] : []), ['text' => $prompt]]]],
                 'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => $temperature],
             ]);
 

@@ -100,6 +100,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::put('/dashboard/jobs/{type}/{id}', [JobController::class, 'update'])->name('jobs.update');
     Route::delete('/dashboard/jobs/{type}/{id}', [JobController::class, 'destroy'])->name('jobs.destroy');
     Route::delete('/dashboard/attachments/{id}', [JobController::class, 'deleteAttachment'])->name('attachments.destroy');
+    Route::post('/dashboard/attachments/{id}/spellcheck', \App\Http\Controllers\AttachmentSpellcheckController::class)->middleware('throttle:10,1')->name('attachments.spellcheck');
     Route::get('/dashboard/invoice', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/dashboard/invoice/new', [InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/dashboard/invoice', [InvoiceController::class, 'store'])->name('invoices.store');

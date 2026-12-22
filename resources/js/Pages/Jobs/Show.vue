@@ -19,6 +19,7 @@ import {
     Plus,
     Receipt,
     Send,
+    SpellCheck,
     Trash2,
     User,
     Users,
@@ -26,6 +27,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import AttachmentThumbnail from "@/Components/AttachmentThumbnail.vue";
+import SpellcheckDialog from "@/Components/SpellcheckDialog.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 const props = defineProps<{
@@ -181,6 +183,8 @@ const previewKind = computed<"image" | "pdf" | "unsupported">(() => {
 
     return "unsupported";
 });
+const spellcheckFile = ref<{ id: string; fileName: string } | null>(null);
+const canSpellcheck = (file: any) => /\.(pdf|docx)$/i.test(String(file.fileName || ""));
 const openPreview = (file: any) => {
     previewFile.value = file;
 };
@@ -638,6 +642,15 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                                         >
                                             <Eye class="h-3.5 w-3.5" />
                                             Lihat
+                                        </button>
+                                        <button
+                                            v-if="canSpellcheck(file)"
+                                            type="button"
+                                            class="mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-black text-slate-600 transition hover:bg-slate-50"
+                                            @click="spellcheckFile = { id: file.id, fileName: file.fileName }"
+                                        >
+                                            <SpellCheck class="h-3.5 w-3.5" />
+                                            Periksa ketik
                                         </button>
                                     </td>
                                 </tr>
@@ -1234,7 +1247,8 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                 </section>
             </div>
         </Teleport>
-    </AppLayout>
+        <SpellcheckDialog :attachment="spellcheckFile" @close="spellcheckFile = null" />
+</AppLayout>
 </template>
 
 <style scoped>
