@@ -14,6 +14,13 @@ const filter = ref<'all'|'individual'|'corporate'>(props.type === 'individual' |
 const visible = computed(() => props.clients.data);
 const find = () => router.get('/dashboard/clients', { search: query.value, type: filter.value === 'all' ? '' : filter.value }, { preserveState: true, replace: true });
 const clientId = (x:any) => `CL-${String(x.indexNo || 0).padStart(4, '0')}`;
+// Tampilan seragam: +62 812-2220-9847 dan 6281222209847 ditulis 081222209847. Tautan WhatsApp tetap memakai angka aslinya.
+const phoneLabel = (phone?: string | null) => {
+  const raw = String(phone || '').trim();
+  if (!raw) return '-';
+  const digits = raw.replace(/\D/g, '');
+  return /^(\+62|62)/.test(raw.replace(/\s/g, '')) ? `0${digits.slice(2)}` : raw;
+};
 const birthday = (x:any) => x.birthday ? new Date(x.birthday).toLocaleDateString('id-ID',{day:'numeric',month:'long'}) : '';
 const cards = computed(() => [
   {id:'all',label:'Total Client',value:props.stats.total,icon:Users, tone:'gold' as const, note:'Seluruh client terdaftar'},
@@ -74,7 +81,7 @@ const cards = computed(() => [
 
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-100 pt-3 text-slate-600">
             <div class="flex items-center gap-2">
-              <code class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs">{{client.phone||'-'}}</code>
+              <code class="whitespace-nowrap rounded bg-slate-100 px-2 py-0.5 font-mono text-xs">{{phoneLabel(client.phone)}}</code>
               <a v-if="client.phone" :href="`https://wa.me/${client.phone.replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
                 <MessageSquare class="h-3.5 w-3.5"/>
               </a>
@@ -93,14 +100,14 @@ const cards = computed(() => [
       <!-- DESKTOP TABLE VIEW -->
       <div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+          <table class="w-full table-fixed text-left text-sm">
             <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th class="p-4 pl-6">Client</th>
-                <th>Jenis Client</th>
-                <th>Nomor Handphone</th>
-                <th>Alamat</th>
-                <th class="pr-6 text-right">Aksi</th>
+                <th class="w-[27%] p-4 pl-6">Client</th>
+                <th class="w-[125px] px-3">Jenis Client</th>
+                <th class="w-[185px] px-3">Nomor Handphone</th>
+                <th class="px-3">Alamat</th>
+                <th class="w-[150px] pr-6 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -108,36 +115,36 @@ const cards = computed(() => [
                 <td colspan="5" class="py-16 text-center text-slate-500">Tidak ada data client.</td>
               </tr>
               <tr v-for="client in visible" :key="client.id" class="hover:bg-slate-50/80 transition-colors">
-                <td class="p-4 pl-6">
-                  <div class="flex items-center gap-2">
+                <td class="p-4 pl-6 align-middle">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="font-bold text-slate-800">{{client.name}}</span>
-                    <span class="rounded bg-[var(--primary)]/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" :style="{ color: 'var(--primary)' }">{{clientId(client)}}</span>
+                    <span class="shrink-0 whitespace-nowrap rounded bg-[var(--primary)]/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider" :style="{ color: 'var(--primary)' }">{{clientId(client)}}</span>
                   </div>
                   <div v-if="client.birthday" class="mt-1 flex items-center gap-1 text-xs text-slate-500">
                     <Calendar class="h-3 w-3"/>
                     <span>{{birthday(client)}}</span>
                   </div>
                 </td>
-                <td>
-                  <span class="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider" :class="client.type==='corporate'?'bg-sky-100 text-sky-800 border border-sky-200':'bg-purple-100 text-purple-800 border border-purple-200'">
+                <td class="px-3 align-middle">
+                  <span class="whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider" :class="client.type==='corporate'?'bg-sky-100 text-sky-800 border border-sky-200':'bg-purple-100 text-purple-800 border border-purple-200'">
                     {{client.type==='corporate'?'Badan Hukum':'Individu'}}
                   </span>
                 </td>
-                <td>
+                <td class="px-3 align-middle">
                   <div class="flex items-center gap-2">
-                    <code class="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">{{client.phone||'-'}}</code>
+                    <code class="whitespace-nowrap rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">{{phoneLabel(client.phone)}}</code>
                     <a v-if="client.phone" :href="`https://wa.me/${client.phone.replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
                       <MessageSquare class="h-3.5 w-3.5"/>
                     </a>
                   </div>
                 </td>
-                <td>
-                  <div class="flex max-w-[240px] items-center gap-1.5 text-xs text-slate-600">
+                <td class="px-3 align-middle">
+                  <div class="flex items-center gap-1.5 text-xs text-slate-600">
                     <MapPin class="h-3.5 w-3.5 shrink-0 text-slate-400"/>
-                    <span class="truncate">{{client.address||'-'}}</span>
+                    <span class="line-clamp-2 break-words" :title="client.address||''">{{client.address||'-'}}</span>
                   </div>
                 </td>
-                <td class="pr-6 text-right">
+                <td class="pr-6 text-right align-middle">
                   <div class="flex justify-end items-center gap-2">
                     <Link :href="`/dashboard/clients/${client.id}`" class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all hover:bg-slate-50" :style="{ borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)', color: 'var(--primary)' }">
                       <span>Detail</span>
