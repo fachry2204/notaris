@@ -570,6 +570,40 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                         />
                     </div>
                 </section>
+                <section class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <h2 class="text-lg font-black">Invoice</h2>
+                    <p class="mt-1 text-sm text-slate-500">Hubungkan invoice saat menyimpan berkas atau buat invoice baru setelah berkas disimpan.</p>
+                    <div v-if="linkedInvoice" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                        Berkas sudah terhubung dengan invoice <Link :href="`/dashboard/invoice/${linkedInvoice.id}`" class="font-black underline">{{ linkedInvoice.invoiceNumber }}</Link> · {{ linkedInvoice.status }}.
+                        <div v-if="job" class="mt-3">
+                            <button v-if="f.invoiceAction !== 'change'" type="button" class="rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800" @click="f.invoiceAction = 'change'">Ganti invoice</button>
+                            <div v-else class="space-y-2">
+                                <label class="block text-sm font-bold">Pilih invoice yang benar
+                                    <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
+                                </label>
+                                <p class="text-xs text-slate-600">Invoice lama dilepas dari berkas ini dan perubahan dicatat di riwayat. Pembayaran tetap melekat pada invoice masing-masing.</p>
+                                <p v-if="f.errors.sourceInvoiceId" class="text-sm font-bold text-red-600">{{ f.errors.sourceInvoiceId }}</p>
+                                <button type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600" @click="f.invoiceAction = 'none'; f.sourceInvoiceId = null">Batal ganti</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-else class="mt-4 space-y-3">
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="f.invoiceAction = 'new'; f.sourceInvoiceId = null" :class="f.invoiceAction === 'new' ? 'bg-pink-600 text-white' : 'border border-pink-200 bg-white text-pink-700'" class="rounded-xl px-4 py-2.5 text-sm font-bold">Buat invoice baru</button>
+                            <button type="button" @click="f.invoiceAction = 'existing'" :class="f.invoiceAction === 'existing' ? 'bg-pink-600 text-white' : 'border border-pink-200 bg-white text-pink-700'" class="rounded-xl px-4 py-2.5 text-sm font-bold">Pilih invoice yang ada</button>
+                            <button v-if="f.invoiceAction !== 'none'" type="button" @click="f.invoiceAction = 'none'; f.sourceInvoiceId = null" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600">Batalkan</button>
+                        </div>
+                        <p v-if="f.invoiceAction === 'new'" class="text-sm text-slate-600">Setelah berkas disimpan, formulir invoice baru akan dibuka.</p>
+                        <div v-if="f.invoiceAction === 'existing'" class="pt-1">
+                            <label class="block text-sm font-bold">Pilih invoice
+                                <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
+                            </label>
+                            <p v-if="!availableInvoices?.length" class="mt-2 text-xs text-slate-500">Belum ada data invoice.</p>
+                            <p class="mt-2 text-xs text-slate-500">Invoice yang dipilih dapat digunakan pada beberapa berkas. Periksa nomor dan client sebelum menyimpan.</p>
+                            <p v-if="f.errors.sourceInvoiceId" class="mt-2 text-sm font-bold text-red-600">{{ f.errors.sourceInvoiceId }}</p>
+                        </div>
+                    </div>
+                </section>
                 <section class="border-t pt-7">
                     <div
                         class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"
@@ -1007,40 +1041,6 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                             placeholder="Jelaskan alasan perubahan berkas"
                             class="mt-2 w-full rounded-xl border-slate-200"
                     /><span v-if="f.errors.description" class="mt-1 block text-xs text-rose-500">{{ f.errors.description }}</span></label>
-                </section>
-                <section class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                    <h2 class="text-lg font-black">Invoice</h2>
-                    <p class="mt-1 text-sm text-slate-500">Hubungkan invoice saat menyimpan berkas atau buat invoice baru setelah berkas disimpan.</p>
-                    <div v-if="linkedInvoice" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                        Berkas sudah terhubung dengan invoice <Link :href="`/dashboard/invoice/${linkedInvoice.id}`" class="font-black underline">{{ linkedInvoice.invoiceNumber }}</Link> · {{ linkedInvoice.status }}.
-                        <div v-if="job" class="mt-3">
-                            <button v-if="f.invoiceAction !== 'change'" type="button" class="rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800" @click="f.invoiceAction = 'change'">Ganti invoice</button>
-                            <div v-else class="space-y-2">
-                                <label class="block text-sm font-bold">Pilih invoice yang benar
-                                    <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
-                                </label>
-                                <p class="text-xs text-slate-600">Invoice lama dilepas dari berkas ini dan perubahan dicatat di riwayat. Pembayaran tetap melekat pada invoice masing-masing.</p>
-                                <p v-if="f.errors.sourceInvoiceId" class="text-sm font-bold text-red-600">{{ f.errors.sourceInvoiceId }}</p>
-                                <button type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600" @click="f.invoiceAction = 'none'; f.sourceInvoiceId = null">Batal ganti</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div v-else class="mt-4 space-y-3">
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" @click="f.invoiceAction = 'new'; f.sourceInvoiceId = null" :class="f.invoiceAction === 'new' ? 'bg-pink-600 text-white' : 'border border-pink-200 bg-white text-pink-700'" class="rounded-xl px-4 py-2.5 text-sm font-bold">Buat invoice baru</button>
-                            <button type="button" @click="f.invoiceAction = 'existing'" :class="f.invoiceAction === 'existing' ? 'bg-pink-600 text-white' : 'border border-pink-200 bg-white text-pink-700'" class="rounded-xl px-4 py-2.5 text-sm font-bold">Pilih invoice yang ada</button>
-                            <button v-if="f.invoiceAction !== 'none'" type="button" @click="f.invoiceAction = 'none'; f.sourceInvoiceId = null" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600">Batalkan</button>
-                        </div>
-                        <p v-if="f.invoiceAction === 'new'" class="text-sm text-slate-600">Setelah berkas disimpan, formulir invoice baru akan dibuka.</p>
-                        <div v-if="f.invoiceAction === 'existing'" class="pt-1">
-                            <label class="block text-sm font-bold">Pilih invoice
-                                <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
-                            </label>
-                            <p v-if="!availableInvoices?.length" class="mt-2 text-xs text-slate-500">Belum ada data invoice.</p>
-                            <p class="mt-2 text-xs text-slate-500">Invoice yang dipilih dapat digunakan pada beberapa berkas. Periksa nomor dan client sebelum menyimpan.</p>
-                            <p v-if="f.errors.sourceInvoiceId" class="mt-2 text-sm font-bold text-red-600">{{ f.errors.sourceInvoiceId }}</p>
-                        </div>
-                    </div>
                 </section>
                 <button v-if="errorList.length" type="button" class="flex w-full items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-left text-sm font-bold text-rose-700" @click="openErrorDialog">
                     <AlertTriangle class="h-5 w-5 shrink-0" aria-hidden="true" />Berkas belum tersimpan: {{ errorList.length }} isian perlu diperbaiki. Lihat detail
