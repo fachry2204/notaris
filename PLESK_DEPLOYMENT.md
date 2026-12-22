@@ -66,3 +66,22 @@ HTTPS yang benar. Folder `storage` dan `bootstrap/cache` harus writable.
 
 Database produksi tidak boleh diproses dengan `migrate:fresh`, `db:wipe`, atau
 perintah lain yang menghapus tabel.
+
+## Deploy otomatis lewat GitHub Actions
+
+Push ke branch `production` menjalankan `.github/workflows/deploy.yml`: GitHub masuk ke
+server lewat SSH, mengirim berkas yang dilacak git ke Application Root, lalu menjalankan
+`scripts/plesk-deploy.sh`. Workflow tidak menyentuh `.env`, `storage`, `public/uploads`,
+`vendor`, dan `node_modules`. Berkas yang dihapus dari repo tidak otomatis terhapus di server.
+
+Pengaturan satu kali (Settings > Secrets and variables > Actions):
+
+| Nama | Jenis | Isi |
+|---|---|---|
+| `DEPLOY_HOST` | Secret | Alamat server, tanpa `https://` |
+| `DEPLOY_USER` | Secret | Pengguna SSH subscription Plesk (shell harus `/bin/bash`) |
+| `DEPLOY_PORT` | Secret | Port SSH, kosongkan bila 22 |
+| `DEPLOY_PATH` | Secret | Path absolut Application Root (folder yang berisi `artisan`) |
+| `DEPLOY_KEY` | Secret | Kunci privat SSH khusus deploy; kunci publiknya masuk `~/.ssh/authorized_keys` di server |
+| `DEPLOY_KNOWN_HOSTS` | Secret | Hasil `ssh-keyscan -p <port> <host>` |
+| `DEPLOY_ENABLED` | Variable | `true` untuk mengaktifkan; selain itu workflow dilewati |

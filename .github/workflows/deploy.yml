@@ -1,0 +1,42 @@
+name: Deploy Notaris ke Plesk
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: notaris-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    # Hanya jalan setelah variabel repo DEPLOY_ENABLED diisi true (Settings > Secrets and variables > Actions > Variables).
+    if: github.ref == 'refs/heads/production' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Kirim kode dan jalankan scripts/plesk-deploy.sh di server
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          LOGIN: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          ROOT: ${{ secrets.DEPLOY_PATH }}
+          KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ $HOST =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && $LOGIN =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]]
+          [[ $PORT =~ ^[0-9]+$ && $ROOT =~ ^(/[a-zA-Z0-9_.-]+)+$ && $ROOT/ != */../* && $ROOT/ != */./* ]]
+          [[ -n $KEY && -n $KNOWN ]]
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/key" "$tmp/known"; rmdir "$tmp"' EXIT
+          printf '%s\n' "$KEY" | tr -d '\r' > "$tmp/key"
+          printf '%s\n' "$KNOWN" > "$tmp/known"
+          # Hanya berkas yang dilacak git: .env, storage, public/uploads, vendor, dan node_modules di server tidak tersentuh.
+          git archive --format=tar.gz HEAD > "$RUNNER_TEMP/app.tgz"
+          ssh -p "$PORT" -i "$tmp/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known" "$LOGIN@$HOST" \
+            "set -e; cd '$ROOT'; test -f artisan; test -s .env; exec 9>storage/deploy.lock; flock -n 9; tar -xzf -; bash scripts/plesk-deploy.sh" < "$RUNNER_TEMP/app.tgz"
