@@ -32,7 +32,7 @@ class PayrollController extends Controller
         $period = $data['period'] ?? now()->format('Y-m');
         $run = DB::table('payroll_periods')->where('period', $period)->first();
         $query = DB::table('payroll_items')->where('payroll_period_id', $run?->id ?? 0);
-        $totals = (clone $query)->selectRaw('COUNT(*) as employees, COALESCE(SUM(base_salary + allowance),0) as gross, COALESCE(SUM(late_deduction + other_deduction),0) as deductions, COALESCE(SUM(net_salary),0) as net')->first();
+        $totals = (clone $query)->selectRaw('COUNT(*) as employees, COALESCE(SUM(base_salary + allowance + fee_total),0) as gross, COALESCE(SUM(late_deduction + other_deduction),0) as deductions, COALESCE(SUM(net_salary),0) as net')->first();
         $items = $query->when($data['search'] ?? null, fn ($q, $v) => $q->where('employee_name', 'like', '%'.$v.'%'))
             ->orderBy('employee_name')->orderBy('id')->paginate(20)->withQueryString();
         return Inertia::render('Payroll/Index', [
@@ -97,7 +97,20 @@ class PayrollController extends Controller
             ->where('status', 'APPROVED')->whereNotNull('end_at')
             ->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())
             ->orderBy('date')->get(['id', 'user_id', 'date', 'start_at', 'end_at', 'minutes', 'reason'])->groupBy('user_id');
+        // Fee tugas masuk payroll bulan akta ditandatangani (atau bulan berikutnya bila terlewat); sekali saja per tugas.
+        $feeTasks = DB::table('job_employee_task as t')
+            ->leftJoin('badan_hukum as bh', 'bh.id', '=', 't.badanHukumId')->leftJoin('non_badan_hukum as nbh', 'nbh.id', '=', 't.nonBadanHukumId')->leftJoin('ppat as pp', 'pp.id', '=', 't.ppatId')
+            ->whereIn('t.userId', $employees->pluck('id'))->where('t.fee', '>', 0)->where('t.isPaid', false)->whereNull('t.payroll_item_id')
+            ->where(function ($q) use ($end) {
+                foreach (['badanHukumId' => 'badan_hukum', 'nonBadanHukumId' => 'non_badan_hukum', 'ppatId' => 'ppat'] as $column => $type) {
+                    $q->orWhereExists(fn ($s) => $s->selectRaw('1')->from('signed_deeds as d')->whereColumn('d.job_id', "t.{$column}")->where('d.job_type', $type)->whereDate('d.signed_date', '<=', $end->toDateString()));
+                }
+            })
+            ->get(['t.id', 't.userId', 't.taskType', 't.customTask', 't.fee', DB::raw('COALESCE(bh.title, nbh.title, pp.title) as jobTitle'), DB::raw('COALESCE(bh.trackingCode, nbh.trackingCode, pp.trackingCode) as trackingCode')])
+            ->groupBy('userId');
         foreach ($employees as $employee) {
+            $employeeFees = $feeTasks->get($employee->id) ?? collect();
+            $feeTotal = (int) round($employeeFees->sum('fee'));
             $employeeOvertime = $employee->attendance_enabled ? ($acceptedOvertime->get($employee->id) ?? collect()) : collect();
             $details = [];
             foreach (($employee->attendance_enabled ? ($attendance->get($employee->staff_id) ?? collect()) : collect())->unique(fn ($row) => substr((string) $row->date, 0, 10)) as $record) {
@@ -116,17 +129,22 @@ class PayrollController extends Controller
             $otherAllowances = json_decode($employee->other_allowances ?: '[]', true) ?: [];
             $totalAllowance = (int) $employee->allowance + array_sum(array_column($otherAllowances, 'amount'));
             $bpjs = (int) $employee->bpjs_health + (int) $employee->bpjs_employment;
-            $gross = (int) $employee->base_salary + $totalAllowance;
+            $gross = (int) $employee->base_salary + $totalAllowance + $feeTotal;
             if ($deduction + $bpjs > $gross) throw ValidationException::withMessages(['period' => 'Total potongan melebihi gaji kotor '.$employee->fullName.'. Periksa pengaturan payroll.']);
             $items[] = ['user_id' => $employee->id, 'employee_name' => $employee->fullName, 'base_salary' => $employee->base_salary,
                 'allowance' => $totalAllowance, 'late_deduction' => $deduction, 'other_deduction' => $bpjs,
                 'salary_details' => json_encode(['fixed_allowance' => (int) $employee->allowance, 'other_allowances' => $otherAllowances, 'bpjs_health' => (int) $employee->bpjs_health, 'bpjs_employment' => (int) $employee->bpjs_employment, 'accepted_overtime_minutes'=>(int)$employeeOvertime->sum('minutes'), 'accepted_overtime_details'=>$employeeOvertime->values()->all()]),
+                'fee_total' => $feeTotal, 'fee_details' => json_encode($employeeFees->map(fn ($f) => ['task_id' => $f->id, 'task' => $f->customTask ?: $f->taskType, 'job' => $f->jobTitle, 'tracking_code' => $f->trackingCode, 'fee' => (int) round($f->fee)])->values()),
                 'net_salary' => $gross - $deduction - $bpjs, 'late_details' => json_encode($details), 'created_at' => now(), 'updated_at' => now()];
         }
         DB::transaction(function () use ($request, $data, $items) {
             $id = DB::table('payroll_periods')->insertGetId(['period' => $data['period'], 'payment_date' => $data['payment_date'] ?? null,
                 'status' => 'DRAFT', 'created_by' => $request->session()->get('auth_user.id'), 'created_at' => now(), 'updated_at' => now()]);
-            foreach ($items as $item) DB::table('payroll_items')->insert(['payroll_period_id' => $id, ...$item]);
+            foreach ($items as $item) {
+                $itemId = DB::table('payroll_items')->insertGetId(['payroll_period_id' => $id, ...$item]);
+                $taskIds = array_column(json_decode($item['fee_details'], true), 'task_id');
+                if ($taskIds) DB::table('job_employee_task')->whereIn('id', $taskIds)->update(['payroll_item_id' => $itemId]);
+            }
         });
         return redirect()->route('payroll.index', ['period' => $data['period']])->with('success', 'Draf payroll berhasil dibuat.');
     }
@@ -137,6 +155,7 @@ class PayrollController extends Controller
         DB::transaction(function () use ($id) {
             $draft = DB::table('payroll_periods')->where('id', $id)->lockForUpdate()->first();
             if (!$draft || $draft->status !== 'DRAFT') throw ValidationException::withMessages(['status' => 'Hanya payroll berstatus draf yang dapat dihapus.']);
+            DB::table('job_employee_task')->whereIn('payroll_item_id', DB::table('payroll_items')->where('payroll_period_id', $id)->pluck('id'))->update(['payroll_item_id' => null]);
             app(\App\Services\TrashService::class)->move('payroll_periods', $id);
         });
         return redirect()->route('payroll.index')->with('success', 'Draf payroll dipindahkan ke Trash selama 30 hari.');
@@ -147,8 +166,29 @@ class PayrollController extends Controller
         $this->authorizePayroll($request);
         $data = $request->validate(['status' => 'required|in:REVIEWED,APPROVED,PAID']);
         $previous = ['REVIEWED' => 'DRAFT', 'APPROVED' => 'REVIEWED', 'PAID' => 'APPROVED'][$data['status']];
-        $changed = DB::table('payroll_periods')->where('id', $id)->where('status', $previous)->update(['status' => $data['status'], 'updated_at' => now()]);
-        if (! $changed) throw ValidationException::withMessages(['status' => 'Status payroll berubah atau tahapan tidak sesuai. Muat ulang halaman.']);
-        return back()->with('success', 'Status payroll diperbarui. Status dibayar hanya mencatat pembayaran yang telah dilakukan.');
+        DB::transaction(function () use ($id, $data, $previous) {
+            $changed = DB::table('payroll_periods')->where('id', $id)->where('status', $previous)->update(['status' => $data['status'], 'updated_at' => now()]);
+            if (! $changed) throw ValidationException::withMessages(['status' => 'Status payroll berubah atau tahapan tidak sesuai. Muat ulang halaman.']);
+            if ($data['status'] === 'PAID') $this->recordPaid($id);
+        });
+        return back()->with('success', 'Status payroll diperbarui. Status dibayar mencatat pembayaran yang telah dilakukan dan menulis pengeluaran Gaji & Fee ke Keuangan.');
+    }
+
+    /** Payroll dibayar: fee tugas ditandai terbayar dan satu pengeluaran per pegawai (Gaji & Fee) dicatat di Keuangan. */
+    private function recordPaid(int $periodId): void
+    {
+        $run = DB::table('payroll_periods')->where('id', $periodId)->first();
+        foreach (DB::table('payroll_items')->where('payroll_period_id', $periodId)->get() as $item) {
+            $taskIds = array_column(json_decode($item->fee_details ?: '[]', true), 'task_id');
+            if ($taskIds) {
+                $conflict = DB::table('job_employee_task')->whereIn('id', $taskIds)->where(fn ($q) => $q->where('isPaid', true)->orWhere(fn ($q) => $q->whereNotNull('payroll_item_id')->where('payroll_item_id', '!=', $item->id)))->exists();
+                if ($conflict) throw ValidationException::withMessages(['status' => 'Fee '.$item->employee_name.' sudah dibayar atau masuk payroll lain. Hapus draf dan buat ulang.']);
+                DB::table('job_employee_task')->whereIn('id', $taskIds)->update(['isPaid' => true, 'paidAt' => now(), 'payroll_item_id' => $item->id, 'updatedAt' => now()]);
+            }
+            if ((int) $item->net_salary > 0) {
+                DB::table('expense')->insert(['id' => 'EXP-'.Str::lower(Str::random(12)), 'category' => 'Gaji & Fee', 'amount' => $item->net_salary,
+                    'description' => 'Gaji & Fee '.$item->employee_name.' periode '.$run->period, 'expenseDate' => $run->payment_date ?: now()->toDateString(), 'payrollItemId' => $item->id, 'createdAt' => now()]);
+            }
+        }
     }
 }

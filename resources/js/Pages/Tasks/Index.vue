@@ -345,7 +345,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                     <dl class="mt-3 grid grid-cols-2 gap-3 text-xs"><div><dt class="text-slate-500">Pegawai</dt><dd class="mt-1 break-words font-bold">{{ task.employeeName || 'Pegawai' }}</dd></div><div><dt class="text-slate-500">Client</dt><dd class="mt-1 break-words font-bold">{{ task.clientName || '—' }}</dd></div><div><dt class="text-slate-500">Tanggal tugas</dt><dd class="mt-1 font-semibold">{{ formatDate(task.createdAt) }}</dd></div><div><dt class="text-slate-500">Fee pegawai</dt><dd class="mt-1 font-black">{{ formatCurrency(task.fee) }}</dd></div></dl>
                     <button type="button" class="mt-3 block rounded-lg border border-amber-400 px-3 py-2 text-xs font-bold text-amber-800" @click="openStatus(task)">Status tugas: {{ workStatusLabel(task.workStatus) }} · Ubah</button><p v-if="task.customTask" class="mt-3 text-xs text-slate-600">{{ task.customTask }}</p>
                     <p class="mt-3 inline-flex rounded-full px-2 py-1 text-[10px] font-bold" :class="task.deedSignedDate ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'">{{ task.deedSignedDate ? 'Akta Sudah Ditandatangani' : 'Akta Belum Ditandatangani' }}</p>
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"><button v-if="canManagePayment" type="button" @click="openPaymentModal(task)" class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}</button><span v-else class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}</span><Link v-if="currentUser?.role !== 'SUPPORT_OFFICER' && task.jobId && task.jobType" :href="`/dashboard/jobs/${task.jobType}/${task.jobId}`" class="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700"><Eye class="h-4 w-4" /> Detail berkas</Link></div>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3"><button v-if="canManagePayment && !task.viaPayroll" type="button" @click="openPaymentModal(task)" class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : task.viaPayroll ? 'Via Payroll' : 'Belum Terbayar' }}</button><span v-else class="rounded-full border px-3 py-1.5 text-xs font-bold" :class="task.isPaid ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ task.isPaid ? 'Terbayar' : task.viaPayroll ? 'Via Payroll' : 'Belum Terbayar' }}</span><Link v-if="currentUser?.role !== 'SUPPORT_OFFICER' && task.jobId && task.jobType" :href="`/dashboard/jobs/${task.jobType}/${task.jobId}`" class="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-700"><Eye class="h-4 w-4" /> Detail berkas</Link></div>
                 </article>
 
             </div>
@@ -429,7 +429,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                                 <!-- Status Fee Payment Column -->
                                 <td class="px-5 py-3.5 text-center">
                                     <button
-                                        v-if="canManagePayment"
+                                        v-if="canManagePayment && !task.viaPayroll"
                                         type="button"
                                         @click="openPaymentModal(task)"
                                         :title="task.isPaid ? 'Klik untuk ubah jadi Belum Terbayar' : 'Klik untuk ubah jadi Terbayar'"
@@ -438,7 +438,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                                     >
                                         <CheckCircle2 v-if="task.isPaid" class="h-3.5 w-3.5" />
                                         <Clock v-else class="h-3.5 w-3.5" />
-                                        <span>{{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}</span>
+                                        <span>{{ task.isPaid ? 'Terbayar' : task.viaPayroll ? 'Via Payroll' : 'Belum Terbayar' }}</span>
                                     </button>
                                     <span
                                         v-else
@@ -447,7 +447,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                                     >
                                         <CheckCircle2 v-if="task.isPaid" class="h-3.5 w-3.5" />
                                         <Clock v-else class="h-3.5 w-3.5" />
-                                        {{ task.isPaid ? 'Terbayar' : 'Belum Terbayar' }}
+                                        {{ task.isPaid ? 'Terbayar' : task.viaPayroll ? 'Via Payroll' : 'Belum Terbayar' }}
                                     </span>
                                 </td>
 

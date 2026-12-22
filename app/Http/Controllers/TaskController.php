@@ -51,6 +51,8 @@ class TaskController extends Controller
                 'task.fee',
                 'task.isPaid',
                 'task.paidAt',
+                'task.payroll_item_id',
+                's.payroll_enabled as viaPayroll',
                 'task.createdAt',
                 'task.badanHukumId',
                 'task.nonBadanHukumId',
@@ -237,6 +239,8 @@ class TaskController extends Controller
         $request->validate(['confirmed' => ['accepted']]);
         $task = $this->paymentTask($id);
         abort_unless((bool) $task, 404);
+
+        abort_if(DB::table('staff')->where('userId', $task->userId)->value('payroll_enabled') || $task->payroll_item_id, 422, 'Fee pegawai ini dibayar lewat Payroll, bukan dari halaman Tugas.');
 
         $newPaidState = ! $task->isPaid;
         $feeAmount = (float) ($task->fee ?? 0);
