@@ -1,5 +1,5 @@
 {
-    "version": "1.0.206",
+    "version": "1.0.207",
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
