@@ -595,8 +595,8 @@ class JobController extends Controller
             $data['trackingCode'] = $manualNumber;
         }
         $invoiceAction = $data['invoiceAction'] ?? 'none';
-        $sourceInvoiceId = $invoiceAction === 'existing' ? ($data['sourceInvoiceId'] ?? null) : null;
-        if ($invoiceAction === 'existing' && ! $sourceInvoiceId) {
+        $sourceInvoiceId = in_array($invoiceAction, ['existing', 'change'], true) ? ($data['sourceInvoiceId'] ?? null) : null;
+        if (in_array($invoiceAction, ['existing', 'change'], true) && ! $sourceInvoiceId) {
             throw ValidationException::withMessages(['sourceInvoiceId' => 'Pilih invoice yang akan dihubungkan.']);
         }
         $founders = $data['founders'] ?? [];
@@ -619,11 +619,25 @@ class JobController extends Controller
             $oldDeposits = DB::table('attachment')->where($fk, $id)->get(['id', 'fileName', 'isPhysicalDeposited'])->keyBy('id');
             $linked = DB::table('invoice')->where(fn ($query) => $query->where($fk, $id)
                 ->when($lockedJob->sourceInvoiceId ?? null, fn ($query, $source) => $query->orWhere('id', $source)))->lockForUpdate()->first();
-            if ($invoiceAction !== 'none' && $linked) {
+            if ($invoiceAction !== 'none' && $invoiceAction !== 'change' && $linked) {
                 throw ValidationException::withMessages(['sourceInvoiceId' => 'Berkas sudah memiliki invoice.']);
             }
+            $invoiceChange = null;
+            if ($invoiceAction === 'change' && $linked && $linked->id === $sourceInvoiceId) {
+                $invoiceAction = 'none';
+            } elseif ($invoiceAction === 'change' && $linked) {
+                // Invoice yang dibuat dari berkas ini (tanpa quotation) tidak punya sumber lain; melepasnya membuat invoice yatim.
+                if ($linked->{$fk} === $id && ! $linked->quotationId) {
+                    throw ValidationException::withMessages(['sourceInvoiceId' => 'Invoice ini dibuat langsung dari berkas ini sehingga tidak dapat diganti. Hapus invoice tersebut dahulu, lalu hubungkan invoice yang benar.']);
+                }
+                if ($linked->{$fk} === $id) {
+                    DB::table('invoice')->where('id', $linked->id)->update([$fk => null, 'updatedAt' => now()]);
+                }
+                $invoiceChange = $linked->invoiceNumber;
+            }
             $invoiceFields = [];
-            if ($invoiceAction === 'existing') {
+            $invoice = null;
+            if ($invoiceAction === 'existing' || $invoiceAction === 'change') {
                 $invoice = $this->lockInvoice($sourceInvoiceId);
                 if (! $invoice->badanHukumId && ! $invoice->nonBadanHukumId && ! $invoice->ppatId) {
                     DB::table('invoice')->where('id', $invoice->id)->update([$fk => $id, 'updatedAt' => now()]);
@@ -675,6 +689,7 @@ class JobController extends Controller
                 if ($field === 'staffId') { $before = DB::table('user')->where('id', $before)->value('fullName') ?? $before; $after = DB::table('user')->where('id', $after)->value('fullName') ?? $after; }
                 $detailChanges[] = ['field' => $fieldLabel, 'before' => $before, 'after' => $after];
             }
+            if ($invoiceChange !== null && $invoice) $detailChanges[] = ['field' => 'Invoice', 'before' => $invoiceChange, 'after' => $invoice->invoiceNumber];
             $founderText = fn ($items) => collect($items)->map(fn ($f) => implode(' · ', array_filter([(string) data_get($f, 'name'), (string) data_get($f, 'position'), (string) data_get($f, 'phone'), (string) data_get($f, 'email')])))->filter()->sort()->implode("\n");
             $beforeFounders = $founderText($oldFounders);
             $afterFounders = $founderText($founders);
@@ -777,7 +792,7 @@ class JobController extends Controller
 
     private function validated(Request $r, bool $creating = true): array
     {
-        return $r->validate(['jobType' => [$creating ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::TABLES))], 'sourceInvoiceId' => 'nullable|string|exists:invoice,id', 'invoiceAction' => 'nullable|in:none,existing,new', 'clientId' => 'required|string', 'staffId' => 'nullable|string', 'title' => 'required|string|max:255', 'type' => 'required|string|max:255', 'pengurusanUntuk' => 'nullable|string|max:255', 'companyName' => 'nullable|string|max:255', 'status' => 'required|in:PENDING,PROSES,REVISI,REVISI_PROSES,VERIFIKASI,SELESAI,CANCELLED', 'priority' => 'required|in:LOW,MEDIUM,HIGH,URGENT', 'deadline' => 'nullable|date', 'tanggalMasuk' => 'nullable|date', 'saksi' => 'nullable|string|max:255', 'notes' => 'nullable|string', 'founders' => 'nullable|array', 'founders.*.name' => 'nullable|string', 'founders.*.position' => 'nullable|string|max:255', 'founders.*.phone' => 'nullable|string', 'founders.*.email' => 'nullable|email', 'employeeTasks' => 'nullable|array|max:25', 'employeeTasks.*.id' => 'nullable|string', 'employeeTasks.*.userId' => 'required|string|exists:user,id', 'employeeTasks.*.taskType' => 'required|in:PIC,Saksi,NPWP,NIB,PBB,Lainnya', 'employeeTasks.*.customTask' => 'nullable|string|max:255|required_if:employeeTasks.*.taskType,Lainnya', 'employeeTasks.*.fee' => 'nullable|numeric|min:0', 'attachments' => 'nullable|array', 'attachments.*' => 'nullable|file|max:102400', 'attachmentDescriptions' => 'nullable|array', 'attachmentDescriptions.*' => 'nullable|string|max:500', 'attachmentDeposits' => 'nullable|array', 'attachmentDeposits.*' => 'boolean', 'savedAttachmentDeposits' => 'nullable|array', 'savedAttachmentDeposits.*' => 'boolean']);
+        return $r->validate(['jobType' => [$creating ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::TABLES))], 'sourceInvoiceId' => 'nullable|string|exists:invoice,id', 'invoiceAction' => 'nullable|in:none,existing,new,change', 'clientId' => 'required|string', 'staffId' => 'nullable|string', 'title' => 'required|string|max:255', 'type' => 'required|string|max:255', 'pengurusanUntuk' => 'nullable|string|max:255', 'companyName' => 'nullable|string|max:255', 'status' => 'required|in:PENDING,PROSES,REVISI,REVISI_PROSES,VERIFIKASI,SELESAI,CANCELLED', 'priority' => 'required|in:LOW,MEDIUM,HIGH,URGENT', 'deadline' => 'nullable|date', 'tanggalMasuk' => 'nullable|date', 'saksi' => 'nullable|string|max:255', 'notes' => 'nullable|string', 'founders' => 'nullable|array', 'founders.*.name' => 'nullable|string', 'founders.*.position' => 'nullable|string|max:255', 'founders.*.phone' => 'nullable|string', 'founders.*.email' => 'nullable|email', 'employeeTasks' => 'nullable|array|max:25', 'employeeTasks.*.id' => 'nullable|string', 'employeeTasks.*.userId' => 'required|string|exists:user,id', 'employeeTasks.*.taskType' => 'required|in:PIC,Saksi,NPWP,NIB,PBB,Lainnya', 'employeeTasks.*.customTask' => 'nullable|string|max:255|required_if:employeeTasks.*.taskType,Lainnya', 'employeeTasks.*.fee' => 'nullable|numeric|min:0', 'attachments' => 'nullable|array', 'attachments.*' => 'nullable|file|max:102400', 'attachmentDescriptions' => 'nullable|array', 'attachmentDescriptions.*' => 'nullable|string|max:500', 'attachmentDeposits' => 'nullable|array', 'attachmentDeposits.*' => 'boolean', 'savedAttachmentDeposits' => 'nullable|array', 'savedAttachmentDeposits.*' => 'boolean']);
     }
 
     private function taskPicStaffId(array $employeeTasks): ?string

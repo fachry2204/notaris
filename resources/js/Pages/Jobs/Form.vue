@@ -298,7 +298,7 @@ const submit = () => {
     f.clearErrors();
     const local: Record<string, string> = {};
     if (!f.clientId) local.clientId = "required";
-    if (f.invoiceAction === "existing" && !f.sourceInvoiceId) local.sourceInvoiceId = "required";
+    if (["existing", "change"].includes(f.invoiceAction) && !f.sourceInvoiceId) local.sourceInvoiceId = "required";
     f.employeeTasks.forEach((task, i) => { if (!task.userId) local[`employeeTasks.${i}.userId`] = "required"; });
     completedRows.forEach((row, i) => {
         if ((row.file as File).size > uploadLimit) local[`attachments.${i}`] = "too-large";
@@ -1013,6 +1013,17 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                     <p class="mt-1 text-sm text-slate-500">Hubungkan invoice saat menyimpan berkas atau buat invoice baru setelah berkas disimpan.</p>
                     <div v-if="linkedInvoice" class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
                         Berkas sudah terhubung dengan invoice <Link :href="`/dashboard/invoice/${linkedInvoice.id}`" class="font-black underline">{{ linkedInvoice.invoiceNumber }}</Link> · {{ linkedInvoice.status }}.
+                        <div v-if="job" class="mt-3">
+                            <button v-if="f.invoiceAction !== 'change'" type="button" class="rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800" @click="f.invoiceAction = 'change'">Ganti invoice</button>
+                            <div v-else class="space-y-2">
+                                <label class="block text-sm font-bold">Pilih invoice yang benar
+                                    <SmartSelect v-model="f.sourceInvoiceId" :options="invoiceOptions" placeholder="Pilih invoice" required />
+                                </label>
+                                <p class="text-xs text-slate-600">Invoice lama dilepas dari berkas ini dan perubahan dicatat di riwayat. Pembayaran tetap melekat pada invoice masing-masing.</p>
+                                <p v-if="f.errors.sourceInvoiceId" class="text-sm font-bold text-red-600">{{ f.errors.sourceInvoiceId }}</p>
+                                <button type="button" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600" @click="f.invoiceAction = 'none'; f.sourceInvoiceId = null">Batal ganti</button>
+                            </div>
+                        </div>
                     </div>
                     <div v-else class="mt-4 space-y-3">
                         <div class="flex flex-wrap gap-2">

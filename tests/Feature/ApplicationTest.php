@@ -654,6 +654,22 @@ class ApplicationTest extends TestCase
         $this->assertDatabaseHas('badan_hukum', ['id' => $createdNew->id, 'sourceInvoiceId' => $invoiceTwo, 'invoiceStatus' => 'DP']);
         $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$createdNew->id, [...$update, 'invoiceAction' => 'new'])->assertSessionHasErrors('sourceInvoiceId');
         $this->withSession($session)->post('/dashboard/invoice', ['jobId' => $createdNew->id, 'jobType' => 'badan_hukum', 'date' => today()->toDateString(), 'items' => [['description' => 'Test', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 100]]])->assertSessionHasErrors('jobId');
+
+        // Ganti invoice: invoice buatan berkas ini tidak boleh dilepas; invoice dari quotation boleh diganti.
+        $invoiceThree = 'inv-qa3-'.uniqid();
+        DB::table('invoice')->insert(['id' => $invoiceThree, 'invoiceNumber' => 'QA3-'.uniqid(), 'amount' => 300000, 'status' => 'Lunas', 'date' => now(), 'createdAt' => now(), 'updatedAt' => now()]);
+        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$createdNew->id, [...$update, 'invoiceAction' => 'change', 'sourceInvoiceId' => $invoiceThree])->assertSessionHasErrors('sourceInvoiceId');
+        $swapJob = [...$newJob, 'title' => 'QA swap invoice '.uniqid(), 'invoiceAction' => 'none'];
+        $this->withSession($session)->post('/dashboard/jobs', $swapJob)->assertSessionHasNoErrors();
+        $swap = DB::table('badan_hukum')->where('title', $swapJob['title'])->first();
+        $quotationId = 'q-qa-'.uniqid();
+        DB::table('quotation')->insert(['id' => $quotationId, 'quotationNumber' => 'QQA-'.uniqid(), 'clientName' => 'QA', 'subject' => 'QA', 'quotationDate' => today(), 'status' => 'Invoice Terbuat', 'subtotal' => 1, 'grandTotal' => 1, 'picUserId' => DB::table('user')->value('id') ?? 'x', 'createdAt' => now(), 'updatedAt' => now()]);
+        $wrongInvoice = 'inv-wrong-'.uniqid();
+        DB::table('invoice')->insert(['id' => $wrongInvoice, 'invoiceNumber' => 'WR-'.uniqid(), 'quotationId' => $quotationId, 'amount' => 1, 'status' => 'Belum Bayar', 'date' => now(), 'createdAt' => now(), 'updatedAt' => now()]);
+        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$swap->id, [...$swapJob, 'invoiceAction' => 'existing', 'sourceInvoiceId' => $wrongInvoice, 'description' => 'Hubungkan salah'])->assertSessionHasNoErrors();
+        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$swap->id, [...$swapJob, 'invoiceAction' => 'change', 'sourceInvoiceId' => $invoiceThree, 'description' => 'Ganti ke yang benar'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('badan_hukum', ['id' => $swap->id, 'sourceInvoiceId' => $invoiceThree, 'invoiceStatus' => 'LUNAS']);
+        $this->assertDatabaseHas('invoice', ['id' => $wrongInvoice, 'badanHukumId' => null]);
     }
 
     public function test_job_can_store_multiple_attachments_with_descriptions(): void
