@@ -2,6 +2,7 @@ import "../css/app.css";
 import "./bootstrap";
 
 import { createInertiaApp, router } from "@inertiajs/vue3";
+import { vPhone } from "./Utils/phone";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createApp, DefineComponent, h } from "vue";
 import PwaInstall from "@/Components/PwaInstall.vue";
@@ -54,6 +55,7 @@ createInertiaApp({
         createApp({ render: () => [h(App, props), h(PwaInstall), h(DeletePinDialog)] })
             .use(plugin)
             .use(ZiggyVue)
+            .directive("phone", vPhone)
             .mount(el);
         syncInstallBranding((props.initialPage.props as any).pwa);
     },

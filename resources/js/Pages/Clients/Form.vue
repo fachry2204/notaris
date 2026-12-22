@@ -405,6 +405,7 @@ const villageOptions = computed(() => toOptions(regions.villages));
                             ><span class="label">No Handphone</span
                             ><input
                                 v-model="form.phone"
+                                v-phone
                                 :class="field" /></label
                         ><label
                             ><span class="label">Email</span

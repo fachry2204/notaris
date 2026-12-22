@@ -582,6 +582,7 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                                 class="rounded-xl border-slate-200"
                             /><input
                                 v-model="x.phone"
+                                v-phone
                                 placeholder="No. HP"
                                 class="rounded-xl border-slate-200"
                             /><input

@@ -268,6 +268,7 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                                 >
                                 <input
                                     v-model="form.clientPhone"
+                                    v-phone
                                     class="field"
                                     placeholder="Contoh: 081234567890"
                                 />

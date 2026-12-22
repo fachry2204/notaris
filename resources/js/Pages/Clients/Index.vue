@@ -7,6 +7,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import ClientDeleteButton from '@/Components/ClientDeleteButton.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
+import { normalizePhone } from '@/Utils/phone';
 
 const props = defineProps<{ clients: any; search: string; stats: {total:number;individual:number;corporate:number}; type?: string }>();
 const query = ref(props.search || '');
@@ -14,13 +15,8 @@ const filter = ref<'all'|'individual'|'corporate'>(props.type === 'individual' |
 const visible = computed(() => props.clients.data);
 const find = () => router.get('/dashboard/clients', { search: query.value, type: filter.value === 'all' ? '' : filter.value }, { preserveState: true, replace: true });
 const clientId = (x:any) => `CL-${String(x.indexNo || 0).padStart(4, '0')}`;
-// Tampilan seragam: +62 812-2220-9847 dan 6281222209847 ditulis 081222209847. Tautan WhatsApp tetap memakai angka aslinya.
-const phoneLabel = (phone?: string | null) => {
-  const raw = String(phone || '').trim();
-  if (!raw) return '-';
-  const digits = raw.replace(/\D/g, '');
-  return /^(\+62|62)/.test(raw.replace(/\s/g, '')) ? `0${digits.slice(2)}` : raw;
-};
+// Tampilan seragam +62...; data lama berformat 08... atau +62 812-... ikut dirapikan. Tautan WhatsApp memakai angka aslinya.
+const phoneLabel = (phone?: string | null) => (phone ? normalizePhone(phone) || phone : '-');
 const birthday = (x:any) => x.birthday ? new Date(x.birthday).toLocaleDateString('id-ID',{day:'numeric',month:'long'}) : '';
 const cards = computed(() => [
   {id:'all',label:'Total Client',value:props.stats.total,icon:Users, tone:'gold' as const, note:'Seluruh client terdaftar'},
@@ -82,7 +78,7 @@ const cards = computed(() => [
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-slate-100 pt-3 text-slate-600">
             <div class="flex items-center gap-2">
               <code class="whitespace-nowrap rounded bg-slate-100 px-2 py-0.5 font-mono text-xs">{{phoneLabel(client.phone)}}</code>
-              <a v-if="client.phone" :href="`https://wa.me/${client.phone.replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
+              <a v-if="client.phone" :href="`https://wa.me/${normalizePhone(client.phone).replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
                 <MessageSquare class="h-3.5 w-3.5"/>
               </a>
             </div>
@@ -133,7 +129,7 @@ const cards = computed(() => [
                 <td class="px-3 align-middle">
                   <div class="flex items-center gap-2">
                     <code class="whitespace-nowrap rounded bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700">{{phoneLabel(client.phone)}}</code>
-                    <a v-if="client.phone" :href="`https://wa.me/${client.phone.replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
+                    <a v-if="client.phone" :href="`https://wa.me/${normalizePhone(client.phone).replace(/\D/g,'')}`" target="_blank" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-colors">
                       <MessageSquare class="h-3.5 w-3.5"/>
                     </a>
                   </div>

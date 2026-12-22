@@ -126,7 +126,7 @@ const inputClass =
                             <span class="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-600">
                                 <Phone class="h-4 w-4 text-[var(--primary)]" /> Nomor Handphone
                             </span>
-                            <input v-model="form.phone" :class="inputClass" placeholder="08xxxxxxxxxx" />
+                            <input v-model="form.phone" v-phone :class="inputClass" placeholder="Contoh: 0812xxxxxxxx" />
                             <span v-if="form.errors.phone" class="mt-1 block text-xs font-bold text-rose-600">{{ form.errors.phone }}</span>
                         </label>
 
