@@ -136,6 +136,9 @@ if (!initialEmployeeTasks.length) {
         fee: 0,
     });
 }
+let founderKey = 0;
+const dragFrom = ref<number | null>(null);
+const dragReady = ref<number | null>(null);
 const f = useForm({
     jobType: flow,
     trackingCode: p.job?.trackingCode || "",
@@ -160,12 +163,13 @@ const f = useForm({
     description: "",
     founders: p.founders?.length
         ? p.founders.map((x) => ({
+              key: founderKey++,
               name: x.name,
               position: x.position || "",
               phone: x.phone || "",
               email: x.email || "",
           }))
-        : [{ name: "", position: "", phone: "", email: "" }],
+        : [{ key: founderKey++, name: "", position: "", phone: "", email: "" }],
     attachments: [] as File[],
     attachmentDescriptions: [] as string[],
     attachmentDeposits: [] as boolean[],
@@ -177,6 +181,14 @@ const f = useForm({
     ) as Record<string, boolean>,
     employeeTasks: initialEmployeeTasks,
 });
+function moveFounder(from: number | null, to: number) {
+    if (from === null || from === to || to < 0 || to >= f.founders.length) return;
+    f.founders.splice(to, 0, f.founders.splice(from, 1)[0]);
+}
+function removeFounder(index: number) {
+    f.founders.splice(index, 1);
+    if (!f.founders.length) f.founders.push({ key: founderKey++, name: "", position: "", phone: "", email: "" });
+}
 type AttachmentRow = {
     id: number;
     category: string;
@@ -534,6 +546,7 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                             type="button"
                             @click="
                                 f.founders.push({
+                                    key: founderKey++,
                                     name: '',
                                     position: '',
                                     phone: '',
@@ -546,28 +559,43 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                         </button>
                     </div>
                     <div
-                        v-for="x in f.founders"
-                        class="mt-4 grid gap-3 rounded-2xl bg-slate-50 p-4 md:grid-cols-2 xl:grid-cols-4"
+                        v-for="(x, i) in f.founders"
+                        :key="x.key"
+                        :draggable="dragReady === i"
+                        @dragstart="dragFrom = i"
+                        @dragover.prevent
+                        @drop.prevent="moveFounder(dragFrom, i); dragFrom = null"
+                        @dragend="dragFrom = null; dragReady = null"
+                        :class="dragFrom === i ? 'opacity-50' : ''"
+                        class="mt-4 flex items-start gap-2 rounded-2xl bg-slate-50 p-4"
                     >
-                        <input
-                            v-model="x.name"
-                            placeholder="Nama lengkap"
-                            class="rounded-xl border-slate-200"
-                            required
-                        /><input
-                            v-model="x.position"
-                            placeholder="Jabatan"
-                            class="rounded-xl border-slate-200"
-                        /><input
-                            v-model="x.phone"
-                            placeholder="No. HP"
-                            class="rounded-xl border-slate-200"
-                        /><input
-                            v-model="x.email"
-                            type="email"
-                            placeholder="Email"
-                            class="rounded-xl border-slate-200"
-                        />
+                        <span @mousedown="dragReady = i" @mouseup="dragReady = null" class="mt-2 shrink-0 cursor-grab select-none text-slate-400" title="Seret untuk mengubah urutan" aria-hidden="true">⋮⋮</span>
+                        <div class="grid min-w-0 flex-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                            <input
+                                v-model="x.name"
+                                placeholder="Nama lengkap"
+                                class="rounded-xl border-slate-200"
+                                required
+                            /><input
+                                v-model="x.position"
+                                placeholder="Jabatan"
+                                class="rounded-xl border-slate-200"
+                            /><input
+                                v-model="x.phone"
+                                placeholder="No. HP"
+                                class="rounded-xl border-slate-200"
+                            /><input
+                                v-model="x.email"
+                                type="email"
+                                placeholder="Email"
+                                class="rounded-xl border-slate-200"
+                            />
+                        </div>
+                        <div class="flex shrink-0 flex-col gap-1 sm:flex-row">
+                            <button type="button" :disabled="i === 0" @click="moveFounder(i, i - 1)" aria-label="Naikkan urutan" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-600 disabled:opacity-30">↑</button>
+                            <button type="button" :disabled="i === f.founders.length - 1" @click="moveFounder(i, i + 1)" aria-label="Turunkan urutan" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-600 disabled:opacity-30">↓</button>
+                            <button type="button" @click="removeFounder(i)" aria-label="Hapus baris" class="rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-rose-600 hover:bg-rose-50"><Trash2 class="h-4 w-4" /></button>
+                        </div>
                     </div>
                 </section>
                 <section class="rounded-2xl border border-slate-200 bg-slate-50 p-5">

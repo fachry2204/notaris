@@ -174,6 +174,18 @@ class SummaryFiltersTest extends TestCase
         $this->assertContains(['field' => 'Pekerjaan', 'before' => 'Nama Lama', 'after' => 'Nama Baru'], json_decode($entry->changes, true));
         $this->withSession($this->adminSession())->get('/dashboard/jobs/badan_hukum/history-job')->assertOk()->assertInertia(fn (Assert $page) => $page->where('progress.0.actorName', 'Admin Test')->where('progress.0.editReason', 'Perbaikan nama'));
     }
+    public function test_founder_order_follows_the_submitted_order_and_blank_rows_are_dropped(): void
+    {
+        DB::table('client')->insert(['id' => 'order-client', 'name' => 'Order Client', 'type' => 'individual', 'updatedAt' => now()]);
+        DB::table('badan_hukum')->insert(['id' => 'order-job', 'trackingCode' => 'ORDER/001', 'clientId' => 'order-client', 'title' => 'Urutan', 'type' => 'PT', 'status' => 'PENDING', 'priority' => 'MEDIUM', 'updatedAt' => now()]);
+        $payload = ['clientId' => 'order-client', 'title' => 'Urutan', 'type' => 'PT', 'status' => 'PENDING', 'priority' => 'MEDIUM', 'employeeTasks' => [], 'description' => 'Atur urutan'];
+        $names = fn () => DB::table('founder')->where('badanHukumId', 'order-job')->orderBy('position_order')->pluck('name')->all();
+        $this->withSession($this->adminSession())->put('/dashboard/jobs/badan_hukum/order-job', [...$payload, 'founders' => [['name' => 'Cici'], ['name' => ''], ['name' => 'Adi'], ['name' => 'Budi']]])->assertSessionHasNoErrors();
+        $this->assertSame(['Cici', 'Adi', 'Budi'], $names());
+        $this->withSession($this->adminSession())->put('/dashboard/jobs/badan_hukum/order-job', [...$payload, 'founders' => [['name' => 'Budi'], ['name' => 'Cici'], ['name' => 'Adi']]])->assertSessionHasNoErrors();
+        $this->assertSame(['Budi', 'Cici', 'Adi'], $names());
+        $this->withSession($this->adminSession())->get('/dashboard/jobs/badan_hukum/order-job/edit')->assertInertia(fn (Assert $page) => $page->where('founders.0.name', 'Budi')->where('founders.2.name', 'Adi'));
+    }
     public function test_document_history_hides_unchanged_items_for_existing_entries(): void
     {
         $item = fn ($name) => ['description' => $name, 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 500000];

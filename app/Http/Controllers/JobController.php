@@ -222,10 +222,8 @@ class JobController extends Controller
                     'updatedAt' => now(),
                 ]);
             }
-            foreach ($founders as $f) {
-                if (! empty($f['name'])) {
-                    DB::table('founder')->insert(['id' => 'FND-'.Str::random(12), 'name' => $f['name'], 'position' => $f['position'] ?? null, 'phone' => $f['phone'] ?? null, 'email' => $f['email'] ?? null, $this->foreignKey($table) => $id, 'createdAt' => now()]);
-                }
+            foreach (array_values(array_filter($founders, fn ($f) => ! empty($f['name']))) as $order => $f) {
+                DB::table('founder')->insert(['id' => 'FND-'.Str::random(12), 'name' => $f['name'], 'position' => $f['position'] ?? null, 'phone' => $f['phone'] ?? null, 'email' => $f['email'] ?? null, 'position_order' => $order, $this->foreignKey($table) => $id, 'createdAt' => now()]);
             }
             $this->insertEmployeeTasks($employeeTasks, $this->foreignKey($table), $id, $this->canManageFee($request));
             foreach ($attachments as $index => $file) {
@@ -343,7 +341,7 @@ class JobController extends Controller
             }),
             'job' => $job,
             'jobType' => $type,
-            'founders' => DB::table('founder')->where($fk, $id)->get(),
+            'founders' => DB::table('founder')->where($fk, $id)->orderBy('position_order')->orderBy('createdAt')->orderBy('id')->get(),
             'attachments' => DB::table('attachment')->where($fk, $id)->get(),
             'employeeTasks' => $employeeTasks,
             'progress' => $progress,
@@ -582,7 +580,7 @@ class JobController extends Controller
         $linkedInvoice = DB::table('invoice')->where(fn ($query) => $query->where($foreignKey, $id)
             ->when($job->sourceInvoiceId ?? null, fn ($query, $source) => $query->orWhere('id', $source)))->first();
 
-        return Inertia::render('Jobs/Form', ['uploadLimit' => $this->uploadLimitBytes(), 'linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices(), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
+        return Inertia::render('Jobs/Form', ['uploadLimit' => $this->uploadLimitBytes(), 'linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices(), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->orderBy('position_order')->orderBy('createdAt')->orderBy('id')->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
     }
 
     public function update(Request $request, string $type, string $id)
@@ -646,10 +644,8 @@ class JobController extends Controller
             }
             DB::table($type)->where('id', $id)->update([...$data, ...$invoiceFields, 'updatedAt' => now()]);
             DB::table('founder')->where($fk, $id)->delete();
-            foreach ($founders as $f) {
-                if (! empty($f['name'])) {
-                    DB::table('founder')->insert(['id' => 'FND-'.Str::random(12), 'name' => $f['name'], 'position' => $f['position'] ?? null, 'phone' => $f['phone'] ?? null, 'email' => $f['email'] ?? null, $fk => $id, 'createdAt' => now()]);
-                }
+            foreach (array_values(array_filter($founders, fn ($f) => ! empty($f['name']))) as $order => $f) {
+                DB::table('founder')->insert(['id' => 'FND-'.Str::random(12), 'name' => $f['name'], 'position' => $f['position'] ?? null, 'phone' => $f['phone'] ?? null, 'email' => $f['email'] ?? null, 'position_order' => $order, $fk => $id, 'createdAt' => now()]);
             }
             $this->syncEmployeeTasks($employeeTasks, $fk, $id, $this->canManageFee($request));
             foreach ($savedAttachmentDeposits as $attachmentId => $isPhysicalDeposited) {
