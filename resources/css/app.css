@@ -364,3 +364,12 @@ button.save-action svg { color: inherit; }
 @media (max-width: 767px) {
   main button[class~="min-h-10"], main a[class~="min-h-10"] { min-height: 2.25rem; font-size: 0.8rem; padding-left: 0.75rem; padding-right: 0.75rem; }
 }
+
+/* Tabel daftar: garis di semua sisi sel, jarak sel seragam, isi sejajar tengah. */
+.data-grid { border-collapse: collapse; }
+.data-grid th,
+.data-grid td { border: 1px solid rgb(226 232 240); padding: 0.75rem; vertical-align: middle; }
+.data-grid th { white-space: nowrap; }
+/* Zebra: baris genap sedikit lebih gelap; hover tetap terlihat di atasnya. */
+.data-grid tbody tr:nth-child(even) > td { background-color: rgb(250 246 238 / 0.9); }
+.data-grid tbody tr:hover > td { background-color: rgb(244 236 220); }

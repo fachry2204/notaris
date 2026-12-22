@@ -774,7 +774,7 @@ const save = () =>
                             >Tambah Akun</Link
                         >
                     </header>
-                    <table class="w-full text-left text-sm">
+                    <table class="data-grid w-full text-left text-sm">
                         <thead class="bg-slate-50">
                             <tr>
                                 <th class="p-4 pl-6">Nama</th>
@@ -818,7 +818,7 @@ const save = () =>
                         <h2 class="font-black">Manajemen Role & Hak Akses</h2>
                     </header>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table class="data-grid w-full text-left text-sm">
                             <thead class="bg-slate-50">
                                 <tr>
                                     <th class="p-4 pl-6">Role</th>

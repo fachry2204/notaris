@@ -221,7 +221,7 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
                     </div>
                 </div>
                 <div v-else class="mt-4 overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left text-sm">
+                    <table class="data-grid w-full  text-left text-sm">
                         <thead><tr class="text-[11px] uppercase tracking-wider text-stone-500"><th class="px-3 py-2">Bulan</th><th class="px-3 py-2 text-right">Masuk</th><th class="px-3 py-2 text-right">Selesai</th><th class="px-3 py-2 text-right">Selisih</th></tr></thead>
                         <tbody class="divide-y divide-stone-100">
                             <tr v-for="month in months" :key="month.key">
@@ -284,7 +284,7 @@ const maxPriority = computed(() => Math.max(1, ...props.priorities.map((item) =>
                     <p class="text-xs text-stone-500">Perbandingan volume dan tingkat penyelesaian setiap jenis layanan.</p>
                 </header>
                 <div class="mt-4 overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left text-sm">
+                    <table class="data-grid w-full  text-left text-sm">
                         <thead><tr class="text-[11px] uppercase tracking-wider text-stone-500"><th class="px-3 py-2">Kategori</th><th class="px-3 py-2 text-right">Total</th><th class="px-3 py-2 text-right">Aktif</th><th class="px-3 py-2 text-right">Selesai</th><th class="w-2/5 px-3 py-2">Tingkat penyelesaian</th></tr></thead>
                         <tbody class="divide-y divide-stone-100">
                             <tr v-for="category in categories" :key="category.key">

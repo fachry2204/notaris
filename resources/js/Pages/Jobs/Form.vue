@@ -779,7 +779,7 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                             >
                                 <div class="overflow-x-auto">
                                     <table
-                                        class="w-full min-w-[900px] text-left text-sm"
+                                        class="data-grid w-full min-w-[900px] text-left text-sm"
                                     >
                                         <thead class="bg-slate-50">
                                             <tr

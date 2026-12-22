@@ -107,7 +107,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
 
             <section class="hidden overflow-hidden rounded-3xl border bg-white md:block">
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="data-grid w-full text-left text-sm">
                         <thead class="bg-slate-50">
                             <tr>
                                 <th class="p-4 pl-6">No.</th>

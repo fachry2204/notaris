@@ -122,7 +122,7 @@ const visibleFrom = computed(() => props.accounts.from || 0);
             <DataPagination :data="accounts" summary-only />
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left text-sm">
+                    <table class="data-grid w-full  text-left text-sm">
                         <thead class="border-b border-slate-200 bg-slate-50">
                             <tr class="text-[10px] font-black uppercase tracking-wider text-slate-500">
                                 <th class="w-16 px-5 py-4 text-center">No.</th>

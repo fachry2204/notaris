@@ -52,7 +52,7 @@ const load = () => router.get('/dashboard/pegawai/laporan', { month: month.value
                     <h2 class="font-serif text-lg font-bold">Rekap Bulanan</h2>
                 </header>
                 <div class="overflow-x-auto mobile-cards">
-                    <table class="w-full text-left text-sm">
+                    <table class="data-grid w-full text-left text-sm">
                         <thead>
                             <tr class="border-b border-[#EAE3D2] text-[10px] uppercase tracking-widest text-stone-500">
                                 <th class="p-4 pl-6">Pegawai</th>

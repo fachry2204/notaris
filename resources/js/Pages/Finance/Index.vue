@@ -261,7 +261,7 @@ const getRowNumber = (index: number | string) => {
             <!-- Table Card -->
                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="overflow-x-auto mobile-cards">
-                        <table class="w-full text-left text-sm">
+                        <table class="data-grid w-full text-left text-sm">
                             <thead class="bg-slate-50/80 border-b border-slate-200">
                                 <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">
                                     <th class="w-12 px-5 py-3.5 text-center">No.</th>

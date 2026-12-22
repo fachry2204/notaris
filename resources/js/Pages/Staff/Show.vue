@@ -173,7 +173,7 @@ const reset = () =>
                     <UserCheck class="h-5 w-5 text-pink-500" />
                     <h2 class="font-black">Riwayat Kehadiran Terakhir</h2>
                 </header>
-                <table class="w-full text-left text-sm">
+                <table class="data-grid w-full text-left text-sm">
                     <thead class="bg-slate-50">
                         <tr class="border-b">
                             <th class="p-4 pl-7">Tanggal</th>

@@ -369,7 +369,7 @@ const publish = () => {
                     <h2 class="text-sm font-black">Rincian Penawaran</h2>
                 </div>
                 <div class="overflow-x-auto mobile-cards">
-                    <table class="w-full  text-left text-xs">
+                    <table class="data-grid w-full  text-left text-xs">
                         <thead
                             class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"
                         >

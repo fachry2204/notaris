@@ -303,7 +303,7 @@ const cardStatusStyle = (x: any) => {
                     </div>
                 </header>
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[1150px] border-collapse text-left text-sm [&_th]:whitespace-nowrap [&_th]:border [&_th]:border-slate-200 [&_th]:px-3 [&_th]:py-3 [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
+                    <table class="data-grid w-full min-w-[1150px] border-collapse text-left text-sm [&_th]:whitespace-nowrap [&_th]:border [&_th]:border-slate-200 [&_th]:px-3 [&_th]:py-3 [&_td]:border [&_td]:border-slate-200 [&_td]:px-3 [&_td]:py-3 [&_td]:align-middle">
                         <thead class="bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th class="min-w-[220px]">Pegawai</th>

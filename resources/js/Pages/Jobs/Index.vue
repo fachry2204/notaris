@@ -288,7 +288,7 @@ const feeStatusInfo = (job: any) => {
             <!-- DESKTOP TABLE VIEW (Visible on md screens and larger) -->
             <div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[960px] text-left text-sm [&_th]:px-3 [&_td]:px-3">
+                    <table class="data-grid w-full min-w-[960px] text-left text-sm [&_th]:px-3 [&_td]:px-3">
                         <thead>
                             <tr class="border-b bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
                                 <th class="p-4 pl-6">Kode / Tanggal</th>

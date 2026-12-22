@@ -353,7 +353,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
             <!-- Tabel tugas untuk desktop -->
             <div v-if="tasks.data.length" class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
                 <div class="overflow-x-auto">
-                    <table class="tasks-table w-full min-w-[1240px] table-fixed text-left text-sm">
+                    <table class="data-grid tasks-table w-full min-w-[1240px] table-fixed text-left text-sm">
                         <colgroup><col style="width:4%"/><col style="width:17%"/><col style="width:14%"/><col style="width:25%"/><col style="width:11%"/><col style="width:13%"/><col style="width:11%"/><col style="width:5%"/></colgroup>
                         <thead class="bg-slate-50/80 border-b border-slate-200">
                             <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">

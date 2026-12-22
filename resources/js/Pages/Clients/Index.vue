@@ -96,7 +96,7 @@ const cards = computed(() => [
       <!-- DESKTOP TABLE VIEW -->
       <div class="hidden md:block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
-          <table class="w-full table-fixed text-left text-sm">
+          <table class="data-grid w-full table-fixed text-left text-sm">
             <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
                 <th class="w-[27%] p-4 pl-6">Client</th>

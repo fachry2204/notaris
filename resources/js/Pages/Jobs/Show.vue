@@ -502,7 +502,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                     class="mt-4 overflow-hidden rounded-xl border border-slate-200"
                 >
                     <div class="overflow-x-auto">
-                        <table class="w-full min-w-[760px] text-left text-sm">
+                        <table class="data-grid w-full min-w-[760px] text-left text-sm">
                             <thead class="bg-slate-50">
                                 <tr
                                     class="text-[10px] font-black uppercase tracking-wider text-slate-500"
@@ -566,7 +566,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                     class="mt-4 overflow-hidden rounded-xl border border-slate-200"
                 >
                     <div class="overflow-x-auto">
-                        <table class="w-full min-w-[900px] text-left text-sm">
+                        <table class="data-grid w-full min-w-[900px] text-left text-sm">
                             <thead class="bg-slate-50">
                                 <tr
                                     class="text-[10px] font-black uppercase tracking-wider text-slate-500"
@@ -691,7 +691,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
                     class="mt-4 overflow-hidden rounded-xl border border-slate-200"
                 >
                     <div class="overflow-x-auto">
-                        <table class="w-full min-w-[720px] text-left text-sm">
+                        <table class="data-grid w-full min-w-[720px] text-left text-sm">
                             <thead class="bg-slate-50">
                                 <tr
                                     class="text-[10px] font-black uppercase tracking-wider text-slate-500"

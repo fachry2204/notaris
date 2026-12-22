@@ -90,7 +90,7 @@ const errorList = computed(() => [...new Set(Object.values(form.errors))]);
                 </p>
 
                 <!-- Desktop: tabel -->
-                <table v-if="receipts.length" class="mt-4 hidden w-full border-collapse text-sm md:table">
+                <table v-if="receipts.length" class="data-grid mt-4 hidden w-full border-collapse text-sm md:table">
                     <thead>
                         <tr class="bg-[#f3ece0] text-left text-[11px] font-black uppercase tracking-wider text-[#806329]">
                             <th class="rounded-l-xl px-3 py-3">Nomor / Tanggal</th><th class="px-3 py-3">Yang Menyerahkan</th><th class="px-3 py-3">Yang Menerima</th><th class="px-3 py-3">Dokumen</th><th class="rounded-r-xl px-3 py-3 text-right">Aksi</th>

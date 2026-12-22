@@ -36,7 +36,7 @@ const format = (value: any, column: string) =>
             class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white"
         >
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table class="data-grid w-full text-left text-sm">
                     <thead class="bg-slate-50">
                         <tr>
                             <th
