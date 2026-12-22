@@ -689,7 +689,7 @@ class JobController extends Controller
             $founderText = fn ($items) => collect($items)->map(fn ($f) => implode(' · ', array_filter([(string) data_get($f, 'name'), (string) data_get($f, 'position'), (string) data_get($f, 'phone'), (string) data_get($f, 'email')])))->filter()->sort()->implode("\n");
             $beforeFounders = $founderText($oldFounders);
             $afterFounders = $founderText($founders);
-            if ($beforeFounders !== $afterFounders) $detailChanges[] = ['field' => 'Pendiri', 'before' => $beforeFounders, 'after' => $afterFounders];
+            if ($beforeFounders !== $afterFounders) $detailChanges[] = ['field' => 'Data klien', 'before' => $beforeFounders, 'after' => $afterFounders];
             $taskText = fn ($items) => collect($items)->map(fn ($t) => trim((string) data_get($t, 'fullName').' · '.(string) data_get($t, 'taskType').' '.(string) data_get($t, 'customTask')))->sort()->implode("\n");
             $newTasks = DB::table('job_employee_task as t')->leftJoin('user as u', 'u.id', '=', 't.userId')->where("t.$fk", $id)->get(['u.fullName', 't.taskType', 't.customTask']);
             if ($taskText($oldTasks) !== $taskText($newTasks)) $detailChanges[] = ['field' => 'Tugas pegawai', 'before' => $taskText($oldTasks), 'after' => $taskText($newTasks)];

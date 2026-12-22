@@ -355,7 +355,7 @@ const subFields: Record<string, string> = { name: "Nama", position: "Jabatan", p
 const errorLocation = (key: string): [string, string] => {
     const [root, index, sub] = key.split(".");
     const n = Number(index) + 1;
-    if (root === "founders") return [flow === "badan_hukum" ? "Data Pendiri" : "Data Pihak Terkait", `Baris ${n} — ${subFields[sub] || sub}`];
+    if (root === "founders") return [flow === "badan_hukum" ? "Data Klien" : "Data Pihak Terkait", `Baris ${n} — ${subFields[sub] || sub}`];
     if (root === "employeeTasks") return ["Tugas Pegawai", `Baris ${n} — ${subFields[sub] || sub}`];
     if (["attachments", "attachmentDescriptions", "attachmentDeposits"].includes(root)) {
         const file = attachmentFile(Number(index));
@@ -538,7 +538,7 @@ const invoiceOptions = computed(() => (p.availableInvoices || []).map((inv: any)
                         <h2 class="text-lg font-black">
                             {{
                                 flow === "badan_hukum"
-                                    ? "Data Pendiri"
+                                    ? "Data Klien"
                                     : "Data Pihak Terkait"
                             }}
                         </h2>

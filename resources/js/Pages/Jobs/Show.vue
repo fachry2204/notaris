@@ -492,7 +492,7 @@ const invoiceOptions = computed(() => (filteredInvoices.value || []).map((inv: a
             >
                 <div class="flex items-center gap-2">
                     <Users class="h-5 w-5 text-amber-500" />
-                    <h2 class="font-black">Pendiri / Rekan</h2>
+                    <h2 class="font-black">Data Klien</h2>
                 </div>
                 <div
                     class="mt-4 overflow-hidden rounded-xl border border-slate-200"
