@@ -42,6 +42,7 @@ class JobController extends Controller
 
             return DB::table($table.' as j')
                 ->leftJoin('client as c', 'c.id', '=', 'j.clientId')
+                ->leftJoin('user as pic', 'pic.id', '=', 'j.staffId')
                 ->select([
                     'j.id',
                     'j.trackingCode',
@@ -51,6 +52,7 @@ class JobController extends Controller
                     'j.deadline',
                     'j.createdAt',
                     'c.name as clientName',
+                    'pic.fullName as picName',
                 ])
                 ->when($canViewFee, fn ($builder) => $builder->selectSub(
                     fn ($query) => $query
@@ -89,7 +91,7 @@ class JobController extends Controller
         $registers = DB::table('notarial_registers as r')
             ->selectRaw("r.id, r.tracking_code as trackingCode,
                 CASE r.kind WHEN 'legalisasi' THEN 'Legalisasi' WHEN 'waarmerking' THEN 'Waarmerking' WHEN 'pekerjaan_lainnya' THEN r.work_type ELSE 'Keterangan Mengenai Hak Waris' END as title,
-                'TERCATAT' as status, NULL as priority, NULL as deadline, r.created_at as createdAt, NULL as clientName")
+                'TERCATAT' as status, NULL as priority, NULL as deadline, r.created_at as createdAt, NULL as clientName, NULL as picName")
             ->when($canViewFee, fn ($q) => $q->selectRaw('0 as feeTaskCount, 0 as filledFeeTaskCount'))
             ->selectRaw("CASE WHEN r.kind = 'pekerjaan_lainnya' THEN 'Pekerjaan Lainnya' ELSE 'Surat Notaris' END as category, 'notarial_register' as jobType, NULL as deedSignedDate,
                 r.kind as registerKind, CASE WHEN r.kind = 'keterangan_hak_waris' THEN r.decedent_names WHEN r.kind = 'pekerjaan_lainnya' THEN JSON_ARRAY(r.applicant_name) ELSE r.appearing_parties END as registerNames,
