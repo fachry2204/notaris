@@ -75,7 +75,7 @@ class PublicTrackingController extends Controller
                     'shareUrl' => \Illuminate\Support\Facades\URL::signedRoute('tracking.shared', ['type' => $table, 'id' => $job->id]),
                     'job' => [
                         ...(array) $job,
-                        'clientName' => $this->maskedName($job->clientName),
+                        'clientName' => $job->clientName ?: 'Client',
                         'category' => $category,
                     ],
                     'progress' => $progress,
@@ -105,7 +105,7 @@ class PublicTrackingController extends Controller
             $progress->push((object) ['statusBefore' => $job->status, 'statusAfter' => $job->status, 'createdAt' => $job->createdAt]);
         }
         return Inertia::render('Public/Tracking', [
-            'results' => [['shareUrl' => \Illuminate\Support\Facades\URL::signedRoute('tracking.shared', ['type' => $type, 'id' => $id]), 'job' => [...(array) $job, 'clientName' => $this->maskedName($job->clientName), 'category' => self::JOB_TABLES[$type]], 'progress' => $progress]],
+            'results' => [['shareUrl' => \Illuminate\Support\Facades\URL::signedRoute('tracking.shared', ['type' => $type, 'id' => $id]), 'job' => [...(array) $job, 'clientName' => $job->clientName ?: 'Client', 'category' => self::JOB_TABLES[$type]], 'progress' => $progress]],
             'searched' => true, 'query' => '', 'error' => null,
         ]);
     }
@@ -127,22 +127,6 @@ class PublicTrackingController extends Controller
             })
             ->pluck('id')
             ->values();
-    }
-
-    private function maskedName(?string $name): string
-    {
-        if (! $name) {
-            return 'Client';
-        }
-
-        return collect(preg_split('/\s+/', trim($name)))
-            ->filter()
-            ->map(function ($part) {
-                $first = Str::substr($part, 0, 1);
-
-                return $first.Str::repeat('•', max(2, Str::length($part) - 1));
-            })
-            ->join(' ');
     }
 
     private function foreignKey(string $table): string

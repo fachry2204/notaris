@@ -150,7 +150,7 @@ const deadlineLabel = (value?: string | null) => {
                     <div class="flex flex-col justify-between gap-2 rounded-2xl border border-[#d8c9aa] bg-[#fffdf8] px-5 py-4 shadow-lg sm:flex-row sm:items-center">
                         <div>
                             <p class="text-sm font-black text-slate-900">{{ results.length }} berkas ditemukan</p>
-                            <p class="mt-1 text-xs text-slate-500">Identitas client ditampilkan sebagian.</p>
+                            
                         </div>
                         <span class="w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">Data ditemukan</span>
                     </div>
@@ -161,7 +161,8 @@ const deadlineLabel = (value?: string | null) => {
                                 <div class="min-w-0">
                                     <code class="rounded-lg bg-[#ede2cd] px-2.5 py-1 text-xs font-black text-[#9a6b16]">{{ result.job.trackingCode }}</code>
                                     <h2 class="mt-3 text-xl font-black text-slate-950 sm:text-2xl">{{ result.job.title }}</h2>
-                                    <p class="mt-1 text-sm text-slate-500">{{ result.job.category }} · Client {{ result.job.clientName }}</p>
+                                    <p class="mt-1 text-sm text-slate-500">{{ result.job.category }}</p>
+                                    <p class="mt-2 text-xl font-black leading-snug text-slate-900 sm:text-2xl">Client: {{ result.job.clientName }}</p>
                                     <button v-if="result.shareUrl" type="button" @click="copyLink(result.shareUrl)" class="mt-3 rounded-lg border border-teal-300 bg-white px-3 py-2 text-xs font-bold text-teal-700">{{ copied === result.shareUrl ? 'Tautan disalin' : 'Salin tautan berkas' }}</button>
                                 </div>
                                 <span class="inline-flex w-fit items-center gap-2 rounded-full border px-4 py-2 text-xs font-black" :class="status(result.job.status).className">
