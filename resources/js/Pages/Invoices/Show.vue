@@ -42,6 +42,8 @@ const form = useForm({
     date: new Date().toISOString().slice(0, 10),
     description: "",
     paymentMethod: "",
+    taxType: "percent",
+    taxValue: "" as string | number,
     proofs: [] as File[],
 });
 const proofInput = ref<HTMLInputElement | null>(null);
@@ -465,7 +467,7 @@ const remove = () =>
                         form.post(`/dashboard/invoice/${invoice.id}/payment`, {
                             forceFormData: true,
                             onSuccess: () => {
-                                form.reset('amount', 'description', 'paymentMethod', 'proofs');
+                                form.reset('amount', 'description', 'paymentMethod', 'taxType', 'taxValue', 'proofs');
                                 proofError = '';
                                 if (proofInput) proofInput.value = '';
                                 showPaymentModal = false;
@@ -506,7 +508,17 @@ const remove = () =>
                         aria-label="Keterangan pembayaran"
                         placeholder="Keterangan"
                         class="mt-3 w-full rounded-xl border-slate-200"
-                    /><div class="mt-3 block text-sm font-bold">Bukti Pembayaran (opsional)
+                    /><div class="mt-3 block text-sm font-bold">Pajak dibayar (opsional)
+                        <div class="mt-1 flex gap-2">
+                            <input v-model="form.taxValue" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Nilai pajak" placeholder="Nilai pajak" class="min-w-0 flex-1 rounded-xl border-slate-200 font-normal" />
+                            <select v-model="form.taxType" aria-label="Satuan pajak" class="w-24 rounded-xl border-slate-200 font-normal">
+                                <option value="percent">%</option>
+                                <option value="rupiah">Rp</option>
+                            </select>
+                        </div>
+                        <span class="mt-1 block text-xs font-normal text-slate-500">Dicatat otomatis sebagai pengeluaran kategori Pajak di Keuangan. Pembayaran invoice tetap dicatat penuh.</span>
+                        <span v-if="form.errors.taxValue" class="block text-xs text-red-600">{{ form.errors.taxValue }}</span>
+                    </div><div class="mt-3 block text-sm font-bold">Bukti Pembayaran (opsional)
                         <input ref="proofInput" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="selectProofs" class="sr-only" tabindex="-1" />
                         <button type="button" @click="proofInput?.click()" :disabled="form.proofs.length >= 10" class="mt-2 inline-flex items-center gap-2 rounded-xl border border-teal-600 px-4 py-2 font-bold text-teal-700 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">
                             <Plus class="h-4 w-4" /> Tambah gambar

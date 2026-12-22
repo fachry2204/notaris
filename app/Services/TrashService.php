@@ -36,7 +36,7 @@ class TrashService
         // Invoice ikut dalam paket quotation agar dihapus dan dipulihkan sekaligus.
         'quotation' => [['quotation_item', 'quotationId'], ['quotation_publications', 'quotationId'], ['invoice', 'quotationId']],
         'invoice' => [['invoice_item', 'invoiceId'], ['financerecord', 'invoiceId']],
-        'financerecord' => [['payment_proofs', 'payment_id']],
+        'financerecord' => [['payment_proofs', 'payment_id'], ['expense', 'paymentId']],
         'user' => [['staff', 'userId'], ['payroll_profiles', 'user_id']],
         'staff' => [['attendance', 'staffId']],
         'payroll_periods' => [['payroll_items', 'payroll_period_id']],

@@ -338,19 +338,31 @@ class InvoiceController extends Controller
 
     public function payment(Request $r, string $id)
     {
-        $d = $r->validate(['amount' => 'required|numeric|min:1', 'date' => 'required|date', 'description' => 'nullable|string', 'paymentMethod' => 'required|in:Transfer,Cash', 'proofs' => 'nullable|array|max:10', 'proofs.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120']);
+        $d = $r->validate(['amount' => 'required|numeric|min:1', 'date' => 'required|date', 'description' => 'nullable|string', 'paymentMethod' => 'required|in:Transfer,Cash', 'proofs' => 'nullable|array|max:10', 'proofs.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120', 'taxType' => 'nullable|in:percent,rupiah', 'taxValue' => 'nullable|numeric|min:0']);
         $inv = DB::table('invoice')->where('id', $id)->first();
         abort_unless($inv, 404);
         abort_if($inv->status === 'Dibatalkan', 422, 'Invoice yang sudah dibatalkan tidak dapat menerima pembayaran.');
+        $isPercent = ($d['taxType'] ?? 'percent') === 'percent';
+        if ($isPercent && (float) ($d['taxValue'] ?? 0) > 100) {
+            throw ValidationException::withMessages(['taxValue' => 'Persentase pajak maksimal 100.']);
+        }
+        $tax = $isPercent ? round((float) $d['amount'] * (float) ($d['taxValue'] ?? 0) / 100, 2) : round((float) ($d['taxValue'] ?? 0), 2);
+        if ($tax >= (float) $d['amount']) {
+            throw ValidationException::withMessages(['taxValue' => 'Pajak harus lebih kecil dari nominal pembayaran.']);
+        }
         $alreadyPaid = (float) DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->sum('amount');
         abort_if($alreadyPaid + (float) $d['amount'] > (float) $inv->amount, 422, 'Nominal pembayaran melebihi sisa tagihan.');
         [$type,$jobId] = $this->invoiceJob($inv);
         $paths = [];
         try {
-        DB::transaction(function () use ($d, $id, $inv, $alreadyPaid, $type, $jobId, &$paths, $r) {
+        DB::transaction(function () use ($d, $id, $inv, $alreadyPaid, $type, $jobId, &$paths, $r, $tax, $isPercent) {
             $paymentSource = $type === 'quotation' ? [] : [$this->fk($type) => $jobId];
             $paymentId = 'FIN-'.Str::random(10);
             DB::table('financerecord')->insert(['id' => $paymentId, 'invoiceId' => $id, ...$paymentSource, 'type' => 'INCOME', 'amount' => $d['amount'], 'paymentMethod' => $d['paymentMethod'], 'description' => $d['description'] ?? 'Pembayaran invoice', 'date' => $d['date'], 'createdAt' => now()]);
+            if ($tax > 0) {
+                $percentText = $isPercent ? ' ('.rtrim(rtrim(number_format((float) $d['taxValue'], 2, ',', ''), '0'), ',').'%)' : '';
+                DB::table('expense')->insert(['id' => 'EXP-'.Str::lower(Str::random(12)), 'category' => 'Pajak', 'amount' => $tax, 'description' => 'Pajak pembayaran invoice '.$inv->invoiceNumber.$percentText, 'expenseDate' => $d['date'], 'paymentId' => $paymentId, 'createdAt' => now()]);
+            }
             foreach ($d['proofs'] ?? [] as $file) {
                 $path = $file->store('payment-proofs', 'local');
                 if (! $path) { throw new \RuntimeException('Gagal menyimpan bukti pembayaran.'); }
@@ -364,6 +376,7 @@ class InvoiceController extends Controller
                 ['field' => 'paymentDate', 'before' => null, 'after' => $d['date']],
                 ['field' => 'description', 'before' => null, 'after' => $d['description'] ?? null],
                 ['field' => 'proofCount', 'before' => null, 'after' => count($d['proofs'] ?? [])],
+                ...($tax > 0 ? [['field' => 'paymentTax', 'before' => null, 'after' => $tax]] : []),
                 ['field' => 'status', 'before' => $inv->status, 'after' => $isPaid ? 'Lunas' : 'DP Bayar'],
             ]);
             DB::table('invoice')->where('id', $id)->update(['status' => $isPaid ? 'Lunas' : 'DP Bayar', 'updatedAt' => now()]);
