@@ -135,6 +135,7 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                                 v-for="(j, i) in jobs.data"
                                 :key="j.id"
                                 class="border-t hover:bg-slate-50"
+                                :class="j.payStatus && j.payStatus !== 'LUNAS' ? 'unpaid-row' : ''"
                             >
                                 <td class="p-4 pl-6">
                                     {{ (jobs.from || 1) + i }}
@@ -143,6 +144,8 @@ const staffOptions = computed(() => [{ value: '', label: 'Semua Pegawai' }, ...(
                                 <td>{{ j.deed_number || '—' }}<p class="text-xs text-slate-500">{{ date(j.signed_date) }}</p></td>
                                 <td class="font-bold">
                                     {{ j.clientName || "-" }}
+                                    <span v-if="j.payStatus && j.payStatus !== 'LUNAS'" class="mt-1 block w-fit rounded-full px-2.5 py-0.5 text-[11px] font-black" :class="j.payStatus === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'">{{ j.payStatus === 'DP' ? 'Belum lunas (DP)' : 'Belum bayar' }}</span>
+                                    <span v-else-if="j.payStatus === 'LUNAS'" class="mt-1 block w-fit rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-700">Lunas</span>
                                 </td>
                                 <td>
                                     <Link

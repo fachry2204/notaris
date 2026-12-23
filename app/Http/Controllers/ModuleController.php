@@ -488,7 +488,7 @@ class ModuleController extends Controller
 
     private function jobs(Request $request)
     {
-        $parts = collect(['badan_hukum' => 'Badan Hukum/Usaha', 'non_badan_hukum' => 'Non Badan Hukum', 'ppat' => 'PPAT'])->map(fn ($category, $table) => DB::table($table.' as j')->leftJoin('client as c', 'c.id', '=', 'j.clientId')->leftJoin('user as u', 'u.id', '=', 'j.staffId')->select('j.id', 'j.trackingCode', 'j.title', 'j.status', 'j.invoiceStatus', 'j.saksi', 'j.createdAt', 'j.staffId', 'c.name as clientName', 'u.fullName as staffName')->selectRaw('? as category, ? as jobType', [$category, $table]));
+        $parts = collect(['badan_hukum' => 'Badan Hukum/Usaha', 'non_badan_hukum' => 'Non Badan Hukum', 'ppat' => 'PPAT'])->map(fn ($category, $table) => DB::table($table.' as j')->leftJoin('client as c', 'c.id', '=', 'j.clientId')->leftJoin('user as u', 'u.id', '=', 'j.staffId')->select('j.id', 'j.trackingCode', 'j.title', 'j.status', 'j.invoiceStatus', 'j.saksi', 'j.createdAt', 'j.staffId', 'c.name as clientName', 'u.fullName as staffName')->selectRaw('? as category, ? as jobType', [$category, $table])->selectRaw(\App\Support\JobPayment::sql($table)));
         $union = $parts->shift();
         foreach ($parts as $part) {
             $union->unionAll($part);

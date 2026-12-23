@@ -373,3 +373,7 @@ button.save-action svg { color: inherit; }
 /* Zebra: baris genap sedikit lebih gelap; hover tetap terlihat di atasnya. */
 .data-grid tbody tr:nth-child(even) > td { background-color: rgb(250 246 238 / 0.9); }
 .data-grid tbody tr:hover > td { background-color: rgb(244 236 220); }
+
+/* Klien belum bayar / belum lunas: baris diberi warna merah lembut. */
+.data-grid tbody tr.unpaid-row > td { background-color: rgb(254 242 242); }
+.data-grid tbody tr.unpaid-row:hover > td { background-color: rgb(254 226 226); }

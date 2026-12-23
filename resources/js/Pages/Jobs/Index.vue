@@ -253,7 +253,7 @@ const feeStatusInfo = (job: any) => {
                     <div class="mt-3 grid grid-cols-2 gap-2 text-xs opacity-90 border-t border-black/5 pt-3">
                         <div class="flex items-center gap-1.5 truncate">
                             <User class="h-3.5 w-3.5 shrink-0 opacity-60" />
-                            <span class="truncate font-semibold">{{ j.clientName || '-' }}<span v-if="j.picName" class="font-normal opacity-70"> · PIC: {{ j.picName }}</span></span>
+                            <span class="truncate font-semibold">{{ j.clientName || '-' }}<span v-if="j.payStatus && j.payStatus !== 'LUNAS'" class="ml-1.5 rounded-full px-2 py-0.5 text-[10px] font-black" :class="j.payStatus === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'">{{ j.payStatus === 'DP' ? 'Belum lunas' : 'Belum bayar' }}</span><span v-if="j.picName" class="font-normal opacity-70"> · PIC: {{ j.picName }}</span></span>
                         </div>
                         <div class="flex items-center gap-1.5 justify-end">
                             <Tag class="h-3.5 w-3.5 shrink-0 opacity-60" />
@@ -308,6 +308,7 @@ const feeStatusInfo = (job: any) => {
                                 v-for="j in jobs.data"
                                 :key="`${j.jobType}:${j.id}`"
                                 class="hover:bg-slate-50/80 transition-colors"
+                                :class="j.payStatus && j.payStatus !== 'LUNAS' ? 'unpaid-row' : ''"
                             >
                                 <td class="p-4 pl-6">
                                     <code class="font-black text-xs px-2 py-0.5 rounded bg-slate-100" :style="{ color: 'var(--primary)' }">
@@ -321,6 +322,8 @@ const feeStatusInfo = (job: any) => {
                                 </td>
                                 <td class="max-w-60 break-words font-medium text-slate-700">
                                     {{ j.clientName || '-' }}
+                                    <span v-if="j.payStatus && j.payStatus !== 'LUNAS'" class="mt-1 block w-fit rounded-full px-2.5 py-0.5 text-[11px] font-black" :class="j.payStatus === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-700'">{{ j.payStatus === 'DP' ? 'Belum lunas (DP)' : 'Belum bayar' }}</span>
+                                    <span v-else-if="j.payStatus === 'LUNAS'" class="mt-1 block w-fit rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-700">Lunas</span>
                                     <div v-if="j.picName" class="mt-0.5 text-xs font-semibold text-slate-500">PIC: {{ j.picName }}</div>
                                 </td>
                                 <td>
