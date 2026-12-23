@@ -18,7 +18,7 @@ class EmployeeSalaryController extends Controller
         $data = $request->validate(['search' => 'nullable|string|max:100']);
         $rows = DB::table('staff as s')->join('user as u', 'u.id', '=', 's.userId')
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')
-            ->where('s.payroll_enabled', true)->select('u.id', 'u.fullName', 'u.role', 'u.isActive', 'p.base_salary', 'p.allowance', 'p.bpjs_health', 'p.bpjs_employment')
+            ->where('s.payroll_enabled', true)->select('u.id', 'u.fullName', 'u.role', 'u.isActive', 'p.base_salary', 'p.allowance', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance')
             ->when($data['search'] ?? null, fn ($q, $term) => $q->where('u.fullName', 'like', '%'.$term.'%'))
             ->orderBy('u.fullName')->orderBy('u.id')->paginate(20)->withQueryString();
         return Inertia::render('Payroll/Salaries', ['rows' => $rows, 'search' => $data['search'] ?? '']);
@@ -41,6 +41,8 @@ class EmployeeSalaryController extends Controller
     {
         $this->authorizeSalary($request);
         $data = $request->validate([
+            'is_intern' => 'sometimes|boolean',
+            'meal_allowance' => 'nullable|integer|min:0|max:100000000',
             'base_salary' => 'required|integer|min:0|max:100000000000',
             'allowance' => 'required|integer|min:0|max:100000000000',
             'other_allowances' => 'present|array|max:50',
@@ -50,16 +52,24 @@ class EmployeeSalaryController extends Controller
             'bpjs_employment' => 'required|integer|min:0|max:100000000000',
             'reason' => 'required|string|min:3|max:1000',
         ]);
+        $data['is_intern'] = (bool) ($data['is_intern'] ?? false);
+        $data['meal_allowance'] = (int) ($data['meal_allowance'] ?? 0);
+        if ($data['is_intern']) {
+            // Magang hanya menerima uang makan per hari hadir: tanpa gaji pokok, tunjangan, dan BPJS.
+            $data = [...$data, 'base_salary' => 0, 'allowance' => 0, 'other_allowances' => [], 'bpjs_health' => 0, 'bpjs_employment' => 0];
+        } else {
+            $data['meal_allowance'] = 0;
+        }
         DB::transaction(function () use ($request, $id, $data) {
             $employee = DB::table('user as u')->join('staff as s', 's.userId', '=', 'u.id')->where('u.id', $id)->select('u.id')->lockForUpdate()->first();
             abort_unless($employee, 404);
             $old = DB::table('payroll_profiles')->where('user_id', $id)->first();
             $before = $old ? ['base_salary' => (int) $old->base_salary, 'allowance' => (int) $old->allowance,
                 'other_allowances' => json_decode($old->other_allowances ?: '[]', true) ?: [], 'bpjs_health' => (int) $old->bpjs_health,
-                'bpjs_employment' => (int) $old->bpjs_employment] : null;
+                'bpjs_employment' => (int) $old->bpjs_employment, 'is_intern' => (bool) $old->is_intern, 'meal_allowance' => (int) $old->meal_allowance] : null;
             $after = ['base_salary' => (int) $data['base_salary'], 'allowance' => (int) $data['allowance'],
                 'other_allowances' => array_map(fn ($a) => ['name' => trim($a['name']), 'amount' => (int) $a['amount']], $data['other_allowances']),
-                'bpjs_health' => (int) $data['bpjs_health'], 'bpjs_employment' => (int) $data['bpjs_employment']];
+                'bpjs_health' => (int) $data['bpjs_health'], 'bpjs_employment' => (int) $data['bpjs_employment'], 'is_intern' => (bool) $data['is_intern'], 'meal_allowance' => (int) $data['meal_allowance']];
             $changes = [];
             foreach ($after as $field => $value) if ($before === null || $before[$field] !== $value) $changes[] = ['field' => $field, 'before' => $before[$field] ?? null, 'after' => $value];
             if (! $changes) return;

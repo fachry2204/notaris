@@ -83,7 +83,7 @@ class PayrollController extends Controller
         $end = $start->copy()->endOfMonth();
         $employees = DB::table('user as u')->join('staff as s', 's.userId', '=', 'u.id')
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')->where('u.isActive', true)->where('s.payroll_enabled', true)
-            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment')->get();
+            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance')->get();
         if ($employees->isEmpty()) throw ValidationException::withMessages(['period' => 'Tidak ada pegawai aktif yang memiliki data pegawai.']);
         if ($employees->contains(fn ($employee) => $employee->base_salary === null)) {
             throw ValidationException::withMessages(['period' => 'Lengkapi gaji pokok seluruh pegawai aktif di Data Gaji Karyawan terlebih dahulu.']);
@@ -91,7 +91,7 @@ class PayrollController extends Controller
         $settings = $this->settingsData();
         $attendance = DB::table('attendance')->whereIn('staffId', $employees->pluck('staff_id'))
             ->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', $end->toDateString())->whereNotNull('checkIn')
-            ->orderBy('checkIn')->get(['staffId', 'date', 'checkIn'])->groupBy('staffId');
+            ->orderBy('checkIn')->get(['staffId', 'date', 'checkIn', 'checkOut'])->groupBy('staffId');
         $items = [];
         $acceptedOvertime = DB::table('overtime_requests')->whereIn('user_id', $employees->pluck('id'))
             ->where('status', 'APPROVED')->whereNotNull('end_at')
@@ -111,9 +111,13 @@ class PayrollController extends Controller
         foreach ($employees as $employee) {
             $employeeFees = $feeTasks->get($employee->id) ?? collect();
             $feeTotal = (int) round($employeeFees->sum('fee'));
-            $employeeOvertime = $employee->attendance_enabled ? ($acceptedOvertime->get($employee->id) ?? collect()) : collect();
+            // Magang: uang makan = hari hadir lengkap (masuk dan pulang) x nominal per hari; jam masuk bebas, tanpa potongan telat, lembur, atau BPJS.
+            $intern = (bool) $employee->is_intern;
+            $mealDays = $intern && $employee->attendance_enabled ? ($attendance->get($employee->staff_id) ?? collect())->filter(fn ($r) => $r->checkOut !== null)->unique(fn ($r) => substr((string) $r->date, 0, 10))->count() : 0;
+            $mealTotal = $mealDays * (int) $employee->meal_allowance;
+            $employeeOvertime = $employee->attendance_enabled && ! $intern ? ($acceptedOvertime->get($employee->id) ?? collect()) : collect();
             $details = [];
-            foreach (($employee->attendance_enabled ? ($attendance->get($employee->staff_id) ?? collect()) : collect())->unique(fn ($row) => substr((string) $row->date, 0, 10)) as $record) {
+            foreach (($employee->attendance_enabled && ! $intern ? ($attendance->get($employee->staff_id) ?? collect()) : collect())->unique(fn ($row) => substr((string) $row->date, 0, 10)) as $record) {
                 $actual = Carbon::parse($record->checkIn);
                 $scheduled = $actual->copy()->startOfDay()->setTimeFromTimeString($settings['start_time']);
                 $minutes = max(0, (int) floor($scheduled->diffInMinutes($actual, false)));
@@ -127,13 +131,13 @@ class PayrollController extends Controller
             }
             $deduction = array_sum(array_column($details, 'amount'));
             $otherAllowances = json_decode($employee->other_allowances ?: '[]', true) ?: [];
-            $totalAllowance = (int) $employee->allowance + array_sum(array_column($otherAllowances, 'amount'));
-            $bpjs = (int) $employee->bpjs_health + (int) $employee->bpjs_employment;
+            $totalAllowance = $intern ? $mealTotal : (int) $employee->allowance + array_sum(array_column($otherAllowances, 'amount'));
+            $bpjs = $intern ? 0 : (int) $employee->bpjs_health + (int) $employee->bpjs_employment;
             $gross = (int) $employee->base_salary + $totalAllowance + $feeTotal;
             if ($deduction + $bpjs > $gross) throw ValidationException::withMessages(['period' => 'Total potongan melebihi gaji kotor '.$employee->fullName.'. Periksa pengaturan payroll.']);
             $items[] = ['user_id' => $employee->id, 'employee_name' => $employee->fullName, 'base_salary' => $employee->base_salary,
                 'allowance' => $totalAllowance, 'late_deduction' => $deduction, 'other_deduction' => $bpjs,
-                'salary_details' => json_encode(['fixed_allowance' => (int) $employee->allowance, 'other_allowances' => $otherAllowances, 'bpjs_health' => (int) $employee->bpjs_health, 'bpjs_employment' => (int) $employee->bpjs_employment, 'accepted_overtime_minutes'=>(int)$employeeOvertime->sum('minutes'), 'accepted_overtime_details'=>$employeeOvertime->values()->all()]),
+                'salary_details' => json_encode(['intern' => $intern ? ['days' => $mealDays, 'per_day' => (int) $employee->meal_allowance] : null, 'fixed_allowance' => (int) $employee->allowance, 'other_allowances' => $otherAllowances, 'bpjs_health' => (int) $employee->bpjs_health, 'bpjs_employment' => (int) $employee->bpjs_employment, 'accepted_overtime_minutes'=>(int)$employeeOvertime->sum('minutes'), 'accepted_overtime_details'=>$employeeOvertime->values()->all()]),
                 'fee_total' => $feeTotal, 'fee_details' => json_encode($employeeFees->map(fn ($f) => ['task_id' => $f->id, 'task' => $f->customTask ?: $f->taskType, 'job' => $f->jobTitle, 'tracking_code' => $f->trackingCode, 'fee' => (int) round($f->fee)])->values()),
                 'net_salary' => $gross - $deduction - $bpjs, 'late_details' => json_encode($details), 'created_at' => now(), 'updated_at' => now()];
         }
