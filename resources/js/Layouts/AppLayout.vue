@@ -33,6 +33,7 @@ import {
     Wallet,
     LayoutGrid,
     ClipboardCheck,
+    SpellCheck,
 } from "@lucide/vue";
 
 defineProps<{ hideMobileHeader?: boolean; dashboardTheme?: boolean }>();
@@ -80,7 +81,7 @@ const role = computed(() => user.value?.role || "");
 // Ikon 3D berwarna untuk menu sidebar desktop, dipetakan dari label menu.
 const ICON3D_BY_LABEL: Record<string, string> = {
     'Dashboard': 'home', 'Statistik': 'chart', 'Quotation': 'file', 'Invoice': 'receipt', 'Keuangan': 'wallet',
-    'Data Client': 'users', 'Data Berkas': 'folder', 'Daftar Akta': 'book', 'Berkas Formulir': 'file', 'Tanda Terima': 'check', 'Payroll': 'coin', 'Data Pegawai': 'brief',
+    'Data Client': 'users', 'Data Berkas': 'folder', 'Daftar Akta': 'book', 'Berkas Formulir': 'file', 'Cek Typo': 'check', 'Tanda Terima': 'check', 'Payroll': 'coin', 'Data Pegawai': 'brief',
     'Data Tugas': 'check', 'Absensi': 'fp', 'Laporan Absensi': 'cal', 'Produktivitas': 'star', 'KPI Karyawan': 'chart',
     'Pengaturan': 'gear', 'Pengguna & Hak Akses': 'shield',
 };
@@ -160,6 +161,12 @@ const sections = [
                 "Berkas Formulir",
                 FileText,
                 "/dashboard/formulir",
+                ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
+            ],
+            [
+                "Cek Typo",
+                SpellCheck,
+                "/dashboard/cek-typo",
                 ["ADMINISTRATOR", "PIMPINAN", "STAFFADMIN", "SUPPORT_OFFICER"],
             ],
         ],

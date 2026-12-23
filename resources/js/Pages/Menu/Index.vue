@@ -31,6 +31,7 @@ const groups = [
         { label: "Daftar Akta", href: "/dashboard/akta", icon: "book", roles: STAFF },
         { label: "Tanda Terima", href: "/dashboard/tanda-terima", icon: "check", roles: STAFF },
         { label: "Berkas Formulir", href: "/dashboard/formulir", icon: "file", roles: ALL },
+        { label: "Cek Typo", href: "/dashboard/cek-typo", icon: "check", roles: ALL },
     ] },
     { title: "Pegawai", items: [
         { label: "Payroll", href: "/dashboard/payroll", icon: "coin", roles: MANAGER },

@@ -32,13 +32,26 @@ class DocumentSpellcheck
             throw ValidationException::withMessages(['file' => 'Berkas lebih dari 15 MB sehingga tidak dapat diperiksa.']);
         }
 
-        $extension = strtolower(pathinfo($fileName ?: $relative, PATHINFO_EXTENSION));
-        $content = (string) $disk->get($relative);
+        return $this->analyse((string) $disk->get($relative), $disk->path($relative), strtolower(pathinfo($fileName ?: $relative, PATHINFO_EXTENSION)));
+    }
+
+    /** Periksa berkas yang baru diunggah di menu Cek Typo; berkas tidak disimpan di server. */
+    public function checkUpload(\Illuminate\Http\UploadedFile $file): array
+    {
+        if ($file->getSize() > self::MAX_BYTES) {
+            throw ValidationException::withMessages(['file' => 'Berkas lebih dari 15 MB sehingga tidak dapat diperiksa.']);
+        }
+
+        return $this->analyse((string) file_get_contents($file->getRealPath()), $file->getRealPath(), strtolower($file->getClientOriginalExtension()));
+    }
+
+    private function analyse(string $content, string $localPath, string $extension): array
+    {
         if ($extension === 'pdf') {
             $file = ['mime' => 'application/pdf', 'data' => base64_encode($content)];
             $source = 'Dokumen PDF terlampir (beri nomor halaman pada setiap temuan).';
         } elseif ($extension === 'docx') {
-            $text = $this->docxText($disk->path($relative));
+            $text = $this->docxText($localPath);
             if (trim($text) === '') {
                 throw ValidationException::withMessages(['file' => 'Tidak ada teks yang dapat dibaca dari berkas Word ini.']);
             }
