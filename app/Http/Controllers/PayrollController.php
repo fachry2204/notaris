@@ -22,7 +22,7 @@ class PayrollController extends Controller
     {
         $value = DB::table('app_settings')->where('settings_key', self::SETTINGS)->value('settings_value');
         $data = json_decode($value ?: '{}', true);
-        return array_replace(['rules' => []], is_array($data) ? $data : [], array_intersect_key(app(\App\Services\AttendanceSettingsService::class)->read(), array_flip(['start_time','end_time','grace_minutes'])));
+        return array_replace(['rules' => [], 'overtime_rate' => 0], is_array($data) ? $data : [], array_intersect_key(app(\App\Services\AttendanceSettingsService::class)->read(), array_flip(['start_time','end_time','grace_minutes'])));
     }
 
     public function index(Request $request)
@@ -32,7 +32,7 @@ class PayrollController extends Controller
         $period = $data['period'] ?? now()->format('Y-m');
         $run = DB::table('payroll_periods')->where('period', $period)->first();
         $query = DB::table('payroll_items')->where('payroll_period_id', $run?->id ?? 0);
-        $totals = (clone $query)->selectRaw('COUNT(*) as employees, COALESCE(SUM(base_salary + allowance + fee_total),0) as gross, COALESCE(SUM(late_deduction + other_deduction),0) as deductions, COALESCE(SUM(net_salary),0) as net')->first();
+        $totals = (clone $query)->selectRaw('COUNT(*) as employees, COALESCE(SUM(base_salary + allowance + fee_total + overtime_pay),0) as gross, COALESCE(SUM(late_deduction + other_deduction),0) as deductions, COALESCE(SUM(net_salary),0) as net')->first();
         $items = $query->when($data['search'] ?? null, fn ($q, $v) => $q->where('employee_name', 'like', '%'.$v.'%'))
             ->orderBy('employee_name')->orderBy('id')->paginate(20)->withQueryString();
         return Inertia::render('Payroll/Index', [
@@ -54,6 +54,7 @@ class PayrollController extends Controller
         $data = $request->validate([
             'rules' => 'present|array|max:100', 'rules.*.from' => 'required|integer|min:1|max:1440',
             'rules.*.to' => 'nullable|integer|min:1|max:1440', 'rules.*.amount' => 'required|integer|min:0|max:1000000000',
+            'overtime_rate' => 'sometimes|integer|min:0|max:10000000',
         ]);
         $rules = collect($data['rules'])->sortBy('from')->values();
         $previousEnd = 0;
@@ -64,11 +65,11 @@ class PayrollController extends Controller
             }
             $previousEnd = $end ?? PHP_INT_MAX;
         }
-        DB::transaction(function () use ($rules) {
+        DB::transaction(function () use ($rules, $data) {
             $stored = json_decode(DB::table('app_settings')->where('settings_key', self::SETTINGS)->value('settings_value') ?: '{}', true) ?: [];
             DB::table('app_settings')->updateOrInsert(['settings_key' => self::SETTINGS], [
                 'id' => (string) (DB::table('app_settings')->where('settings_key', self::SETTINGS)->value('id') ?: Str::uuid()),
-                'settings_value' => json_encode([...$stored, 'rules' => $rules->all()]),
+                'settings_value' => json_encode([...$stored, 'rules' => $rules->all(), 'overtime_rate' => (int) ($data['overtime_rate'] ?? $stored['overtime_rate'] ?? 0)]),
                 'updated_at' => now(),
             ]);
         });
@@ -83,7 +84,7 @@ class PayrollController extends Controller
         $end = $start->copy()->endOfMonth();
         $employees = DB::table('user as u')->join('staff as s', 's.userId', '=', 'u.id')
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')->where('u.isActive', true)->where('s.payroll_enabled', true)
-            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance')->get();
+            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance', 'p.overtime_rate')->get();
         if ($employees->isEmpty()) throw ValidationException::withMessages(['period' => 'Tidak ada pegawai aktif yang memiliki data pegawai.']);
         if ($employees->contains(fn ($employee) => $employee->base_salary === null)) {
             throw ValidationException::withMessages(['period' => 'Lengkapi gaji pokok seluruh pegawai aktif di Data Gaji Karyawan terlebih dahulu.']);
@@ -133,12 +134,15 @@ class PayrollController extends Controller
             $otherAllowances = json_decode($employee->other_allowances ?: '[]', true) ?: [];
             $totalAllowance = $intern ? $mealTotal : (int) $employee->allowance + array_sum(array_column($otherAllowances, 'amount'));
             $bpjs = $intern ? 0 : (int) $employee->bpjs_health + (int) $employee->bpjs_employment;
-            $gross = (int) $employee->base_salary + $totalAllowance + $feeTotal;
+            // Uang lembur = menit lembur yang disetujui / 60 x tarif per jam (tarif pegawai, atau default Pengaturan Payroll).
+            $overtimeRate = (int) ($employee->overtime_rate ?? $settings['overtime_rate']);
+            $overtimePay = (int) floor((int) $employeeOvertime->sum('minutes') * $overtimeRate / 60);
+            $gross = (int) $employee->base_salary + $totalAllowance + $feeTotal + $overtimePay;
             if ($deduction + $bpjs > $gross) throw ValidationException::withMessages(['period' => 'Total potongan melebihi gaji kotor '.$employee->fullName.'. Periksa pengaturan payroll.']);
             $items[] = ['user_id' => $employee->id, 'employee_name' => $employee->fullName, 'base_salary' => $employee->base_salary,
                 'allowance' => $totalAllowance, 'late_deduction' => $deduction, 'other_deduction' => $bpjs,
-                'salary_details' => json_encode(['intern' => $intern ? ['days' => $mealDays, 'per_day' => (int) $employee->meal_allowance] : null, 'fixed_allowance' => (int) $employee->allowance, 'other_allowances' => $otherAllowances, 'bpjs_health' => (int) $employee->bpjs_health, 'bpjs_employment' => (int) $employee->bpjs_employment, 'accepted_overtime_minutes'=>(int)$employeeOvertime->sum('minutes'), 'accepted_overtime_details'=>$employeeOvertime->values()->all()]),
-                'fee_total' => $feeTotal, 'fee_details' => json_encode($employeeFees->map(fn ($f) => ['task_id' => $f->id, 'task' => $f->customTask ?: $f->taskType, 'job' => $f->jobTitle, 'tracking_code' => $f->trackingCode, 'fee' => (int) round($f->fee)])->values()),
+                'salary_details' => json_encode(['intern' => $intern ? ['days' => $mealDays, 'per_day' => (int) $employee->meal_allowance] : null, 'fixed_allowance' => (int) $employee->allowance, 'other_allowances' => $otherAllowances, 'bpjs_health' => (int) $employee->bpjs_health, 'bpjs_employment' => (int) $employee->bpjs_employment, 'overtime_rate' => $overtimeRate, 'accepted_overtime_minutes'=>(int)$employeeOvertime->sum('minutes'), 'accepted_overtime_details'=>$employeeOvertime->values()->all()]),
+                'fee_total' => $feeTotal, 'overtime_pay' => $overtimePay, 'fee_details' => json_encode($employeeFees->map(fn ($f) => ['task_id' => $f->id, 'task' => $f->customTask ?: $f->taskType, 'job' => $f->jobTitle, 'tracking_code' => $f->trackingCode, 'fee' => (int) round($f->fee)])->values()),
                 'net_salary' => $gross - $deduction - $bpjs, 'late_details' => json_encode($details), 'created_at' => now(), 'updated_at' => now()];
         }
         DB::transaction(function () use ($request, $data, $items) {

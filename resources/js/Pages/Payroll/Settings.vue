@@ -9,6 +9,7 @@ const page = usePage<any>();
 const props = defineProps<{ settings: any }>();
 const form = useForm({
     rules: props.settings.rules.map((r: any) => ({ from: r.from, to: r.to, amount: r.amount })),
+    overtime_rate: Number(props.settings.overtime_rate ?? 0),
 
 });
 const actual = ref('08:20');
@@ -39,6 +40,7 @@ const submit = () => form.put('/dashboard/payroll/settings');
         </section>
         <section class="panel"><h2><Calculator class="h-5 w-5 text-amber-600" /> Simulasi Potongan</h2><p class="muted mt-2 text-sm">Contoh perhitungan berdasarkan aturan yang sedang diisi.</p><label class="mt-5 block">Jam absen contoh<input v-model="actual" type="time" /></label><div class="summary mt-5"><span>Keterlambatan</span><strong>{{ simulation.late }} menit</strong></div><div class="summary mt-2"><span>Potongan</span><strong>{{ money(simulation.amount) }}</strong></div></section>
     </div>
+    <section class="panel"><h2><Clock class="h-5 w-5 text-amber-600" /> Uang Lembur</h2><p class="muted mt-2 text-sm">Tarif default per jam untuk semua pegawai. Uang lembur = menit lembur yang disetujui ÷ 60 × tarif. Isi 0 bila lembur tidak dibayar. Tarif khusus per pegawai bisa diatur di halaman Data Gaji pegawai tersebut.</p><label class="mt-4 block max-w-sm">Tarif lembur per jam (Rp)<CurrencyInput v-model="form.overtime_rate" empty-as="zero" /></label></section>
     <section class="panel"><h2>Data Gaji Karyawan</h2><p class="muted mt-2 text-sm">Kelola gaji, tunjangan, dan potongan BPJS pada halaman data gaji masing-masing pegawai.</p><Link href="/dashboard/payroll/salaries" class="secondary mt-4">Buka Data Gaji Karyawan</Link></section>
 </main>
 </AppLayout>
