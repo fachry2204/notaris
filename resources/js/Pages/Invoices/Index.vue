@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { recordCardClass } from "@/Utils/recordCard";
 import DataPagination from "@/Components/DataPagination.vue";
-import { Head, Link, router } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { ref } from "vue";
 import {
     CircleDollarSign,
@@ -18,6 +18,7 @@ import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import EmptyState from "@/Components/DesignSystem/EmptyState.vue";
 
+const canSeeMoney = ["ADMINISTRATOR", "PIMPINAN"].includes(usePage<any>().props.auth?.user?.role);
 const p = defineProps<{
     invoices: any;
     search: string;
@@ -81,7 +82,7 @@ const badgeStyle = (status: string) => {
     <AppLayout>
         <main class="mx-auto max-w-7xl space-y-6 p-3 sm:p-5">
             <!-- Header section -->
-            <PageHeader title="Invoice" section="Billing / Invoice" description="Kelola tagihan dan pembayaran client."><template #icon><Receipt class="h-6 w-6" /></template><template #actions><a href="/dashboard/reports/export" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm"><Download class="h-4 w-4" /> Export CSV</a><Link href="/dashboard/invoice/new" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md"><Plus class="h-4 w-4" /> Buat Invoice</Link></template></PageHeader>
+            <PageHeader title="Invoice" section="Billing / Invoice" description="Kelola tagihan dan pembayaran client."><template #icon><Receipt class="h-6 w-6" /></template><template #actions><a v-if="canSeeMoney" href="/dashboard/reports/export" class="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 shadow-sm"><Download class="h-4 w-4" /> Export CSV</a><Link href="/dashboard/invoice/new" class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white shadow-md"><Plus class="h-4 w-4" /> Buat Invoice</Link></template></PageHeader>
 
             <!-- Stats section -->
             <div v-if="stats" class="stat-grid-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
