@@ -12,7 +12,7 @@ class NormalizePhoneInput
     public function handle(Request $request, Closure $next)
     {
         if (! $request->isMethodSafe()) {
-            $input = $request->all();
+            $input = $request->input(); // input() tanpa berkas: all() memasukkan file unggahan ke input
             array_walk_recursive($input, function (&$value, $key) {
                 if (in_array($key, ['phone', 'clientPhone'], true) && is_string($value) && $value !== '') {
                     $value = Phone::normalize($value);

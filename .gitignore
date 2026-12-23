@@ -26,3 +26,11 @@ Thumbs.db
 
 # Berkas upload klien dan pegawai (data nyata, jangan masuk repo)
 /public/uploads/
+
+# Hasil uji, mockup, dan arsip lokal: jangan masuk repo
+/artifacts/
+/output/
+/tmp/
+/design/
+*.zip
+*.sql
