@@ -597,12 +597,15 @@ class ApplicationTest extends TestCase
         $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
         $this->assertSame('LUNAS', $created->invoiceStatus);
         $form = $this->withSession($session)->get('/dashboard/jobs/new?type=badan_hukum')->assertOk();
-        $this->assertTrue(collect($form->viewData('page')['props']['availableInvoices'])->contains('id', $invoiceId));
+        // Invoice yang sudah dipakai satu berkas tidak ditawarkan lagi dan ditolak bila dipilih berkas lain.
+        $this->assertFalse(collect($form->viewData('page')['props']['availableInvoices'])->contains('id', $invoiceId));
         $secondTitle = 'QA shared '.uniqid();
-        $this->withSession($session)->post('/dashboard/jobs', [...$job, 'title' => $secondTitle])->assertSessionHasNoErrors();
+        $this->withSession($session)->post('/dashboard/jobs', [...$job, 'title' => $secondTitle])->assertSessionHasErrors('sourceInvoiceId');
+        $this->assertDatabaseMissing('badan_hukum', ['title' => $secondTitle]);
+        $this->withSession($session)->post('/dashboard/jobs', [...$job, 'title' => $secondTitle, 'invoiceAction' => 'none', 'sourceInvoiceId' => null])->assertSessionHasNoErrors();
         $sharedJob = DB::table('badan_hukum')->where('title', $secondTitle)->first();
         $this->assertNotNull($sharedJob);
-        $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'sourceInvoiceId' => $invoiceId, 'invoiceStatus' => 'LUNAS']);
+        $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'sourceInvoiceId' => null]);
         $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
         $this->withSession($session)->put('/dashboard/invoice/'.$invoiceId, [
             'editReason' => 'Perbarui status pembayaran',
@@ -610,32 +613,33 @@ class ApplicationTest extends TestCase
             'items' => [['description' => 'Test', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 100000]],
         ])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('badan_hukum', ['id' => $created->id, 'invoiceStatus' => 'DP']);
-        $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'invoiceStatus' => 'DP']);
+        $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'sourceInvoiceId' => null]);
         $editTitle = 'QA shared edit '.uniqid();
         $editJobData = [...$job, 'title' => $editTitle, 'invoiceAction' => 'none', 'sourceInvoiceId' => null, 'description' => 'Perbarui invoice terkait'];
         $this->withSession($session)->post('/dashboard/jobs', $editJobData)->assertSessionHasNoErrors();
         $editJob = DB::table('badan_hukum')->where('title', $editTitle)->first();
-        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$editJob->id, [...$editJobData, 'invoiceAction' => 'existing', 'sourceInvoiceId' => $invoiceId])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('badan_hukum', ['id' => $editJob->id, 'sourceInvoiceId' => $invoiceId, 'invoiceStatus' => 'DP']);
+        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$editJob->id, [...$editJobData, 'invoiceAction' => 'existing', 'sourceInvoiceId' => $invoiceId])->assertSessionHasErrors('sourceInvoiceId');
+        $this->assertDatabaseHas('badan_hukum', ['id' => $editJob->id, 'sourceInvoiceId' => null]);
         $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
         $directTitle = 'QA direct invoice '.uniqid();
         $directData = [...$job, 'title' => $directTitle, 'invoiceAction' => 'none', 'sourceInvoiceId' => null];
         $this->withSession($session)->post('/dashboard/jobs', $directData)->assertSessionHasNoErrors();
         $directJob = DB::table('badan_hukum')->where('title', $directTitle)->first();
         $show = $this->withSession($session)->get('/dashboard/jobs/badan_hukum/'.$directJob->id)->assertOk();
-        $this->assertTrue(collect($show->viewData('page')['props']['availableInvoices'])->contains('id', $invoiceId));
-        $this->withSession($session)->post('/dashboard/jobs/badan_hukum/'.$directJob->id.'/invoice', ['invoiceId' => $invoiceId])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('badan_hukum', ['id' => $directJob->id, 'title' => $directTitle, 'sourceInvoiceId' => $invoiceId, 'invoiceStatus' => 'DP']);
-        $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
+        $this->assertFalse(collect($show->viewData('page')['props']['availableInvoices'])->contains('id', $invoiceId));
         $this->withSession($session)->post('/dashboard/jobs/badan_hukum/'.$directJob->id.'/invoice', ['invoiceId' => $invoiceId])->assertSessionHasErrors('invoiceId');
+        $this->assertDatabaseHas('badan_hukum', ['id' => $directJob->id, 'sourceInvoiceId' => null]);
+        $this->assertDatabaseHas('invoice', ['id' => $invoiceId, 'badanHukumId' => $created->id]);
         $this->withSession($session)->delete('/dashboard/invoice/'.$invoiceId, ['reason' => 'Uji pengembalian invoice'])->assertRedirect(route('invoices.index'));
         $this->assertDatabaseHas('badan_hukum', ['id' => $editJob->id, 'sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING']);
         $this->assertDatabaseHas('badan_hukum', ['id' => $sharedJob->id, 'sourceInvoiceId' => null, 'invoiceStatus' => 'PENDING']);
-        $newJob = [...$job, 'title' => 'QA new invoice '.uniqid(), 'invoiceAction' => 'new', 'sourceInvoiceId' => null];
+        $newJob = [...$job, 'title' => 'QA new invoice '.uniqid(), 'invoiceAction' => 'none', 'sourceInvoiceId' => null];
+        $this->withSession($session)->post('/dashboard/jobs', [...$newJob, 'title' => 'QA tolak invoice baru', 'invoiceAction' => 'new'])->assertSessionHasErrors('invoiceAction');
+        $this->assertDatabaseMissing('badan_hukum', ['title' => 'QA tolak invoice baru']);
         $response = $this->withSession($session)->post('/dashboard/jobs', $newJob)->assertSessionHasNoErrors();
         $createdNew = DB::table('badan_hukum')->where('title', $newJob['title'])->first();
         $this->assertNotNull($createdNew);
-        $response->assertRedirect(route('invoices.create', ['job' => $createdNew->id, 'type' => 'badan_hukum']));
+        $response->assertRedirect(route('jobs.index'));
         $anotherJob = [...$newJob, 'title' => 'QA created invoice '.uniqid()];
         $this->withSession($session)->post('/dashboard/jobs', $anotherJob)->assertSessionHasNoErrors();
         $invoiceJob = DB::table('badan_hukum')->where('title', $anotherJob['title'])->first();
@@ -652,7 +656,7 @@ class ApplicationTest extends TestCase
         $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$createdNew->id, $update)->assertSessionHasNoErrors()->assertRedirect(route('jobs.show', ['badan_hukum', $createdNew->id]));
         $this->assertDatabaseHas('invoice', ['id' => $invoiceTwo, 'badanHukumId' => $createdNew->id]);
         $this->assertDatabaseHas('badan_hukum', ['id' => $createdNew->id, 'sourceInvoiceId' => $invoiceTwo, 'invoiceStatus' => 'DP']);
-        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$createdNew->id, [...$update, 'invoiceAction' => 'new'])->assertSessionHasErrors('sourceInvoiceId');
+        $this->withSession($session)->put('/dashboard/jobs/badan_hukum/'.$createdNew->id, [...$update, 'invoiceAction' => 'new'])->assertSessionHasErrors('invoiceAction');
         $this->withSession($session)->post('/dashboard/invoice', ['jobId' => $createdNew->id, 'jobType' => 'badan_hukum', 'date' => today()->toDateString(), 'items' => [['description' => 'Test', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 100]]])->assertSessionHasErrors('jobId');
 
         // Ganti invoice: invoice buatan berkas ini tidak boleh dilepas; invoice dari quotation boleh diganti.

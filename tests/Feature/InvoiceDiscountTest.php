@@ -69,6 +69,13 @@ class InvoiceDiscountTest extends TestCase
         $this->assertEquals(5646663.75, (float) $invoice->amount);
     }
 
+    public function test_a_quotation_cannot_get_a_second_invoice(): void
+    {
+        $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload())->assertSessionHasNoErrors();
+        $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload())->assertSessionHasErrors('quotationId');
+        $this->assertSame(1, DB::table('invoice')->where('quotationId', 'inv-disc-q')->count());
+    }
+
     public function test_rupiah_tax_cannot_exceed_the_taxable_amount(): void
     {
         $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload(['taxAmount' => 99000000]))->assertSessionHasNoErrors();

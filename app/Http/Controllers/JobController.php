@@ -182,6 +182,7 @@ class JobController extends Controller
                 'sourceInvoiceId' => 'Invoice sumber tidak ditemukan.',
             ]);
         }
+        if ($sourceInvoiceId) $this->assertInvoiceFree($sourceInvoiceId);
         $founders = $data['founders'] ?? [];
         $employeeTasks = $data['employeeTasks'] ?? [];
         $sourcePicStaffId = $this->sourceStaffId((string) $sourceInvoiceId);
@@ -248,9 +249,6 @@ class JobController extends Controller
 
         $this->notifyManagers($request, 'job', 'Berkas baru didaftarkan', $this->actorName($request).' mendaftarkan berkas baru.', route('jobs.show', [$table, $id]));
 
-        if ($invoiceAction === 'new') {
-            return redirect()->route('invoices.create', ['job' => $id, 'type' => $table])->with('success', 'Berkas berhasil dibuat. Lengkapi invoice baru.');
-        }
         return redirect()->route('jobs.index')->with('success', 'Berkas berhasil dibuat.');
     }
 
@@ -349,7 +347,7 @@ class JobController extends Controller
             'employeeTasks' => $employeeTasks,
             'progress' => $progress,
             'invoiceHistory' => $invoiceHistory,
-            'availableInvoices' => $invoiceHistory->isEmpty() ? $this->availableInvoices() : collect(),
+            'availableInvoices' => $invoiceHistory->isEmpty() ? $this->availableInvoices($type, $id) : collect(),
         ]);
     }
 
@@ -366,6 +364,7 @@ class JobController extends Controller
                 throw ValidationException::withMessages(['invoiceId' => 'Berkas sudah memiliki invoice.']);
             }
             $invoice = $this->lockInvoice($data['invoiceId']);
+            $this->assertInvoiceFree($invoice->id, $type, $id, 'invoiceId');
             if (! $invoice->badanHukumId && ! $invoice->nonBadanHukumId && ! $invoice->ppatId) {
                 DB::table('invoice')->where('id', $invoice->id)->update([$foreignKey => $id, 'updatedAt' => now()]);
             }
@@ -585,7 +584,7 @@ class JobController extends Controller
         $linkedInvoice = DB::table('invoice')->where(fn ($query) => $query->where($foreignKey, $id)
             ->when($job->sourceInvoiceId ?? null, fn ($query, $source) => $query->orWhere('id', $source)))->first();
 
-        return Inertia::render('Jobs/Form', ['uploadLimit' => $this->uploadLimitBytes(), 'linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices(), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->orderBy('position_order')->orderBy('createdAt')->orderBy('id')->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
+        return Inertia::render('Jobs/Form', ['uploadLimit' => $this->uploadLimitBytes(), 'linkedInvoice' => $linkedInvoice ? (object) ['id' => $linkedInvoice->id, 'invoiceNumber' => $linkedInvoice->invoiceNumber, 'status' => $linkedInvoice->status] : null, 'availableInvoices' => $this->availableInvoices($type, $id), 'job' => [...(array) $job, 'jobType' => $type], 'founders' => DB::table('founder')->where($foreignKey, $id)->orderBy('position_order')->orderBy('createdAt')->orderBy('id')->get(), 'attachments' => DB::table('attachment')->where($foreignKey, $id)->orderBy('createdAt')->get(), 'employeeTasks' => $employeeTasks, 'clients' => DB::table('client')->select('id', 'name', 'phone')->orderBy('name')->get(), 'staff' => DB::table('user')->select('id', 'fullName', 'role')->where('isActive', true)->orderBy('fullName')->get()]);
     }
 
     public function update(Request $request, string $type, string $id)
@@ -648,6 +647,7 @@ class JobController extends Controller
             $invoice = null;
             if ($invoiceAction === 'existing' || $invoiceAction === 'change') {
                 $invoice = $this->lockInvoice($sourceInvoiceId);
+                $this->assertInvoiceFree($invoice->id, $type, $id);
                 if (! $invoice->badanHukumId && ! $invoice->nonBadanHukumId && ! $invoice->ppatId) {
                     DB::table('invoice')->where('id', $invoice->id)->update([$fk => $id, 'updatedAt' => now()]);
                 }
@@ -733,9 +733,6 @@ class JobController extends Controller
 
         $this->notifyManagers($request, 'job', 'Berkas diperbarui', $this->actorName($request).' memperbarui berkas '.$old->trackingCode, route('jobs.show', [$type, $id]));
 
-        if ($invoiceAction === 'new') {
-            return redirect()->route('invoices.create', ['job' => $id, 'type' => $type])->with('success', 'Berkas diperbarui. Lengkapi invoice baru.');
-        }
         return redirect()->route('jobs.show', [$type, $id])->with('success', 'Berkas diperbarui.');
     }
 
@@ -799,7 +796,7 @@ class JobController extends Controller
 
     private function validated(Request $r, bool $creating = true): array
     {
-        return $r->validate(['jobType' => [$creating ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::TABLES))], 'sourceInvoiceId' => 'nullable|string|exists:invoice,id', 'invoiceAction' => 'nullable|in:none,existing,new,change', 'clientId' => 'required|string', 'staffId' => 'nullable|string', 'title' => 'required|string|max:255', 'type' => 'required|string|max:255', 'pengurusanUntuk' => 'nullable|string|max:255', 'companyName' => 'nullable|string|max:255', 'status' => 'required|in:PENDING,PROSES,REVISI,REVISI_PROSES,VERIFIKASI,SELESAI,CANCELLED', 'priority' => 'required|in:LOW,MEDIUM,HIGH,URGENT', 'deadline' => 'nullable|date', 'tanggalMasuk' => 'nullable|date', 'saksi' => 'nullable|string|max:255', 'notes' => 'nullable|string', 'founders' => 'nullable|array', 'founders.*.name' => 'nullable|string', 'founders.*.position' => 'nullable|string|max:255', 'founders.*.phone' => 'nullable|string', 'founders.*.email' => 'nullable|email', 'employeeTasks' => 'nullable|array|max:25', 'employeeTasks.*.id' => 'nullable|string', 'employeeTasks.*.userId' => 'required|string|exists:user,id', 'employeeTasks.*.taskType' => 'required|in:PIC,Saksi,NPWP,NIB,PBB,Lainnya', 'employeeTasks.*.customTask' => 'nullable|string|max:255|required_if:employeeTasks.*.taskType,Lainnya', 'employeeTasks.*.fee' => 'nullable|numeric|min:0', 'attachments' => 'nullable|array', 'attachments.*' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp,gif,txt,csv,zip|max:102400', 'attachmentDescriptions' => 'nullable|array', 'attachmentDescriptions.*' => 'nullable|string|max:500', 'attachmentDeposits' => 'nullable|array', 'attachmentDeposits.*' => 'boolean', 'savedAttachmentDeposits' => 'nullable|array', 'savedAttachmentDeposits.*' => 'boolean']);
+        return $r->validate(['jobType' => [$creating ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::TABLES))], 'sourceInvoiceId' => 'nullable|string|exists:invoice,id', 'invoiceAction' => 'nullable|in:none,existing,change', 'clientId' => 'required|string', 'staffId' => 'nullable|string', 'title' => 'required|string|max:255', 'type' => 'required|string|max:255', 'pengurusanUntuk' => 'nullable|string|max:255', 'companyName' => 'nullable|string|max:255', 'status' => 'required|in:PENDING,PROSES,REVISI,REVISI_PROSES,VERIFIKASI,SELESAI,CANCELLED', 'priority' => 'required|in:LOW,MEDIUM,HIGH,URGENT', 'deadline' => 'nullable|date', 'tanggalMasuk' => 'nullable|date', 'saksi' => 'nullable|string|max:255', 'notes' => 'nullable|string', 'founders' => 'nullable|array', 'founders.*.name' => 'nullable|string', 'founders.*.position' => 'nullable|string|max:255', 'founders.*.phone' => 'nullable|string', 'founders.*.email' => 'nullable|email', 'employeeTasks' => 'nullable|array|max:25', 'employeeTasks.*.id' => 'nullable|string', 'employeeTasks.*.userId' => 'required|string|exists:user,id', 'employeeTasks.*.taskType' => 'required|in:PIC,Saksi,NPWP,NIB,PBB,Lainnya', 'employeeTasks.*.customTask' => 'nullable|string|max:255|required_if:employeeTasks.*.taskType,Lainnya', 'employeeTasks.*.fee' => 'nullable|numeric|min:0', 'attachments' => 'nullable|array', 'attachments.*' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,webp,gif,txt,csv,zip|max:102400', 'attachmentDescriptions' => 'nullable|array', 'attachmentDescriptions.*' => 'nullable|string|max:500', 'attachmentDeposits' => 'nullable|array', 'attachmentDeposits.*' => 'boolean', 'savedAttachmentDeposits' => 'nullable|array', 'savedAttachmentDeposits.*' => 'boolean']);
     }
 
     private function taskPicStaffId(array $employeeTasks): ?string
@@ -917,9 +914,32 @@ class JobController extends Controller
         return $fallback;
     }
 
-    private function availableInvoices()
+    /** Id invoice yang sudah dipakai berkas lain (selain berkas yang sedang diedit). */
+    private function takenInvoiceIds(?string $exceptType = null, ?string $exceptId = null): \Illuminate\Support\Collection
     {
-        return DB::table('invoice as i')
+        $ids = collect();
+        foreach (array_keys(self::TABLES) as $table) {
+            $fk = $this->foreignKey($table);
+            $skip = $table === $exceptType ? $exceptId : null;
+            $ids = $ids->merge(DB::table($table)->whereNotNull('sourceInvoiceId')->when($skip, fn ($q) => $q->where('id', '!=', $skip))->pluck('sourceInvoiceId'))
+                ->merge(DB::table('invoice')->whereNotNull($fk)->when($skip, fn ($q) => $q->where($fk, '!=', $skip))->pluck('id'));
+        }
+
+        return $ids->unique()->values();
+    }
+
+    private function assertInvoiceFree(string $invoiceId, ?string $exceptType = null, ?string $exceptId = null, string $field = 'sourceInvoiceId'): void
+    {
+        if ($this->takenInvoiceIds($exceptType, $exceptId)->contains($invoiceId)) {
+            throw ValidationException::withMessages([$field => 'Invoice ini sudah dipakai berkas lain. Pilih invoice yang belum terhubung ke berkas.']);
+        }
+    }
+
+    private function availableInvoices(?string $exceptType = null, ?string $exceptId = null)
+    {
+        $taken = $this->takenInvoiceIds($exceptType, $exceptId)->all();
+
+        return DB::table('invoice as i')->whereNotIn('i.id', $taken)
             ->leftJoin('quotation as q', 'q.id', '=', 'i.quotationId')
             ->leftJoin('badan_hukum as bh', 'bh.id', '=', 'i.badanHukumId')
             ->leftJoin('non_badan_hukum as nb', 'nb.id', '=', 'i.nonBadanHukumId')
