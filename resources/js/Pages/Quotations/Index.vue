@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { recordCardClass } from "@/Utils/recordCard";
 import DataPagination from "@/Components/DataPagination.vue";
-import { Head, Link, router } from "@inertiajs/vue3";
-import { onBeforeUnmount, ref, watch } from "vue";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
     BadgeCheck,
     CircleDollarSign,
@@ -19,6 +19,7 @@ import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import EmptyState from "@/Components/DesignSystem/EmptyState.vue";
 
+const canSeeMoney = ["ADMINISTRATOR", "PIMPINAN"].includes(usePage<any>().props.auth?.user?.role);
 const props = defineProps<{
     quotations: any;
     search: string;
@@ -128,11 +129,11 @@ const badgeStyle = (status: string) => {
                             value: stats.approved,
                             icon: BadgeCheck,
                         },
-                        {
+                        ...(canSeeMoney ? [{
                             label: 'Nilai Disetujui', group: 'approved',
                             value: money(stats.value),
                             icon: CircleDollarSign,
-                        },
+                        }] : []),
                     ]"
                     :key="card.label" :label="card.label" :value="card.value" :icon="card.icon" interactive :selected="selectedGroup === card.group && !selectedStatus" @activate="selectedStatus = ''; selectedGroup = card.group; filter()" />
             </section>

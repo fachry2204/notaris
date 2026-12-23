@@ -55,7 +55,8 @@ class QuotationController extends Controller
                 'total' => DB::table('quotation')->count(),
                 'pending' => DB::table('quotation')->whereIn('status', ['Draft', 'Diterbitkan', 'Dikirim'])->count(),
                 'approved' => DB::table('quotation')->whereIn('status', ['Disetujui', 'Invoice Terbuat'])->count(),
-                'value' => DB::table('quotation')->whereIn('status', ['Disetujui', 'Invoice Terbuat'])->sum('grandTotal'),
+                // Nilai uang hanya untuk Admin/Pimpinan; pegawai tidak menerimanya sama sekali.
+                'value' => in_array(strtoupper((string) $request->session()->get('auth_user.role', '')), ['ADMINISTRATOR', 'PIMPINAN'], true) ? DB::table('quotation')->whereIn('status', ['Disetujui', 'Invoice Terbuat'])->sum('grandTotal') : null,
             ],
         ]);
     }
