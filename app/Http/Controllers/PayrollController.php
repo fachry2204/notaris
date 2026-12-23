@@ -111,11 +111,11 @@ class PayrollController extends Controller
         foreach ($employees as $employee) {
             $employeeFees = $feeTasks->get($employee->id) ?? collect();
             $feeTotal = (int) round($employeeFees->sum('fee'));
-            // Magang: uang makan = hari hadir lengkap (masuk dan pulang) x nominal per hari; jam masuk bebas, tanpa potongan telat, lembur, atau BPJS.
+            // Magang: uang makan = hari hadir lengkap (masuk dan pulang) x nominal per hari; jam masuk bebas, tanpa potongan telat atau BPJS; lembur diterima tetap dicatat seperti pegawai lain.
             $intern = (bool) $employee->is_intern;
             $mealDays = $intern && $employee->attendance_enabled ? ($attendance->get($employee->staff_id) ?? collect())->filter(fn ($r) => $r->checkOut !== null)->unique(fn ($r) => substr((string) $r->date, 0, 10))->count() : 0;
             $mealTotal = $mealDays * (int) $employee->meal_allowance;
-            $employeeOvertime = $employee->attendance_enabled && ! $intern ? ($acceptedOvertime->get($employee->id) ?? collect()) : collect();
+            $employeeOvertime = $employee->attendance_enabled ? ($acceptedOvertime->get($employee->id) ?? collect()) : collect();
             $details = [];
             foreach (($employee->attendance_enabled && ! $intern ? ($attendance->get($employee->staff_id) ?? collect()) : collect())->unique(fn ($row) => substr((string) $row->date, 0, 10)) as $record) {
                 $actual = Carbon::parse($record->checkIn);

@@ -29,6 +29,7 @@ class PayrollInternTest extends TestCase
         foreach ([['2020-05-04', '08:00', '17:00'], ['2020-05-05', '13:30', '18:00'], ['2020-05-06', '08:00', null]] as $i => [$date, $in, $out]) {
             DB::table('attendance')->insert(['id' => 'in-att-'.$i, 'staffId' => 'in-staff', 'date' => $date, 'checkIn' => "$date $in:00", 'checkOut' => $out ? "$date $out:00" : null, 'createdAt' => now(), 'updatedAt' => now()]);
         }
+        DB::table('overtime_requests')->insert(['user_id' => 'in-user', 'date' => '2020-05-04', 'start_at' => '2020-05-04 17:00:00', 'end_at' => '2020-05-04 19:00:00', 'minutes' => 120, 'reason' => 'Uji', 'status' => 'APPROVED', 'created_at' => now(), 'updated_at' => now()]);
         $this->withSession($this->admin())->post('/dashboard/payroll', ['period' => '2020-05'])->assertSessionHasNoErrors();
         $item = DB::table('payroll_items')->where('user_id', 'in-user')->first();
 
@@ -38,5 +39,6 @@ class PayrollInternTest extends TestCase
         $this->assertSame(0, (int) $item->other_deduction);
         $this->assertSame(50000, (int) $item->net_salary);
         $this->assertSame(2, json_decode($item->salary_details, true)['intern']['days']);
+        $this->assertSame(120, (int) json_decode($item->salary_details, true)['accepted_overtime_minutes']);   // lembur tetap dicatat
     }
 }
