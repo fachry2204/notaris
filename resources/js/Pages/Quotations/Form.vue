@@ -19,6 +19,7 @@ import NjopReceipt from "@/Components/NjopReceipt.vue";
 import DocumentTermsField from "@/Components/DocumentTermsField.vue";
 import { readTaxEstimate, updateTaxEstimate, updateNjopReceipt } from "@/Utils/taxEstimate";
 import CurrencyInput from '@/Components/CurrencyInput.vue';
+import ModeToggle from "@/Components/ModeToggle.vue";
 
 const props = defineProps<{
     quotation: any | null;
@@ -47,6 +48,11 @@ function addNjopReceipt() {
     showNjopReceipt.value = true;
 }
 const dateValue = (date: Date) => date.toISOString().slice(0, 10);
+// Dokumen yang pajaknya dulu diisi nominal dibuka dalam mode Rp, supaya angkanya tidak bergeser karena pembulatan persen.
+const taxSource: any = props.quotation;
+const taxStored = Number(taxSource?.taxAmount || 0);
+const taxableAtLoad = Math.max(0, Number(taxSource?.subtotal || 0) - Number(taxSource?.discount || 0));
+const startInAmount = taxStored > 0 && Math.abs(taxableAtLoad * Number(taxSource?.taxPercent || 0) / 100 - taxStored) >= 0.5;
 const form = useForm({
     editReason: "",
     clientMode: props.quotation?.clientId ? "existing" : "new",
@@ -62,7 +68,9 @@ const form = useForm({
     validUntil: props.quotation?.validUntil?.slice(0, 10) || null,
     status: props.quotation?.status || "Draft",
     discount: Number(props.quotation?.discount || 0),
+    discountPercent: null as number | null,
     taxPercent: Number(props.quotation?.taxPercent || 0),
+    taxAmount: (startInAmount ? taxStored : null) as number | null,
     notes: (props.quotation?.notes ?? "").replace(/^Kwitansi(?=\s*: Rp )/gm, "Nilai Transaksi"),
     terms: props.quotation
         ? props.quotation.terms ?? ""
@@ -96,14 +104,37 @@ const subtotal = computed(() =>
         0,
     ),
 );
-const discount = computed(() =>
-    Math.min(Number(form.discount || 0), subtotal.value),
-);
-const tax = computed(
-    () =>
-        Math.max(0, subtotal.value - discount.value) *
-        (Number(form.taxPercent || 0) / 100),
-);
+const discountMode = ref<'percent' | 'amount'>('amount');
+const discount = computed(() => discountMode.value === 'percent'
+    ? Math.round(subtotal.value * Math.min(100, Math.max(0, Number(form.discountPercent || 0))) / 100 * 100) / 100
+    : Math.min(Number(form.discount || 0), subtotal.value));
+const discountPercentShown = computed(() => discountMode.value === 'percent'
+    ? Number(form.discountPercent || 0)
+    : (subtotal.value > 0 ? Math.round(discount.value / subtotal.value * 1000000) / 10000 : 0));
+const setDiscountMode = (mode: 'percent' | 'amount') => {
+    if (mode === discountMode.value) return;
+    if (mode === 'percent') form.discountPercent = discountPercentShown.value;
+    else form.discount = discount.value;
+    discountMode.value = mode;
+};
+const taxMode = ref<'percent' | 'amount'>(startInAmount ? 'amount' : 'percent');
+const tax = computed(() => {
+    const taxable = Math.max(0, subtotal.value - discount.value);
+    if (taxMode.value === 'amount') return Math.min(Math.max(0, Number(form.taxAmount || 0)), taxable);
+    return taxable * (Number(form.taxPercent || 0) / 100);
+});
+const taxPercentShown = computed(() => {
+    const taxable = Math.max(0, subtotal.value - discount.value);
+    return taxMode.value === 'amount' ? (taxable > 0 ? Math.round(tax.value / taxable * 1000000) / 10000 : 0) : Number(form.taxPercent || 0);
+});
+// Pindah mode membawa nilai yang sedang berlaku, jadi tidak perlu menghitung ulang manual.
+const setTaxMode = (mode: 'percent' | 'amount') => {
+    if (mode === taxMode.value) return;
+    if (mode === 'amount') form.taxAmount = tax.value;
+    else form.taxPercent = taxPercentShown.value;
+    taxMode.value = mode;
+};
+form.transform((data) => ({ ...data, taxAmount: taxMode.value === 'amount' ? data.taxAmount : null, discountPercent: discountMode.value === 'percent' ? data.discountPercent : null }));
 const grandTotal = computed(
     () => Math.max(0, subtotal.value - discount.value) + tax.value,
 );
@@ -483,36 +514,49 @@ const picOptions = computed(() => (props.staff || []).map((person: any) => ({ va
                                 <span class="text-slate-500">Subtotal</span>
                                 <b>{{ money(subtotal) }}</b>
                             </div>
-                            <label
-                                class="grid grid-cols-[1fr_150px] items-center gap-3"
-                            >
-                                <span class="text-sm text-slate-500"
-                                    >Diskon</span
-                                >
+                            <div class="grid grid-cols-[1fr_150px] items-center gap-3">
+                                <span class="flex items-center gap-2 text-sm text-slate-500">Diskon <ModeToggle :model-value="discountMode" label="Jenis diskon" @update:model-value="setDiscountMode" /></span>
+                                <input
+                                    v-if="discountMode === 'percent'"
+                                    v-model.number="form.discountPercent"
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.0001"
+                                    class="h-10 rounded-xl border-slate-200 text-right text-sm font-bold"
+                                    aria-label="Persen diskon"
+                                />
                                 <CurrencyInput
+                                    v-else
                                     v-model="form.discount"
                                     empty-as="zero"
                                     :max="subtotal"
                                     class="h-10 rounded-xl border-slate-200 text-right text-sm font-bold"
+                                    aria-label="Nominal diskon"
                                 />
-                            </label>
-                            <label
-                                class="grid grid-cols-[1fr_100px] items-center gap-3"
-                            >
-                                <span class="text-sm text-slate-500"
-                                    >Pajak (%)</span
-                                >
+                            </div>
+                            <div class="grid grid-cols-[1fr_150px] items-center gap-3">
+                                <span class="flex items-center gap-2 text-sm text-slate-500">Pajak <ModeToggle :model-value="taxMode" label="Jenis pajak" @update:model-value="setTaxMode" /></span>
+                                <CurrencyInput
+                                    v-if="taxMode === 'amount'"
+                                    v-model="form.taxAmount"
+                                    empty-as="zero"
+                                    class="h-10 rounded-xl border-slate-200 text-right text-sm font-bold"
+                                    aria-label="Nominal pajak"
+                                />
                                 <input
+                                    v-else
                                     v-model.number="form.taxPercent"
                                     type="number"
                                     min="0"
                                     max="100"
-                                    step="0.01"
+                                    step="0.0001"
                                     class="h-10 rounded-xl border-slate-200 text-right text-sm font-bold"
+                                    aria-label="Persen pajak"
                                 />
-                            </label>
+                            </div>
                             <div class="flex justify-between text-sm">
-                                <span class="text-slate-500">Nilai Pajak</span>
+                                <span class="text-slate-500">Nilai Pajak ({{ taxPercentShown }}%)</span>
                                 <b>{{ money(tax) }}</b>
                             </div>
                             <div

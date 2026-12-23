@@ -792,6 +792,23 @@ class ApplicationTest extends TestCase
         $this->assertDatabaseHas('quotation_item', ['quotationId' => $quotation->id, 'description' => 'Jasa Pendirian PT']);
     }
 
+    public function test_quotation_tax_can_be_a_rupiah_amount(): void
+    {
+        $account = DB::table('admin')->where('role', 'ADMINISTRATOR')->where('isActive', true)->first();
+        $picUserId = DB::table('user')->where('isActive', true)->value('id');
+        if (! $account || ! $picUserId || ! Schema::hasTable('quotation')) $this->markTestSkipped('Data pengujian belum tersedia.');
+        $subject = 'QA Pajak Nominal '.uniqid();
+        $this->withSession(['auth_user' => ['id' => $account->id, 'username' => $account->username, 'fullName' => $account->fullName, 'email' => $account->email, 'role' => 'ADMINISTRATOR', 'source' => 'admin']])->post('/dashboard/quotation', [
+            'clientMode' => 'new', 'clientName' => 'PT Pajak Nominal', 'picUserId' => $picUserId, 'subject' => $subject, 'quotationDate' => today()->toDateString(),
+            'status' => 'Draft', 'discount' => 0, 'taxAmount' => 220000,
+            'items' => [['description' => 'Jasa', 'quantity' => 1, 'unit' => 'paket', 'unitPrice' => 2000000]],
+        ])->assertSessionHasNoErrors();
+        $quotation = DB::table('quotation')->where('subject', $subject)->first();
+        $this->assertEquals(220000, $quotation->taxAmount);
+        $this->assertEquals(11, $quotation->taxPercent);
+        $this->assertEquals(2220000, $quotation->grandTotal);
+    }
+
     public function test_quotation_can_use_an_existing_client(): void
     {
         config(['app.url' => 'http://localhost']);

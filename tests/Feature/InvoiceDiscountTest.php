@@ -36,7 +36,7 @@ class InvoiceDiscountTest extends TestCase
     public function test_invoice_form_from_quotation_carries_discount_and_tax(): void
     {
         $this->withSession($this->admin())->get('/dashboard/invoice/new?quotation=inv-disc-q')
-            ->assertInertia(fn (Assert $page) => $page->where('sourceQuotation.discount', '1050000.00')->where('sourceQuotation.taxPercent', '10.00'));
+            ->assertInertia(fn (Assert $page) => $page->where('sourceQuotation.discount', '1050000.00')->where('sourceQuotation.taxPercent', '10.0000'));
     }
 
     public function test_invoice_total_is_subtotal_minus_discount_plus_tax(): void
@@ -48,6 +48,33 @@ class InvoiceDiscountTest extends TestCase
         $this->assertEquals(10, $invoice->taxPercent);
         $this->assertEquals(495000, $invoice->taxAmount);
         $this->assertEquals(5445000, $invoice->amount);
+    }
+
+    public function test_tax_can_be_entered_as_a_rupiah_amount_and_the_percent_is_derived(): void
+    {
+        $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload(['discount' => 1000000, 'taxAmount' => 550000]))->assertSessionHasNoErrors();
+        $invoice = DB::table('invoice')->where('quotationId', 'inv-disc-q')->first();
+        $this->assertEquals(550000, $invoice->taxAmount);
+        $this->assertEquals(11, $invoice->taxPercent);   // 550.000 dari 5.000.000
+        $this->assertEquals(5550000, $invoice->amount);
+    }
+
+    public function test_discount_as_percent_and_tax_percent_with_four_decimals(): void
+    {
+        $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload(['discountPercent' => 12.5, 'taxPercent' => 7.5555]))->assertSessionHasNoErrors();
+        $invoice = DB::table('invoice')->where('quotationId', 'inv-disc-q')->first();
+        $this->assertEquals(750000, $invoice->discount);          // 12,5% dari 6.000.000
+        $this->assertEquals(7.5555, (float) $invoice->taxPercent); // 4 desimal tersimpan utuh
+        $this->assertEquals(396663.75, (float) $invoice->taxAmount);
+        $this->assertEquals(5646663.75, (float) $invoice->amount);
+    }
+
+    public function test_rupiah_tax_cannot_exceed_the_taxable_amount(): void
+    {
+        $this->withSession($this->admin())->post('/dashboard/invoice', $this->payload(['taxAmount' => 99000000]))->assertSessionHasNoErrors();
+        $invoice = DB::table('invoice')->where('quotationId', 'inv-disc-q')->first();
+        $this->assertEquals(6000000, $invoice->taxAmount);
+        $this->assertEquals(100, $invoice->taxPercent);
     }
 
     public function test_discount_cannot_exceed_subtotal_and_down_payment_is_checked_against_the_discounted_total(): void

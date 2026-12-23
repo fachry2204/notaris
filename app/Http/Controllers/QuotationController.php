@@ -307,7 +307,9 @@ class QuotationController extends Controller
             'validUntil' => 'nullable|date',
             'status' => 'required|in:'.implode(',', self::STATUSES),
             'discount' => 'nullable|numeric|min:0',
+            'discountPercent' => 'nullable|numeric|min:0|max:100',
             'taxPercent' => 'nullable|numeric|min:0|max:100',
+            'taxAmount' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'terms' => 'nullable|string',
             'items' => 'required|array|min:1|max:100',
@@ -321,11 +323,15 @@ class QuotationController extends Controller
     private function totals(array $data): array
     {
         $subtotal = collect($data['items'])->sum(fn ($item) => round((float) $item['quantity'] * (float) $item['unitPrice'], 2));
-        $discount = min((float) ($data['discount'] ?? 0), $subtotal);
+        // Diskon boleh diisi sebagai persen; yang disimpan tetap nominalnya.
+        $discount = isset($data['discountPercent']) ? round($subtotal * (float) $data['discountPercent'] / 100, 2) : min((float) ($data['discount'] ?? 0), $subtotal);
         $taxable = max(0, $subtotal - $discount);
-        $taxAmount = round($taxable * ((float) ($data['taxPercent'] ?? 0) / 100), 2);
+        // Pajak boleh diisi sebagai nominal Rp; persennya dihitung balik untuk ditampilkan.
+        $nominal = $data['taxAmount'] ?? null;
+        $taxAmount = $nominal !== null ? min(round((float) $nominal, 2), $taxable) : round($taxable * ((float) ($data['taxPercent'] ?? 0) / 100), 2);
+        $taxPercent = $nominal !== null ? ($taxable > 0 ? round($taxAmount / $taxable * 100, 4) : 0.0) : (float) ($data['taxPercent'] ?? 0);
 
-        return compact('subtotal', 'discount', 'taxAmount') + ['grandTotal' => $taxable + $taxAmount];
+        return compact('subtotal', 'discount', 'taxAmount', 'taxPercent') + ['grandTotal' => $taxable + $taxAmount];
     }
 
     private function quotationPayload(array $data, array $totals): array
@@ -347,7 +353,7 @@ class QuotationController extends Controller
             'status' => $data['status'],
             'subtotal' => $totals['subtotal'],
             'discount' => $totals['discount'],
-            'taxPercent' => (float) ($data['taxPercent'] ?? 0),
+            'taxPercent' => $totals['taxPercent'],
             'taxAmount' => $totals['taxAmount'],
             'grandTotal' => $totals['grandTotal'],
             'notes' => $data['notes'] ?? null,

@@ -99,9 +99,11 @@ class InvoiceController extends Controller
             'items.*.unit' => 'required|string|max:50',
             'items.*.unitPrice' => 'required|numeric|min:0',
             'discount' => 'nullable|numeric|min:0',
+            'discountPercent' => 'nullable|numeric|min:0|max:100',
             'taxPercent' => 'nullable|numeric|min:0|max:100',
+            'taxAmount' => 'nullable|numeric|min:0',
         ]);
-        $totals = $this->totals($d['items'], $d['discount'] ?? 0, $d['taxPercent'] ?? 0);
+        $totals = $this->totals($d['items'], $d['discount'] ?? 0, $d['taxPercent'] ?? 0, $d['taxAmount'] ?? null, $d['discountPercent'] ?? null);
         $amount = $totals['grandTotal'];
         if ((float) ($d['dpAmount'] ?? 0) > 0 && empty($d['paymentMethod'])) {
             throw ValidationException::withMessages(['paymentMethod' => 'Pilih cara pembayaran DP.']);
@@ -142,7 +144,7 @@ class InvoiceController extends Controller
             } else {
                 $source[$this->fk($d['jobType'])] = $d['jobId'];
             }
-            DB::table('invoice')->insert(['id' => $id, 'invoiceNumber' => $number, 'amount' => $amount, 'subtotal' => $totals['subtotal'], 'discount' => $totals['discount'], 'taxPercent' => (float) ($d['taxPercent'] ?? 0), 'taxAmount' => $totals['taxAmount'], 'status' => ($d['dpAmount'] ?? 0) > 0 ? 'DP Bayar' : 'Belum Bayar', 'description' => $d['description'] ?? null, 'date' => $d['date'], 'dueDate' => $d['dueDate'] ?? null, ...$source, 'createdAt' => now(), 'updatedAt' => now()]);
+            DB::table('invoice')->insert(['id' => $id, 'invoiceNumber' => $number, 'amount' => $amount, 'subtotal' => $totals['subtotal'], 'discount' => $totals['discount'], 'taxPercent' => $totals['taxPercent'], 'taxAmount' => $totals['taxAmount'], 'status' => ($d['dpAmount'] ?? 0) > 0 ? 'DP Bayar' : 'Belum Bayar', 'description' => $d['description'] ?? null, 'date' => $d['date'], 'dueDate' => $d['dueDate'] ?? null, ...$source, 'createdAt' => now(), 'updatedAt' => now()]);
             $this->storeItems($id, $d['items']);
             $history = app(\App\Services\DocumentEditHistory::class);
             $history->activity($r, 'invoice', $id, 'Invoice dibuat.', [['field' => 'invoiceNumber', 'before' => null, 'after' => $number], ['field' => 'amount', 'before' => null, 'after' => $amount]]);
@@ -234,16 +236,18 @@ class InvoiceController extends Controller
             'items.*.unit' => 'required|string|max:50',
             'items.*.unitPrice' => 'required|numeric|min:0',
             'discount' => 'nullable|numeric|min:0',
+            'discountPercent' => 'nullable|numeric|min:0|max:100',
             'taxPercent' => 'nullable|numeric|min:0|max:100',
+            'taxAmount' => 'nullable|numeric|min:0',
         ]);
-        $totals = $this->totals($d['items'], $d['discount'] ?? 0, $d['taxPercent'] ?? 0);
+        $totals = $this->totals($d['items'], $d['discount'] ?? 0, $d['taxPercent'] ?? 0, $d['taxAmount'] ?? null, $d['discountPercent'] ?? null);
         $amount = $totals['grandTotal'];
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
         DB::transaction(function () use ($id, $d, $amount, $totals, $invoice, $r) {
             $before = DB::table('invoice')->where('id', $id)->lockForUpdate()->first();
             abort_unless($before && $before->status !== 'Dibatalkan', 422, 'Invoice sudah dibatalkan dan terkunci.');
-            $payload = ['amount' => $amount, 'subtotal' => $totals['subtotal'], 'discount' => $totals['discount'], 'taxPercent' => (float) ($d['taxPercent'] ?? 0), 'taxAmount' => $totals['taxAmount'], 'status' => $d['status'], 'description' => $d['description'] ?? null, 'date' => $d['date'], 'dueDate' => $d['dueDate'] ?? null];
+            $payload = ['amount' => $amount, 'subtotal' => $totals['subtotal'], 'discount' => $totals['discount'], 'taxPercent' => $totals['taxPercent'], 'taxAmount' => $totals['taxAmount'], 'status' => $d['status'], 'description' => $d['description'] ?? null, 'date' => $d['date'], 'dueDate' => $d['dueDate'] ?? null];
             $oldItems = DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get();
             app(\App\Services\DocumentEditHistory::class)->record($r, 'invoice', $id, $before, $payload, $oldItems, $d['items'], $d['editReason']);
             DB::table('invoice')->where('id', $id)->update([...$payload, 'updatedAt' => now()]);
@@ -539,14 +543,17 @@ class InvoiceController extends Controller
     }
 
     /** Subtotal, diskon, pajak, dan total akhir; aturannya sama dengan quotation. */
-    private function totals(array $items, mixed $discount, mixed $taxPercent): array
+    private function totals(array $items, mixed $discount, mixed $taxPercent, mixed $taxNominal = null, mixed $discountPercent = null): array
     {
         $subtotal = $this->itemsTotal($items);
-        $discount = min((float) $discount, $subtotal);
+        // Diskon boleh diisi sebagai persen; yang disimpan tetap nominalnya.
+        $discount = $discountPercent !== null ? round($subtotal * (float) $discountPercent / 100, 2) : min((float) $discount, $subtotal);
         $taxable = max(0, $subtotal - $discount);
-        $taxAmount = round($taxable * ((float) $taxPercent / 100), 2);
+        // Pajak boleh diisi sebagai nominal Rp; persennya dihitung balik untuk ditampilkan.
+        $taxAmount = $taxNominal !== null ? min(round((float) $taxNominal, 2), $taxable) : round($taxable * ((float) $taxPercent / 100), 2);
+        $percent = $taxNominal !== null ? ($taxable > 0 ? round($taxAmount / $taxable * 100, 4) : 0.0) : (float) $taxPercent;
 
-        return ['subtotal' => $subtotal, 'discount' => $discount, 'taxAmount' => $taxAmount, 'grandTotal' => round($taxable + $taxAmount, 2)];
+        return ['subtotal' => $subtotal, 'discount' => $discount, 'taxPercent' => $percent, 'taxAmount' => $taxAmount, 'grandTotal' => round($taxable + $taxAmount, 2)];
     }
 
     private function itemsTotal(array $items): float
