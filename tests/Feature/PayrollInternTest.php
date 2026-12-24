@@ -15,6 +15,17 @@ class PayrollInternTest extends TestCase
         return ['auth_user' => ['id' => 'local-test-admin', 'role' => 'ADMINISTRATOR', 'fullName' => 'Admin Test']];
     }
 
+    public function test_intern_without_existing_salary_profile_can_be_saved_with_empty_base_salary(): void
+    {
+        DB::table('user')->insert(['id' => 'in2-user', 'username' => 'in2-user', 'email' => 'in2@example.invalid', 'fullName' => 'Magang Baru', 'passwordHash' => 'x', 'role' => 'STAFFADMIN', 'isActive' => true, 'updatedAt' => now()]);
+        DB::table('staff')->insert(['id' => 'in2-staff', 'userId' => 'in2-user', 'attendance_enabled' => true, 'createdAt' => now(), 'updatedAt' => now()]);
+        $body = ['is_intern' => true, 'meal_allowance' => 70000, 'base_salary' => null, 'allowance' => 0, 'other_allowances' => [], 'bpjs_health' => 0, 'bpjs_employment' => 0, 'overtime_rate' => null, 'reason' => 'Anak magang baru'];
+        $this->withSession($this->admin())->put('/dashboard/payroll/salaries/in2-user', $body)->assertSessionHasNoErrors();
+        $this->assertSame(70000, (int) DB::table('payroll_profiles')->where('user_id', 'in2-user')->value('meal_allowance'));
+        // Bukan magang: gaji pokok tetap wajib.
+        $this->withSession($this->admin())->put('/dashboard/payroll/salaries/in2-user', [...$body, 'is_intern' => false])->assertSessionHasErrors('base_salary');
+    }
+
     public function test_intern_gets_meal_allowance_for_complete_days_only_without_deductions(): void
     {
         DB::table('user')->update(['isActive' => false]);

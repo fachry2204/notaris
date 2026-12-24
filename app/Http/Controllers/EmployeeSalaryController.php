@@ -44,7 +44,7 @@ class EmployeeSalaryController extends Controller
             'is_intern' => 'sometimes|boolean',
             'meal_allowance' => 'nullable|integer|min:0|max:100000000',
             'overtime_rate' => 'nullable|integer|min:0|max:10000000',
-            'base_salary' => 'required|integer|min:0|max:100000000000',
+            'base_salary' => [\Illuminate\Validation\Rule::requiredIf(! $request->boolean('is_intern')), 'nullable', 'integer', 'min:0', 'max:100000000000'],
             'allowance' => 'required|integer|min:0|max:100000000000',
             'other_allowances' => 'present|array|max:50',
             'other_allowances.*.name' => 'required|string|max:100',
