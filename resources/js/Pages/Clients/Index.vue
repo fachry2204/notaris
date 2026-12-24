@@ -8,12 +8,14 @@ import ClientDeleteButton from '@/Components/ClientDeleteButton.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import { normalizePhone } from '@/Utils/phone';
+import { liveSearch } from '@/Utils/liveSearch';
 
 const props = defineProps<{ clients: any; search: string; stats: {total:number;individual:number;corporate:number}; type?: string }>();
 const query = ref(props.search || '');
 const filter = ref<'all'|'individual'|'corporate'>(props.type === 'individual' || props.type === 'corporate' ? props.type : 'all');
 const visible = computed(() => props.clients.data);
 const find = () => router.get('/dashboard/clients', { search: query.value, type: filter.value === 'all' ? '' : filter.value }, { preserveState: true, replace: true });
+liveSearch(query, find);
 const clientId = (x:any) => `CL-${String(x.indexNo || 0).padStart(4, '0')}`;
 // Tampilan seragam +62...; data lama berformat 08... atau +62 812-... ikut dirapikan. Tautan WhatsApp memakai angka aslinya.
 const phoneLabel = (phone?: string | null) => (phone ? normalizePhone(phone) || phone : '-');

@@ -42,6 +42,28 @@ class PayrollController extends Controller
         ]);
     }
 
+    /** Rincian satu tugas pegawai (untuk modal cek fee di halaman payroll). */
+    public function task(Request $request, string $id)
+    {
+        $this->authorizePayroll($request);
+        $task = DB::table('job_employee_task as t')->join('user as u', 'u.id', '=', 't.userId')->where('t.id', $id)
+            ->first(['t.*', 'u.fullName as employeeName']);
+        abort_unless($task, 404);
+        $type = $task->badanHukumId ? 'badan_hukum' : ($task->nonBadanHukumId ? 'non_badan_hukum' : 'ppat');
+        $jobId = $task->badanHukumId ?? $task->nonBadanHukumId ?? $task->ppatId;
+        $job = DB::table($type)->where('id', $jobId)->first();
+        $deed = DB::table('signed_deeds')->where('job_type', $type)->where('job_id', $jobId)->first();
+        $pic = $job?->staffId ? DB::table('staff as s')->join('user as u', 'u.id', '=', 's.userId')->where('s.id', $job->staffId)->value('u.fullName') : null;
+
+        return response()->json([
+            'task' => $task->customTask ?: $task->taskType, 'employee' => $task->employeeName, 'fee' => (int) round($task->fee),
+            'is_paid' => (bool) $task->isPaid, 'paid_at' => $task->paidAt, 'work_status' => $task->workStatus, 'target_date' => $task->targetDate, 'completed_at' => $task->completedAt,
+            'job' => $job ? ['type' => $type, 'id' => $job->id, 'title' => $job->title, 'tracking_code' => $job->trackingCode, 'status' => $job->status, 'deadline' => $job->deadline,
+                'client' => $job->clientId ? DB::table('client')->where('id', $job->clientId)->value('name') : null, 'pic' => $pic] : null,
+            'signed_date' => $deed?->signed_date, 'deed_number' => $deed?->deed_number,
+        ]);
+    }
+
     public function settings(Request $request)
     {
         $this->authorizePayroll($request);

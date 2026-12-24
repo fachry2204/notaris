@@ -135,6 +135,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/payroll/salaries', [EmployeeSalaryController::class, 'index'])->name('payroll.salaries');
     Route::get('/dashboard/payroll/salaries/{id}', [EmployeeSalaryController::class, 'show'])->name('payroll.salaries.show');
     Route::put('/dashboard/payroll/salaries/{id}', [EmployeeSalaryController::class, 'update'])->name('payroll.salaries.update');
+    Route::get('/dashboard/payroll/tasks/{id}', [PayrollController::class, 'task'])->name('payroll.task');
     Route::get('/dashboard/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
     Route::put('/dashboard/payroll/settings', [PayrollController::class, 'saveSettings'])->name('payroll.settings.save');
     Route::post('/dashboard/payroll', [PayrollController::class, 'create'])->name('payroll.create');

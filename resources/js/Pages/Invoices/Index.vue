@@ -17,6 +17,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 import EmptyState from "@/Components/DesignSystem/EmptyState.vue";
+import { liveSearch } from '@/Utils/liveSearch';
 
 const canSeeMoney = ["ADMINISTRATOR", "PIMPINAN"].includes(usePage<any>().props.auth?.user?.role);
 const p = defineProps<{
@@ -35,6 +36,8 @@ const filter = () =>
         { search: q.value, status: st.value },
         { preserveState: true, replace: true }
     );
+
+liveSearch(q, filter);
 
 const money = (x: any) =>
     new Intl.NumberFormat("id-ID", {

@@ -6,6 +6,7 @@ import { CheckCircle2, Eye, Mail, Plus, Search, Shield, Trash2, User, XCircle, C
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
+import { liveSearch } from '@/Utils/liveSearch';
 
 const p = defineProps<{ staff: any; search: string; stats: any; status?: string }>();
 const q = ref(p.search);
@@ -21,6 +22,8 @@ const find = () =>
         { search: q.value, status: filter.value === 'all' ? '' : filter.value },
         { preserveState: true, replace: true }
     );
+
+liveSearch(q, find);
 
 const remove = (id: string) =>
     confirm('Hapus pegawai ini ke Trash selama 30 hari?') &&

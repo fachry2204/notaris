@@ -5,6 +5,7 @@ import { Head, router, usePage } from '@inertiajs/vue3';
 import { ArchiveRestore, Search, Trash2 } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
+import { liveSearch } from '@/Utils/liveSearch';
 
 type TrashItem = { id: string; category: string; label: string; deleted_by_name: string; deleted_at: string; expires_at: string; purging_at: string | null };
 const props = defineProps<{ items: { data: TrashItem[]; total: number; links: {url: string | null; label: string; active: boolean}[] }; search: string; serverNow: string }>();
@@ -13,6 +14,7 @@ const busy = ref<string | null>(null);
 const page = usePage();
 const errors = computed(() => Object.values(page.props.errors || {}));
 const find = () => router.get('/dashboard/trash', { search: query.value }, { preserveState: true, replace: true });
+liveSearch(query, find);
 const date = (value: string) => new Date(value.replace(' ', 'T')).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 const remaining = (item: TrashItem) => Math.max(0, Math.ceil((new Date(item.expires_at.replace(' ', 'T')).getTime() - new Date(props.serverNow).getTime()) / 86400000));
 function restore(item: TrashItem) {

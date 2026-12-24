@@ -5,11 +5,13 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import { Plus, Search, Files } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from '@/Components/DesignSystem/PageHeader.vue';
+import { liveSearch } from '@/Utils/liveSearch';
 const p=defineProps<{kind:string;title:string;search:string;records:any}>();
 const search=ref(p.search);
 const base=`/dashboard/jobs/registers/${p.kind}`;
 const otherWork=p.kind==='pekerjaan_lainnya';
 const load=()=>router.get(base,{search:search.value},{preserveState:true,replace:true});
+liveSearch(search, load);
 const date=(value:string)=>value?new Date(value.slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'—';
 </script>
 <template>

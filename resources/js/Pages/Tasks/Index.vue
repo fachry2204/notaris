@@ -7,6 +7,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileCollapsible from "@/Components/MobileCollapsible.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
+import { liveSearch } from '@/Utils/liveSearch';
 import {
     Search,
     Filter,
@@ -62,6 +63,8 @@ const applyFilters = () => {
         replace: true,
     });
 };
+
+liveSearch(() => form.value.search, applyFilters);
 
 const resetFilters = () => {
     form.value = {

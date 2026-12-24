@@ -18,6 +18,7 @@ import {
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
+import { liveSearch } from '@/Utils/liveSearch';
 
 const props = defineProps<{
     accounts: any;
@@ -38,6 +39,8 @@ const applyFilters = () =>
         { search: search.value, status: status.value, role: role.value },
         { preserveState: true, replace: true },
     );
+
+liveSearch(search, applyFilters);
 
 const setStatus = (value: string) => {
     status.value = value;

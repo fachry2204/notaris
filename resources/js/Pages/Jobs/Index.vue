@@ -21,6 +21,7 @@ import {
 } from "@lucide/vue";
 import AppLayout from "@/Layouts/AppLayout.vue";
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
+import { liveSearch } from '@/Utils/liveSearch';
 
 const p = defineProps<{
     jobs: any;
@@ -47,6 +48,8 @@ const filter = (status?: string) => {
         { preserveState: true, replace: true }
     );
 };
+
+liveSearch(q, () => filter());
 
 const date = (x: any) =>
     x
