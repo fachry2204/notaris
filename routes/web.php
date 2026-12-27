@@ -157,6 +157,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/pegawai/absensi', [AttendanceController::class, 'submit'])->name('attendance.submit');
     Route::delete('/dashboard/pegawai/absensi/{id}', [AttendanceController::class, 'destroy'])->name('attendance.destroy');
     Route::put('/dashboard/pegawai/absensi/{id}', [AttendanceController::class, 'update'])->name('attendance.update');
+    Route::post('/dashboard/pegawai/absensi/{id}/checkout', [AttendanceController::class, 'manualCheckout'])->name('attendance.manual-checkout');
     Route::get('/dashboard/pegawai/laporan', [AttendanceController::class, 'report'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('attendance.report');
     Route::get('/dashboard/pegawai/{id}', [StaffController::class, 'show'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('staff.show');
     Route::get('/dashboard/pegawai/{id}/edit', [StaffController::class, 'edit'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('staff.edit');

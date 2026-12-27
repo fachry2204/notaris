@@ -412,9 +412,26 @@ class AttendanceController extends Controller
     {
         abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN']), 403);
         $data=$request->validate(['checkIn'=>'nullable|date','checkOut'=>'nullable|date']);
+        if (! empty($data['checkIn']) && ! empty($data['checkOut']) && strtotime($data['checkOut']) < strtotime($data['checkIn'])) {
+            return back()->withErrors(['checkOut' => 'Jam check-out tidak boleh lebih awal dari jam masuk.']);
+        }
         DB::table('attendance')->where('id',$id)->update([...$data,'updatedAt'=>now()]);
         $this->notifyManagers($request, 'attendance', 'Data absensi diubah', $this->actorName($request).' memperbarui data absensi.', route('attendance.index'));
 
         return back()->with('success','Data absensi diperbarui.');
+    }
+
+    public function manualCheckout(Request $request, string $id)
+    {
+        abort_unless(in_array($request->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN']), 403);
+        $row = DB::table('attendance')->where('id', $id)->first();
+        abort_unless($row, 404);
+        if (! $row->checkIn || $row->checkOut) return back()->withErrors(['checkOut' => 'Absensi ini tidak bisa di-checkout manual.']);
+        $checkOut = substr((string) $row->checkIn, 0, 10).' 17:00:00'; // jam checkout manual otomatis 17.00 pada tanggal masuk
+        if (strtotime($checkOut) < strtotime((string) $row->checkIn)) return back()->withErrors(['checkOut' => 'Jam masuk sudah lewat 17.00, ubah jam check-out lewat Edit.']);
+        DB::table('attendance')->where('id', $id)->update(['checkOut' => $checkOut, 'updatedAt' => now()]);
+        $this->notifyManagers($request, 'attendance', 'Checkout manual absensi', $this->actorName($request).' melakukan checkout manual pukul 17.00.', route('attendance.index'));
+
+        return back()->with('success', 'Karyawan di-checkout manual pukul 17.00.');
     }
 }

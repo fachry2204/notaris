@@ -6,6 +6,7 @@ import {
     Clock3,
     Edit3,
     Eye,
+    LogOut,
     Search,
     TimerOff,
     Trash2,
@@ -102,6 +103,11 @@ const beginEdit = (x: any) => {
     editForm.checkOut = x.checkOut
         ? String(x.checkOut).replace(" ", "T").slice(0, 16)
         : "";
+};
+
+const manualCheckout = (x: any) => {
+    if (confirm(`Checkout manual ${x.staffName || 'karyawan ini'} pukul 17.00?`))
+        router.post(`/dashboard/pegawai/absensi/${x.id}/checkout`, {}, { preserveScroll: true });
 };
 
 const saveEdit = () =>
@@ -264,6 +270,14 @@ const cardStatusStyle = (x: any) => {
                             <span>Detail</span>
                         </button>
                         <button
+                            v-if="isManager && x.checkIn && !x.checkOut"
+                            @click="manualCheckout(x)"
+                            class="inline-flex items-center gap-1 rounded-lg bg-white/80 hover:bg-white px-3 py-1 text-xs font-bold text-sky-700 shadow-sm border border-black/10"
+                        >
+                            <LogOut class="h-3.5 w-3.5" />
+                            <span>Checkout</span>
+                        </button>
+                        <button
                             v-if="isManager"
                             @click="beginEdit(x)"
                             class="inline-flex items-center gap-1 rounded-lg bg-white/80 hover:bg-white px-3 py-1 text-xs font-bold text-amber-700 shadow-sm border border-black/10"
@@ -373,6 +387,15 @@ const cardStatusStyle = (x: any) => {
                                             title="Detail"
                                         >
                                             <Eye class="h-4 w-4" />
+                                        </button>
+                                        <button
+                                            v-if="isManager && x.checkIn && !x.checkOut"
+                                            @click="manualCheckout(x)"
+                                            class="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-50 px-2 text-xs font-bold text-sky-700 border border-sky-200 hover:bg-sky-100"
+                                            title="Checkout manual pukul 17.00"
+                                        >
+                                            <LogOut class="h-4 w-4" />
+                                            <span>Checkout</span>
                                         </button>
                                         <button
                                             v-if="isManager"
