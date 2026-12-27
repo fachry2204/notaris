@@ -27,8 +27,8 @@ watch(() => pinPrompt.open, async (open) => {
             <div class="flex items-center gap-3">
                 <span class="grid h-10 w-10 place-items-center rounded-xl bg-amber-100 text-amber-700"><KeyRound class="h-5 w-5" /></span>
                 <div>
-                    <h2 class="font-serif text-lg font-bold text-stone-900">PIN Hapus Data</h2>
-                    <p class="text-xs text-stone-600">Minta Admin atau Pimpinan memasukkan PIN untuk menyetujui penghapusan.</p>
+                    <h2 class="font-serif text-lg font-bold text-stone-900">{{ pinPrompt.title }}</h2>
+                    <p class="text-xs text-stone-600">{{ pinPrompt.hint }}</p>
                 </div>
             </div>
             <input ref="field" v-model="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="PIN hapus 6 angka" placeholder="••••••"
@@ -36,7 +36,7 @@ watch(() => pinPrompt.open, async (open) => {
             <p v-if="pinPrompt.error" role="alert" class="text-sm font-semibold text-red-700">{{ pinPrompt.error }}</p>
             <div class="flex justify-end gap-2">
                 <button type="button" class="h-10 rounded-xl border border-stone-300 px-4 text-sm font-bold" @click="finish(null)">Batal</button>
-                <button type="submit" :disabled="pin.length !== 6" class="h-10 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50">Hapus</button>
+                <button type="submit" :disabled="pin.length !== 6" class="h-10 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white disabled:opacity-50">{{ pinPrompt.action }}</button>
             </div>
         </form>
     </dialog>

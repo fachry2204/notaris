@@ -60,13 +60,13 @@ class EditableDatesTest extends TestCase
         DB::table('financerecord')->insert(['id' => 'ed-fin', 'invoiceId' => 'ed-pay', 'type' => 'INCOME', 'amount' => 300000, 'paymentMethod' => 'Transfer', 'description' => 'Pembayaran DP', 'date' => '2026-12-01', 'createdAt' => now()]);
         DB::table('expense')->insert(['id' => 'ed-exp', 'category' => 'Pajak', 'amount' => 3000, 'description' => 'Pajak', 'expenseDate' => '2026-12-01', 'createdAt' => now(), 'paymentId' => 'ed-fin']);
 
-        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-28'])->assertSessionHasNoErrors();
+        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-28', 'reason' => 'Salah input'])->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertSame('2026-11-28', substr((string) DB::table('financerecord')->where('id', 'ed-fin')->value('date'), 0, 10));
         $this->assertSame('2026-11-28', substr((string) DB::table('expense')->where('id', 'ed-exp')->value('expenseDate'), 0, 10));
         $this->assertSame(300000, (int) DB::table('financerecord')->where('id', 'ed-fin')->value('amount')); // nominal tidak berubah
 
-        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => 'bukan-tanggal'])->assertSessionHasErrors('date');
-        $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'SUPPORT_OFFICER', 'fullName' => 'S']])->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-01'])->assertForbidden();
+        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => 'bukan-tanggal', 'reason' => 'x'])->assertSessionHasErrors('date');
+        $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'SUPPORT_OFFICER', 'fullName' => 'S']])->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-01', 'reason' => 'x'])->assertForbidden();
     }
 
     public function test_dp_date_can_differ_from_invoice_date_at_creation(): void
@@ -76,5 +76,44 @@ class EditableDatesTest extends TestCase
         $this->withSession($this->admin())->post('/dashboard/invoice', ['jobId' => 'ed-job2', 'jobType' => 'badan_hukum', 'date' => '2026-12-05', 'dpAmount' => 200000, 'dpDate' => '2026-12-03', 'paymentMethod' => 'Cash', 'items' => $this->items()])->assertSessionHasNoErrors();
         $invoice = DB::table('invoice')->where('badanHukumId', 'ed-job2')->first();
         $this->assertSame('2026-12-03', substr((string) DB::table('financerecord')->where('invoiceId', $invoice->id)->value('date'), 0, 10));
+    }
+
+    public function test_payment_date_change_needs_a_reason_and_staff_admin_needs_a_pin(): void
+    {
+        $this->invoice('ed-pin');
+        DB::table('financerecord')->insert(['id' => 'ed-fin2', 'invoiceId' => 'ed-pin', 'type' => 'INCOME', 'amount' => 100000, 'paymentMethod' => 'Cash', 'description' => 'Pembayaran', 'date' => '2026-12-01', 'createdAt' => now()]);
+        DB::table('user')->insert(['id' => 'ed-pimp', 'username' => 'ed-pimp', 'email' => 'pimp@example.invalid', 'fullName' => 'Pimpinan', 'passwordHash' => 'x', 'role' => 'PIMPINAN', 'isActive' => true, 'deletePinHash' => \Illuminate\Support\Facades\Hash::make('123456'), 'updatedAt' => now()]);
+        $staff = ['auth_user' => ['id' => 'ed-staff', 'source' => 'user', 'role' => 'STAFFADMIN', 'fullName' => 'Staf']];
+        $url = '/dashboard/invoice/ed-pin/payment/ed-fin2';
+
+        $this->withSession($this->admin())->put($url, ['date' => '2026-11-20'])->assertSessionHasErrors('reason'); // alasan wajib untuk semua
+        $this->withSession($staff)->put($url, ['date' => '2026-11-20', 'reason' => 'Salah tanggal'])->assertSessionHasErrors('delete_pin');
+        $this->withSession($staff)->withHeaders(['X-Delete-Pin' => '000000'])->put($url, ['date' => '2026-11-20', 'reason' => 'Salah tanggal'])->assertSessionHasErrors('delete_pin');
+        $this->assertSame('2026-12-01', substr((string) DB::table('financerecord')->where('id', 'ed-fin2')->value('date'), 0, 10));
+
+        $this->withSession($staff)->withHeaders(['X-Delete-Pin' => '123456'])->put($url, ['date' => '2026-11-20', 'reason' => 'Salah tanggal'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-20', substr((string) DB::table('financerecord')->where('id', 'ed-fin2')->value('date'), 0, 10));
+        $this->assertStringContainsString('Salah tanggal', (string) DB::table('document_edit_history')->where('document_id', 'ed-pin')->orderByDesc('id')->value('reason'));
+    }
+
+    public function test_manual_finance_entries_can_be_edited_with_reason_but_auto_ones_cannot(): void
+    {
+        DB::table('financerecord')->insert(['id' => 'ed-inc', 'type' => 'INCOME', 'amount' => 500000, 'description' => 'Manual', 'date' => '2026-12-01', 'createdAt' => now()]);
+        DB::table('expense')->insert(['id' => 'ed-ex', 'category' => 'ATK', 'amount' => 20000, 'description' => 'Kertas', 'expenseDate' => '2026-12-01', 'createdAt' => now()]);
+        $this->invoice('ed-fi');
+        DB::table('financerecord')->insert(['id' => 'ed-auto', 'invoiceId' => 'ed-fi', 'type' => 'INCOME', 'amount' => 1000, 'date' => '2026-12-01', 'createdAt' => now()]);
+
+        $this->withSession($this->admin())->put('/dashboard/finance/income/ed-inc', ['amount' => 550000, 'date' => '2026-11-15', 'description' => 'Manual koreksi'])->assertSessionHasErrors('reason');
+        $this->withSession($this->admin())->put('/dashboard/finance/income/ed-inc', ['amount' => 550000, 'date' => '2026-11-15', 'description' => 'Manual koreksi', 'reason' => 'Salah nominal'])->assertSessionHasNoErrors();
+        $row = DB::table('financerecord')->where('id', 'ed-inc')->first();
+        $this->assertSame(550000, (int) $row->amount);
+        $this->assertSame('2026-11-15', substr((string) $row->date, 0, 10));
+
+        $this->withSession($this->admin())->put('/dashboard/finance/expense/ed-ex', ['category' => 'ATK', 'amount' => 25000, 'expenseDate' => '2026-11-16', 'description' => 'Kertas', 'reason' => 'Salah tanggal'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-16', substr((string) DB::table('expense')->where('id', 'ed-ex')->value('expenseDate'), 0, 10));
+        $this->assertStringContainsString('Salah tanggal', (string) DB::table('document_edit_history')->where('document_id', 'ed-ex')->value('reason'));
+
+        $this->withSession($this->admin())->put('/dashboard/finance/income/ed-auto', ['amount' => 1, 'date' => '2026-11-01', 'reason' => 'x'])->assertStatus(422);
+        $this->withSession(['auth_user' => ['id' => 's', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->put('/dashboard/finance/income/ed-inc', ['amount' => 1, 'date' => '2026-11-01', 'reason' => 'x'])->assertForbidden();
     }
 }

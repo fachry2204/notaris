@@ -3,6 +3,7 @@ import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from "vue";
 import { Head, router, useForm } from "@inertiajs/vue3";
 import {
+    Edit3,
     Plus,
     Trash2,
     TrendingDown,
@@ -47,6 +48,26 @@ const filterType = (type: string) => {
     dateFilter.entryType = type;
     applyDateFilter();
 };
+
+// Ubah catatan manual (alasan wajib)
+const editing = ref<any>(null);
+const editForm = useForm({ category: "", amount: 0, date: "", description: "", reason: "" });
+const beginEdit = (item: any) => {
+    editing.value = item;
+    editForm.category = item.entryType === "EXPENSE" ? item.category : "";
+    editForm.amount = Number(item.amount);
+    editForm.date = item.entryDate;
+    editForm.description = item.description || "";
+    editForm.reason = "";
+    editForm.clearErrors();
+};
+const saveEdit = () =>
+    editForm
+        .transform((d) => ({ ...d, expenseDate: d.date }))
+        .put(`/dashboard/finance/${editing.value.entryType.toLowerCase()}/${editing.value.id}`, {
+            preserveScroll: true,
+            onSuccess: () => (editing.value = null),
+        });
 
 // Modals State
 const showIncomeModal = ref(false);
@@ -311,6 +332,15 @@ const getRowNumber = (index: number | string) => {
                                     </td>
                                     <td class="px-5 py-3.5 text-center">
                                         <button
+                                            v-if="Number(item.editable)"
+                                            type="button"
+                                            @click="beginEdit(item)"
+                                            title="Ubah Catatan (alasan wajib)"
+                                            class="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 transition hover:bg-amber-100 cursor-pointer"
+                                        >
+                                            <Edit3 class="h-4 w-4" />
+                                        </button>
+                                        <button
                                             type="button"
                                             @click="removeTransaction(item.entryType, item.id)"
                                             title="Hapus Catatan Transaksi"
@@ -515,5 +545,17 @@ const getRowNumber = (index: number | string) => {
                 </div>
             </div>
         </Teleport>
-    </AppLayout>
+        <div v-if="editing" role="dialog" aria-modal="true" aria-label="Ubah catatan keuangan" class="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="editing = null">
+        <form class="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl" style="max-height: calc(100dvh - 32px); overflow-y: auto" @submit.prevent="saveEdit">
+            <h3 class="text-lg font-black text-slate-900">Ubah {{ editing.entryType === 'INCOME' ? 'Uang Masuk' : 'Uang Keluar' }}</h3>
+            <label v-if="editing.entryType === 'EXPENSE'" class="block text-sm font-bold">Kategori<input v-model="editForm.category" required maxlength="255" class="mt-1 w-full rounded-xl border-slate-200" /></label>
+            <label class="block text-sm font-bold">Nominal (Rp)<input :value="formatNumber(editForm.amount)" inputmode="numeric" required class="mt-1 w-full rounded-xl border-slate-200" @input="(e: any) => (editForm.amount = Number(e.target.value.replace(/\D/g, '')) || 0)" /></label>
+            <label class="block text-sm font-bold">Tanggal<input v-model="editForm.date" type="date" required class="mt-1 w-full rounded-xl border-slate-200" /></label>
+            <label class="block text-sm font-bold">Keterangan<input v-model="editForm.description" class="mt-1 w-full rounded-xl border-slate-200" /></label>
+            <label class="block text-sm font-bold">Alasan perubahan <span class="text-rose-600">*</span><textarea v-model="editForm.reason" required maxlength="1000" rows="2" placeholder="Wajib diisi" class="mt-1 w-full rounded-xl border-slate-200" /></label>
+            <p v-for="(msg, key) in editForm.errors" :key="key" class="text-xs font-semibold text-red-600">{{ msg }}</p>
+            <div class="flex justify-end gap-2"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" @click="editing = null">Batal</button><button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white" :disabled="editForm.processing">Simpan</button></div>
+        </form>
+    </div>
+</AppLayout>
 </template>

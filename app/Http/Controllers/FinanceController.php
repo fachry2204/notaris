@@ -62,7 +62,8 @@ class FinanceController extends Controller
                 'amount',
                 'description',
                 DB::raw("DATE_FORMAT(date, '%Y-%m-%d') as entryDate"),
-                'createdAt'
+                'createdAt',
+                DB::raw('(invoiceId IS NULL) as editable')
             );
 
         $expensesQuery = DB::table('expense')
@@ -74,7 +75,8 @@ class FinanceController extends Controller
                 'amount',
                 'description',
                 DB::raw("DATE_FORMAT(expenseDate, '%Y-%m-%d') as entryDate"),
-                'createdAt'
+                'createdAt',
+                DB::raw('(paymentId IS NULL AND payrollItemId IS NULL) as editable')
             );
 
         if ($entryTypeFilter === 'INCOME') {
@@ -145,6 +147,40 @@ class FinanceController extends Controller
         ]);
 
         return back()->with('success', 'Catatan Uang Keluar berhasil disimpan.');
+    }
+
+    /** Ubah catatan manual (bukan hasil pembayaran invoice atau payroll). Alasan wajib dan dicatat di riwayat. */
+    public function update(Request $request, string $type, string $id)
+    {
+        $income = strtoupper($type) === 'INCOME';
+        $data = $request->validate([
+            'amount' => 'required|numeric|min:1',
+            ($income ? 'date' : 'expenseDate') => 'required|date',
+            'description' => 'nullable|string',
+            'category' => $income ? 'nullable|string|max:255' : 'required|string|max:255',
+            'reason' => ['required', 'string', 'max:1000', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan perubahan wajib diisi.') : null],
+        ]);
+        $table = $income ? 'financerecord' : 'expense';
+        $row = DB::table($table)->where('id', $id)->when($income, fn ($q) => $q->where('type', 'INCOME'))->first();
+        abort_unless($row, 404);
+        abort_if($income ? $row->invoiceId !== null : ($row->paymentId !== null || $row->payrollItemId !== null), 422, 'Catatan ini dibuat otomatis dari invoice atau payroll; ubah dari sumbernya.');
+        $dateColumn = $income ? 'date' : 'expenseDate';
+        $after = $income
+            ? ['amount' => (float) $data['amount'], 'description' => $data['description'] ?? null, 'date' => date('Y-m-d', strtotime($data['date']))]
+            : ['category' => $data['category'], 'amount' => (float) $data['amount'], 'description' => $data['description'] ?? null, 'expenseDate' => date('Y-m-d', strtotime($data['expenseDate']))];
+        $changes = [];
+        foreach ($after as $field => $value) {
+            $old = $row->{$field} ?? null;
+            $old = $field === $dateColumn && $old ? substr((string) $old, 0, 10) : $old;
+            if ($field === 'amount' ? (float) $old !== (float) $value : (string) $old !== (string) ($value ?? '')) $changes[] = ['field' => $field, 'before' => $old, 'after' => $value];
+        }
+        if (! $changes) return back()->with('success', 'Tidak ada perubahan.');
+        DB::transaction(function () use ($request, $table, $id, $after, $changes, $data, $income) {
+            DB::table($table)->where('id', $id)->update($after);
+            app(\App\Services\DocumentEditHistory::class)->activity($request, $income ? 'finance_income' : 'finance_expense', $id, 'Catatan keuangan diubah. Alasan: '.trim($data['reason']), $changes);
+        });
+
+        return back()->with('success', 'Catatan keuangan diperbarui.');
     }
 
     public function destroy(Request $request, string $type, string $id)

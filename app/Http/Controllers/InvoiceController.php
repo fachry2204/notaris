@@ -399,14 +399,15 @@ class InvoiceController extends Controller
     public function updatePaymentDate(Request $r, string $id, string $paymentId)
     {
         abort_unless(in_array($r->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
-        $d = $r->validate(['date' => 'required|date']);
+        $d = $r->validate(['date' => 'required|date', 'reason' => ['required', 'string', 'max:1000', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan perubahan wajib diisi.') : null]]);
+        app(\App\Services\DeletePin::class)->authorize($r); // staf admin wajib PIN Pimpinan/Admin; pemegang PIN langsung lolos
         $payment = DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->first();
         abort_unless($payment, 404);
         $day = date('Y-m-d', strtotime($d['date']));
-        DB::transaction(function () use ($r, $id, $paymentId, $payment, $day) {
+        DB::transaction(function () use ($r, $id, $paymentId, $payment, $day, $d) {
             DB::table('financerecord')->where('id', $paymentId)->update(['date' => $day]);
             DB::table('expense')->where('paymentId', $paymentId)->update(['expenseDate' => $day]);
-            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Tanggal pembayaran diubah.', [['field' => 'paymentDate', 'before' => substr((string) $payment->date, 0, 10), 'after' => $day]]);
+            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Tanggal pembayaran diubah. Alasan: '.trim($d['reason']), [['field' => 'paymentDate', 'before' => substr((string) $payment->date, 0, 10), 'after' => $day]]);
         });
 
         return back()->with('success', 'Tanggal pembayaran diperbarui.');

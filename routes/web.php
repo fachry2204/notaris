@@ -130,6 +130,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::delete('/dashboard/quotation/{id}', [QuotationController::class, 'destroy'])->name('quotations.destroy');
     Route::get('/dashboard/finance', [FinanceController::class, 'index'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.index');
     Route::post('/dashboard/finance/income', [FinanceController::class, 'storeIncome'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.income.store');
+    Route::put('/dashboard/finance/{type}/{id}', [FinanceController::class, 'update'])->where('type', 'income|expense|INCOME|EXPENSE')->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.update');
     Route::post('/dashboard/finance/expenses', [FinanceController::class, 'storeExpense'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.expenses.store');
     Route::delete('/dashboard/finance/{type}/{id}', [FinanceController::class, 'destroy'])->where('type', 'income|expense|INCOME|EXPENSE')->middleware('role:ADMINISTRATOR,PIMPINAN')->name('finance.destroy');
     Route::get('/dashboard/payroll', [PayrollController::class, 'index'])->name('payroll.index');
