@@ -32,6 +32,7 @@ const props = defineProps<{
     items: any[];
     payments: any[];
     job: any;
+    sourceMissing?: boolean;
     jobType: string;
     masterClient?: any | null;
     editHistory: any[];
@@ -210,6 +211,7 @@ const remove = () =>
                 <div class="flex flex-wrap gap-2">
                     <button v-if="invoice.status !== 'Lunas' && invoice.status !== 'Dibatalkan'" type="button" @click="showPaymentModal = true" class="flex h-10 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-black"><Plus class="h-4 w-4" /> Catat Pembayaran</button>
                     <button
+                        v-if="!sourceMissing"
                         :disabled="notificationForm.processing"
                         @click="sendNotification"
                         class="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white disabled:opacity-50"
@@ -245,7 +247,7 @@ const remove = () =>
                         @click="openCancelInvoice"
                     >Batalkan Invoice</button
                     ><Link
-                        v-if="invoice.status !== 'Dibatalkan'"
+                        v-if="invoice.status !== 'Dibatalkan' && !sourceMissing"
                         :href="`/dashboard/invoice/${invoice.id}/edit`"
                         class="flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"
                         ><Edit3 class="h-4 w-4" />Edit</Link
@@ -271,6 +273,7 @@ const remove = () =>
                     >{{ invoice.workStatus || 'On Progress' }}</span>
                 </div>
             </div>
+            <div v-if="sourceMissing" role="status" class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">Quotation atau berkas sumber invoice ini sudah tidak ada (terhapus atau ada di Trash). Pembayaran dan riwayat tetap bisa dilihat; Edit dan Kirim dinonaktifkan. Pulihkan sumbernya dari Trash bila ingin mengubah invoice.</div>
             <div
                 v-if="pageErrors"
                 role="alert"
@@ -321,7 +324,7 @@ const remove = () =>
                     <div class="min-w-0 sm:justify-self-end">
                         <p class="mb-3 inline-flex rounded-full px-3 py-1 text-xs font-bold" :class="masterClient ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'">{{ masterClient ? 'Client terdaftar di database' : 'Client belum terdaftar' }}</p>
                         <div>
-                        <button v-if="!masterClient && jobType === 'quotation'" type="button" @click="showClientModal = true" class="inline-flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"><UserPlus class="h-4 w-4" /> Daftarkan Client</button>
+                        <button v-if="!masterClient && jobType === 'quotation' && job" type="button" @click="showClientModal = true" class="inline-flex h-10 items-center gap-2 rounded-xl bg-pink-500 px-4 text-sm font-bold text-white"><UserPlus class="h-4 w-4" /> Daftarkan Client</button>
                         <Link
                             v-else-if="masterClient && jobType === 'quotation'"
                             :href="`/dashboard/jobs/new?client=${masterClient.id}&invoice=${invoice.id}`"

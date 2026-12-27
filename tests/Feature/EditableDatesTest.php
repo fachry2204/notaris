@@ -116,4 +116,13 @@ class EditableDatesTest extends TestCase
         $this->withSession($this->admin())->put('/dashboard/finance/income/ed-auto', ['amount' => 1, 'date' => '2026-11-01', 'reason' => 'x'])->assertStatus(422);
         $this->withSession(['auth_user' => ['id' => 's', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->put('/dashboard/finance/income/ed-inc', ['amount' => 1, 'date' => '2026-11-01', 'reason' => 'x'])->assertForbidden();
     }
+
+    public function test_invoice_without_a_source_document_still_opens_with_its_payments(): void
+    {
+        DB::table('invoice')->insert(['id' => 'ed-orphan', 'invoiceNumber' => 'ED/ORPHAN', 'amount' => 14000000, 'subtotal' => 14000000, 'status' => 'DP Bayar', 'date' => '2026-06-22', 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('financerecord')->insert(['id' => 'ed-orphan-pay', 'invoiceId' => 'ed-orphan', 'type' => 'INCOME', 'amount' => 7000000, 'paymentMethod' => 'Transfer', 'description' => 'DP', 'date' => '2026-06-22', 'createdAt' => now()]);
+
+        $this->withSession($this->admin())->get('/dashboard/invoice/ed-orphan')->assertOk()
+            ->assertInertia(fn ($page) => $page->where('sourceMissing', true)->where('job', null)->has('payments', 1));
+    }
 }

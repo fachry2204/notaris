@@ -174,8 +174,7 @@ class InvoiceController extends Controller
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
         [$type,$jobId] = $this->invoiceJob($invoice);
-        $job = $this->sourceDocument($type, $jobId);
-        abort_unless($job, 404, 'Sumber invoice ini tidak ditemukan. Hubungi administrator.');
+        $job = $this->sourceDocument($type, $jobId); // null bila quotation/berkas sumbernya sudah terhapus: invoice tetap bisa dibuka untuk melihat pembayaran
 
         $masterClient = ($job->clientId ?? null)
             ? DB::table('client')->where('id', $job->clientId)->first()
@@ -186,7 +185,7 @@ class InvoiceController extends Controller
         $payments->each(function ($payment) use ($proofs, $id) {
             $payment->proofs = ($proofs[$payment->id] ?? collect())->map(fn ($proof) => ['id' => $proof->id, 'name' => $proof->original_name, 'url' => route('invoices.payment-proof', [$id, $proof->id])])->values();
         });
-        return Inertia::render('Invoices/Show', ['editHistory' => app(\App\Services\DocumentEditHistory::class)->forDocument('invoice', $id), 'invoice' => $invoice, 'items' => DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get(), 'payments' => $payments, 'job' => $job, 'jobType' => $type, 'masterClient' => $masterClient]);
+        return Inertia::render('Invoices/Show', ['editHistory' => app(\App\Services\DocumentEditHistory::class)->forDocument('invoice', $id), 'invoice' => $invoice, 'items' => DB::table('invoice_item')->where('invoiceId', $id)->orderBy('sortOrder')->get(), 'payments' => $payments, 'job' => $job, 'sourceMissing' => ! $job, 'jobType' => $type, 'masterClient' => $masterClient]);
     }
 
     public function receipt(string $id)
