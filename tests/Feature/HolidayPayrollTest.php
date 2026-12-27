@@ -82,4 +82,14 @@ class HolidayPayrollTest extends TestCase
         DB::table('holidays')->insert(['date' => today()->toDateString(), 'name' => 'Libur Uji', 'type' => 'national', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
         $this->assertNotContains('Pegawai Libur', $names());
     }
+
+    public function test_year_missing_from_the_main_source_falls_back_to_the_google_calendar(): void
+    {
+        $ics = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20340101\r\nSUMMARY:Tahun Baru Masehi\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20341224\r\nSUMMARY:Cuti Bersama Natal\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20330101\r\nSUMMARY:Tahun lain\r\nEND:VEVENT\r\nEND:VCALENDAR";
+        Http::fake(['api-harilibur.vercel.app/*' => Http::response([], 200), 'calendar.google.com/*' => Http::response($ics, 200)]);
+        $this->assertSame(2, app(HolidayService::class)->sync([2034]));
+        $this->assertSame('national', DB::table('holidays')->where('date', '2034-01-01')->value('type'));
+        $this->assertSame('joint', DB::table('holidays')->where('date', '2034-12-24')->value('type'));
+        $this->assertSame(0, DB::table('holidays')->where('date', '2033-01-01')->count());
+    }
 }

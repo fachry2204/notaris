@@ -15,19 +15,37 @@ class GeminiConnectionCheckTest extends TestCase
         return $this->withSession(['auth_user' => ['id' => 'gm-admin', 'role' => 'ADMINISTRATOR', 'source' => 'admin', 'fullName' => 'Admin']])->postJson('/dashboard/settings/test-gemini', $data);
     }
 
-    public function test_connection_check_reports_each_outcome(): void
+    private function models(array $names): array
     {
-        Http::fake(['*' => Http::sequence()
-            ->push(['name' => 'models/gemini-2.5-flash'], 200)
-            ->push(['error' => ['message' => 'API key not valid']], 400)
-            ->push(['error' => ['message' => 'not found']], 404)
-            ->push(['error' => ['message' => 'quota']], 429)
-            ->pushFailedConnection()]);
+        return ['models' => array_map(fn ($n) => ['name' => 'models/'.$n, 'supportedGenerationMethods' => ['generateContent']], $names)];
+    }
 
-        $this->check(['apiKey' => 'AIzaTes', 'model' => 'gemini-2.5-flash'])->assertOk()->assertJsonPath('ok', true);
-        $this->check(['apiKey' => 'salah'])->assertStatus(422)->assertJsonPath('ok', false)->assertJsonFragment(['message' => 'API key Gemini tidak valid atau tidak punya izin. Periksa di Pengaturan → API Gemini.']);
-        $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonFragment(['message' => 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini. (Pesan Google: not found)']);
+    public function test_model_is_chosen_automatically_and_skips_retired_models(): void
+    {
+        Http::fake([
+            '*/v1beta/models?*' => Http::response($this->models(['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-preview-05', 'gemini-2.5-pro'])),
+            '*gemini-3.5-flash:generateContent' => Http::response(['error' => ['message' => 'no longer available']], 404),
+            '*gemini-2.5-flash:generateContent' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'ok']]]]]]),
+        ]);
+        $this->check(['apiKey' => 'AIzaTes'])->assertOk()->assertJsonPath('ok', true)->assertJsonFragment(['message' => 'Terhubung. API key valid, model dipilih otomatis: gemini-2.5-flash. Fitur AI Gemini masih nonaktif; aktifkan dan simpan agar bisa dipakai.']);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'gemini-3.5-flash:generateContent')); // versi terbaru dicoba lebih dulu
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'preview'));
+    }
+
+    public function test_connection_check_reports_each_failure(): void
+    {
+        Http::fake([
+            '*/v1beta/models?*' => Http::response($this->models(['gemini-2.5-flash'])),
+            '*gemini-2.5-flash:generateContent' => Http::sequence()
+                ->push(['error' => ['message' => 'API key not valid']], 400)
+                ->push(['error' => ['message' => 'quota']], 429)
+                ->pushFailedConnection(),
+            '*gemini-flash-latest:generateContent' => Http::response(['error' => ['message' => 'quota']], 429),
+        ]);
+        $this->check(['apiKey' => 'salah'])->assertStatus(422)->assertJsonFragment(['message' => 'API key Gemini tidak valid atau tidak punya izin. Periksa di Pengaturan → API Gemini.']);
+        \Illuminate\Support\Facades\Cache::flush();
         $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonPath('ok', false);
+        \Illuminate\Support\Facades\Cache::flush();
         $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonPath('ok', false); // server tidak terjangkau
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -51,12 +52,10 @@ class GeminiClient
             throw new \RuntimeException('Fitur AI Gemini belum aktif atau API key belum diisi di Pengaturan → API Gemini.');
         }
 
-        $response = Http::withHeaders(['x-goog-api-key' => $config['apiKey']])
-            ->timeout(60)
-            ->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$config['model'].':generateContent', [
-                'contents' => [['parts' => [...($file ? [['inline_data' => ['mime_type' => $file['mime'], 'data' => $file['data']]]] : []), ['text' => $prompt]]]],
-                'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => $temperature],
-            ]);
+        [$response, $model] = $this->generate($config['apiKey'], [
+            'contents' => [['parts' => [...($file ? [['inline_data' => ['mime_type' => $file['mime'], 'data' => $file['data']]]] : []), ['text' => $prompt]]]],
+            'generationConfig' => ['responseMimeType' => 'application/json', 'temperature' => $temperature],
+        ], 60);
 
         if (! $response->successful()) {
             throw new \RuntimeException($this->failureMessage($response->status(), (string) data_get($response->json(), 'error.message', '')));
@@ -67,28 +66,72 @@ class GeminiClient
             throw new \RuntimeException('Jawaban Gemini tidak dapat dibaca. Coba lagi.');
         }
 
-        return ['model' => $config['model'], 'data' => $decoded];
+        return ['model' => $model, 'data' => $decoded];
     }
 
     /**
-     * Cek koneksi dengan permintaan generateContent kecil, jalur yang sama dengan fitur AI (memakai beberapa token saja). Key/model kosong memakai yang tersimpan.
+     * Cek koneksi dengan permintaan generateContent kecil, jalur yang sama dengan fitur AI. Model dipilih otomatis; key kosong memakai yang tersimpan.
      * @return array{ok: bool, message: string}
      */
-    public function check(?string $apiKey = null, ?string $model = null): array
+    public function check(?string $apiKey = null): array
     {
         $config = $this->config();
         $key = trim((string) $apiKey) !== '' ? trim((string) $apiKey) : $config['apiKey'];
-        $model = $model && array_key_exists($model, config('gemini.models', [])) ? $model : $config['model'];
         if ($key === '') return ['ok' => false, 'message' => 'API key belum diisi. Isi API key lalu cek koneksi lagi.'];
         try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(30)->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', ['contents' => [['parts' => [['text' => 'Balas: ok']]]], 'generationConfig' => ['maxOutputTokens' => 8]]);
+            [$response, $model] = $this->generate($key, ['contents' => [['parts' => [['text' => 'Balas: ok']]]], 'generationConfig' => ['maxOutputTokens' => 8]], 30);
         } catch (\Throwable) {
             return ['ok' => false, 'message' => 'Tidak dapat menjangkau server Google Gemini. Periksa koneksi internet server atau izin akses keluar ke generativelanguage.googleapis.com.'];
         }
         if (! $response->successful()) return ['ok' => false, 'message' => $this->failureMessage($response->status(), (string) data_get($response->json(), 'error.message', ''))];
         $note = $config['enabled'] ? '' : ' Fitur AI Gemini masih nonaktif; aktifkan dan simpan agar bisa dipakai.';
 
-        return ['ok' => true, 'message' => 'Terhubung. API key valid dan model '.$model.' tersedia.'.$note];
+        return ['ok' => true, 'message' => 'Terhubung. API key valid, model dipilih otomatis: '.$model.'.'.$note];
+    }
+
+    /**
+     * Daftar model yang boleh dicoba, terbaik dulu: Flash stabil terbaru, lalu Flash-Lite, lalu Pro (hanya rilis stabil yang mendukung generateContent).
+     * Alias gemini-flash-latest selalu jadi cadangan terakhir. Model yang ditolak (404) dilewati selama 6 jam.
+     * @return list<string>
+     */
+    private function candidates(string $key): array
+    {
+        $found = Cache::remember('gemini-models-'.md5($key), now()->addHours(6), function () use ($key) {
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(15)->get(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models', ['pageSize' => 1000]);
+            } catch (\Throwable) {
+                return null;
+            }
+            if (! $response->successful()) return null;
+            $tier = ['flash' => 0, 'flash-lite' => 1, 'pro' => 2];
+            $stable = [];
+            foreach ((array) $response->json('models') as $m) {
+                $name = preg_replace('#^models/#', '', (string) ($m['name'] ?? ''));
+                if (! in_array('generateContent', (array) ($m['supportedGenerationMethods'] ?? []), true) || ! preg_match('/^gemini-(\d+(?:\.\d+)?)-(flash|flash-lite|pro)$/', $name, $x)) continue;
+                $stable[$name] = [$tier[$x[2]], -(float) $x[1]];
+            }
+            asort($stable);
+
+            return array_keys($stable);
+        });
+        $list = array_values(array_filter($found ?? [], fn ($m) => ! Cache::has('gemini-bad-'.$m)));
+
+        return [...$list, 'gemini-flash-latest'];
+    }
+
+    /** Coba model satu per satu sampai ada yang tersedia (404 = pindah ke berikutnya). @return array{0: \Illuminate\Http\Client\Response, 1: string} */
+    private function generate(string $key, array $body, int $timeout): array
+    {
+        $response = null;
+        $model = '';
+        foreach ($this->candidates($key) as $model) {
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout($timeout)
+                ->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', $body);
+            if ($response->status() !== 404) break;
+            Cache::put('gemini-bad-'.$model, 1, now()->addHours(6));
+        }
+
+        return [$response, $model];
     }
 
     /** Pesan yang menjelaskan tindakan yang perlu dilakukan, bukan sekadar kode status. */

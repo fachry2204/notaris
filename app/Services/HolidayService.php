@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 class HolidayService
 {
     private const SOURCE = 'https://api-harilibur.vercel.app/api';
+    private const GOOGLE_ICS = 'https://calendar.google.com/calendar/ical/id.indonesian%23holiday%40group.v.calendar.google.com/public/basic.ics';
     private const SYNC_KEY = 'holiday_last_sync';
 
     /** @return array<string, string> tanggal (Y-m-d) => nama libur */
@@ -39,6 +40,38 @@ class HolidayService
         return DB::table('app_settings')->where('settings_key', self::SYNC_KEY)->value('settings_value');
     }
 
+    private function fromApi(int $year): ?array
+    {
+        try {
+            $response = Http::timeout(15)->acceptJson()->get(self::SOURCE, ['year' => $year]);
+        } catch (\Throwable) {
+            return null;
+        }
+        $rows = $response->successful() ? $response->json() : null;
+
+        return is_array($rows) ? $rows : null;
+    }
+
+    /** Cadangan: kalender resmi hari libur Indonesia (Google Calendar, format iCal). Cuti bersama dikenali dari namanya. @return list<array>|null */
+    private function fromGoogleCalendar(int $year): ?array
+    {
+        try {
+            $response = Http::timeout(20)->get(self::GOOGLE_ICS);
+        } catch (\Throwable) {
+            return null;
+        }
+        if (! $response->successful() || ! str_contains($response->body(), 'BEGIN:VCALENDAR')) return null;
+        $text = preg_replace("/\r?\n[ \t]/", '', $response->body()); // sambung baris lipatan iCal
+        $rows = [];
+        foreach (preg_split('/BEGIN:VEVENT/', $text) as $event) {
+            if (! preg_match('/DTSTART[^:\r\n]*:(\d{4})(\d{2})(\d{2})/', $event, $d) || (int) $d[1] !== $year || ! preg_match('/SUMMARY[^:\r\n]*:([^\r\n]+)/', $event, $n)) continue;
+            $name = trim(str_replace(['\\,', '\\;', '\\n'], [',', ';', ' '], $n[1]));
+            $rows[$d[1].'-'.$d[2].'-'.$d[3]] = ['holiday_date' => $d[1].'-'.$d[2].'-'.$d[3], 'holiday_name' => $name, 'is_national_holiday' => stripos($name, 'cuti bersama') === false];
+        }
+
+        return array_values($rows);
+    }
+
     /** Ambil libur tahun ini dan tahun depan dari data pemerintah. Input manual tidak ditimpa. @return int jumlah tanggal diproses, -1 bila sumber tidak terjangkau */
     public function sync(?array $years = null): int
     {
@@ -46,12 +79,9 @@ class HolidayService
         $count = 0;
         $reached = false;
         foreach ($years as $year) {
-            try {
-                $response = Http::timeout(15)->acceptJson()->get(self::SOURCE, ['year' => $year]);
-            } catch (\Throwable) {
-                continue;
-            }
-            $rows = $response->successful() ? $response->json() : null;
+            $rows = $this->fromApi($year);
+            if (is_array($rows) && ! $rows) $rows = $this->fromGoogleCalendar($year) ?? $rows; // sumber utama belum memuat tahun ini
+            if (! is_array($rows)) $rows = $this->fromGoogleCalendar($year);
             if (! is_array($rows)) continue;
             $reached = true;
             foreach ($rows as $row) {

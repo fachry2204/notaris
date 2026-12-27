@@ -43,6 +43,7 @@ class StatsAiTest extends TestCase
     private function fakeGemini(array $result): void
     {
         Http::fake([
+            '*/v1beta/models?*' => Http::response(['models' => [['name' => 'models/gemini-2.5-flash', 'supportedGenerationMethods' => ['generateContent']]]]),
             'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [['content' => ['parts' => [['text' => json_encode($result, JSON_UNESCAPED_UNICODE)]]]]],
             ], 200),

@@ -203,7 +203,7 @@ const checkGemini = async () => {
         const response = await fetch('/dashboard/settings/test-gemini', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
-            body: JSON.stringify({ apiKey: f.gemini.apiKey, model: f.gemini.model }),
+            body: JSON.stringify({ apiKey: f.gemini.apiKey }),
         });
         const result = await response.json().catch(() => ({}));
         geminiCheck.value = { ok: response.ok && result.ok !== false, message: result.message || 'Cek koneksi gagal. Coba lagi.' };
@@ -398,15 +398,10 @@ const save = () =>
                             <p class="text-xs text-stone-600">Kunci disimpan terenkripsi dan tidak ditampilkan lagi. Ketik key baru untuk mengganti, atau kosongkan untuk menghapus.</p>
                             <p v-if="f.errors['gemini.apiKey']" role="alert" class="text-sm text-red-700">{{ f.errors['gemini.apiKey'] }}</p>
                         </div>
-                        <div class="space-y-2">
-                            <label for="gemini-model" class="block text-sm font-bold">Model</label>
-                            <select id="gemini-model" v-model="f.gemini.model" class="field">
-                                <option v-for="(label, id) in geminiModels" :key="id" :value="id">{{ label }}</option>
-                            </select>
-                        </div>
+                        <p class="rounded-xl border border-[#E2D8C6] bg-[#FFFDF7] px-4 py-3 text-sm text-stone-600"><b class="text-stone-800">Model dipilih otomatis.</b> Sistem memakai Gemini Flash terbaru yang tersedia untuk API key Anda dan pindah sendiri bila Google menghentikan sebuah model.</p>
                         <div class="space-y-2">
                             <button type="button" class="secondary inline-flex items-center gap-2 rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60" :disabled="geminiChecking" @click="checkGemini">{{ geminiChecking ? 'Memeriksa…' : 'Cek koneksi' }}</button>
-                            <p class="text-xs text-stone-500">Memakai key dan model yang tampil di form ini (tanpa perlu disimpan), dengan permintaan kecil yang sama seperti fitur AI.</p>
+                            <p class="text-xs text-stone-500">Memakai key yang tampil di form ini (tanpa perlu disimpan), dengan permintaan kecil yang sama seperti fitur AI.</p>
                             <p v-if="geminiCheck" role="status" class="rounded-xl border px-3 py-2 text-sm font-semibold" :class="geminiCheck.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ geminiCheck.ok ? '✓ ' : '✗ ' }}{{ geminiCheck.message }}</p>
                         </div>
                     </section>

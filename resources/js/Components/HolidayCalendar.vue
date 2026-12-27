@@ -64,7 +64,12 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                         <div class="mt-0.5 grid grid-cols-7 gap-0.5 text-center text-[11px]">
                             <template v-for="(d, i) in mo.cells" :key="i">
                                 <span v-if="d === null" />
-                                <span v-else class="grid aspect-square place-items-center rounded font-semibold" :class="[byDate[key(mo.m, d)] ? (byDate[key(mo.m, d)].type === 'joint' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(mo.m, d) ? 'ring-2 ring-amber-500' : '']" :title="byDate[key(mo.m, d)]?.name">{{ d }}</span>
+                                <span v-else class="group relative grid aspect-square place-items-center rounded font-semibold" :class="[byDate[key(mo.m, d)] ? (byDate[key(mo.m, d)].type === 'joint' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(mo.m, d) ? 'ring-2 ring-amber-500' : '', byDate[key(mo.m, d)] ? 'cursor-help' : '']" :tabindex="byDate[key(mo.m, d)] ? 0 : undefined">
+                                    {{ d }}
+                                    <span v-if="byDate[key(mo.m, d)]" role="tooltip" class="pointer-events-none absolute top-full z-10 mt-1 hidden w-max max-w-[170px] rounded-lg bg-stone-900 px-2.5 py-1.5 text-left text-xs font-semibold leading-snug text-white shadow-lg group-hover:block group-focus:block" :class="i % 7 < 2 ? 'left-0' : i % 7 > 4 ? 'right-0' : 'left-1/2 -translate-x-1/2'">
+                                        {{ byDate[key(mo.m, d)].name }}<br /><span class="font-normal text-amber-200">{{ byDate[key(mo.m, d)].type === 'joint' ? 'Cuti bersama' : 'Libur nasional' }}</span>
+                                    </span>
+                                </span>
                             </template>
                         </div>
                     </section>

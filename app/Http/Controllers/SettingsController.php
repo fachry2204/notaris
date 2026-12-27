@@ -209,9 +209,9 @@ class SettingsController extends Controller
 
     public function testGemini(Request $request, \App\Services\GeminiClient $gemini)
     {
-        $data = $request->validate(['apiKey' => 'nullable|string|max:255', 'model' => 'nullable|string|max:100']);
+        $data = $request->validate(['apiKey' => 'nullable|string|max:255']);
         $key = ($data['apiKey'] ?? '') === self::SECRET_MASK ? null : ($data['apiKey'] ?? null);
-        $result = $gemini->check($key, $data['model'] ?? null);
+        $result = $gemini->check($key);
 
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
