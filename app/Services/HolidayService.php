@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
 /** Kalender libur nasional dan cuti bersama; libur dianggap hari masuk untuk absensi dan payroll. */
 class HolidayService
 {
-    private const SOURCE = 'https://api-harilibur.vercel.app/api';
+    private const SOURCE = 'https://app.opica.id/api-libur/api';
     private const GOOGLE_ICS = 'https://calendar.google.com/calendar/ical/id.indonesian%23holiday%40group.v.calendar.google.com/public/basic.ics';
     private const SYNC_KEY = 'holiday_last_sync';
 
@@ -47,7 +47,8 @@ class HolidayService
         } catch (\Throwable) {
             return null;
         }
-        $rows = $response->successful() ? $response->json() : null;
+        $json = $response->successful() ? $response->json() : null;
+        $rows = is_array($json) && isset($json['data']) ? $json['data'] : $json; // {status, count, data: [...]} atau daftar langsung
 
         return is_array($rows) ? $rows : null;
     }
@@ -86,11 +87,11 @@ class HolidayService
             $reached = true;
             foreach ($rows as $row) {
                 $date = $row['holiday_date'] ?? $row['date'] ?? null;
-                $name = trim((string) ($row['holiday_name'] ?? $row['name'] ?? ''));
+                $name = trim((string) ($row['description'] ?? $row['holiday_name'] ?? $row['name'] ?? ''));
                 if (! $date || $name === '') continue;
                 try { $day = Carbon::parse($date)->toDateString(); } catch (\Throwable) { continue; }
                 if (DB::table('holidays')->where('date', $day)->where('source', 'manual')->exists()) continue;
-                $joint = array_key_exists('is_national_holiday', $row) ? ! $row['is_national_holiday'] : stripos($name, 'cuti bersama') !== false;
+                $joint = isset($row['holiday_type']) ? $row['holiday_type'] === 'cuti_bersama' : (array_key_exists('is_national_holiday', $row) ? ! $row['is_national_holiday'] : stripos($name, 'cuti') !== false);
                 DB::table('holidays')->updateOrInsert(['date' => $day], ['name' => mb_substr($name, 0, 200), 'type' => $joint ? 'joint' : 'national', 'source' => 'auto', 'updated_at' => now(), 'created_at' => now()]);
                 $count++;
             }
