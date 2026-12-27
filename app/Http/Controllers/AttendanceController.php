@@ -61,8 +61,8 @@ class AttendanceController extends Controller
             }
         }
 
-        // Tanpa rentang dan tanpa filter kartu: tampilkan 7 hari terakhir termasuk hari ini.
-        $listRange = $range->start || $attendanceFilter ? $range : new \App\Support\JobDateRange(today()->subDays(6)->startOfDay(), today()->endOfDay());
+        // Tanpa rentang dan tanpa filter kartu: tampilkan 30 hari terakhir (1 bulan) termasuk hari ini.
+        $listRange = $range->start || $attendanceFilter ? $range : new \App\Support\JobDateRange(today()->subDays(29)->startOfDay(), today()->endOfDay());
         if ($listRange->start && $listRange->end) {
             $listRange->apply($query, 'a.date');
         }

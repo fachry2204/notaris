@@ -49,11 +49,11 @@ class AttendanceDateRangeTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 3));
     }
 
-    public function test_without_a_range_the_last_seven_days_including_today_are_listed(): void
+    public function test_without_a_range_the_last_thirty_days_including_today_are_listed(): void
     {
         $this->withSession($this->manager())->get('/dashboard/pegawai/absensi?search=Rentang+Uji')
             ->assertInertia(fn (Assert $page) => $page->has('records.data', 0)
-                ->where('dateRange.start_date', today()->subDays(6)->toDateString())
+                ->where('dateRange.start_date', today()->subDays(29)->toDateString())
                 ->where('dateRange.end_date', today()->toDateString()));
     }
 
