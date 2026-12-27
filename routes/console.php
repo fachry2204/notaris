@@ -27,6 +27,7 @@ Artisan::command('trash:purge', function () {
 })->purpose('Menghapus permanen data Trash setelah 30 hari');
 
 Schedule::command('trash:purge')->hourly()->withoutOverlapping(55);
+Schedule::command('holidays:sync')->weeklyOn(1, '02:30')->timezone('Asia/Jakarta'); // kalender libur diperbarui seminggu sekali
 // Dicek berkala; perintah hanya mengirim laporan setelah batas waktu di Pengaturan Absensi dan sekali per hari.
 Schedule::command('attendance:notify-absent')->everyFifteenMinutes()->timezone('Asia/Jakarta');
 

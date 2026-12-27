@@ -1,0 +1,62 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\HolidayService;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class HolidayPayrollTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private array $admin = ['auth_user' => ['id' => 'local-test-admin', 'role' => 'ADMINISTRATOR', 'fullName' => 'Admin Test']];
+
+    public function test_sync_imports_national_and_joint_holidays_without_overwriting_manual(): void
+    {
+        DB::table('holidays')->insert(['date' => '2031-05-02', 'name' => 'Manual', 'type' => 'joint', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+        Http::fake(['*' => Http::sequence()->push([
+            ['holiday_date' => '2031-1-1', 'holiday_name' => 'Tahun Baru 2031 Masehi', 'is_national_holiday' => true],
+            ['holiday_date' => '2031-05-02', 'holiday_name' => 'Dari API', 'is_national_holiday' => true],
+            ['holiday_date' => '2031-12-26', 'holiday_name' => 'Cuti Bersama Natal', 'is_national_holiday' => false],
+        ])->push('x', 500)]);
+        $this->assertGreaterThan(0, app(HolidayService::class)->sync([2031]));
+        $this->assertSame('national', DB::table('holidays')->where('date', '2031-01-01')->value('type'));
+        $this->assertSame('joint', DB::table('holidays')->where('date', '2031-12-26')->value('type'));
+        $this->assertSame('Manual', DB::table('holidays')->where('date', '2031-05-02')->value('name'));
+
+        $this->assertSame(-1, app(HolidayService::class)->sync([2031]));
+    }
+
+    public function test_payroll_deducts_absent_workdays_but_not_holidays_or_attended_days(): void
+    {
+        DB::table('user')->insert(['id' => 'hp-u', 'username' => 'hp-u', 'email' => 'hp@example.invalid', 'fullName' => 'Pegawai Libur', 'passwordHash' => 'x', 'role' => 'STAFFADMIN', 'isActive' => true, 'updatedAt' => now()]);
+        $cols = collect(DB::select("select column_name n from information_schema.columns where table_schema=schema() and table_name='staff' and is_nullable='NO' and column_default is null and extra not like '%auto%'"))->pluck('n');
+        $staff = ['id' => 'hp-s', 'userId' => 'hp-u', 'attendance_enabled' => true, 'payroll_enabled' => true, 'createdAt' => '2020-01-01 00:00:00', 'updatedAt' => now()];
+        foreach ($cols as $c) $staff[$c] ??= 'uji';
+        DB::table('staff')->insert($staff);
+        DB::table('payroll_profiles')->insert(['user_id' => 'hp-u', 'base_salary' => 5000000, 'allowance' => 0, 'other_allowances' => '[]', 'bpjs_health' => 0, 'bpjs_employment' => 0, 'absence_deduction' => 100000, 'created_at' => now(), 'updated_at' => now()]);
+        // Maret 2020: 22 hari kerja (Sen-Jum). Libur 2 hari, hadir 1 hari -> tidak masuk 19 hari.
+        DB::table('holidays')->insert([['date' => '2020-03-02', 'name' => 'Libur A', 'type' => 'national', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()], ['date' => '2020-03-03', 'name' => 'Cuti B', 'type' => 'joint', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]]);
+        DB::table('attendance')->insert(['id' => 'hp-a', 'staffId' => 'hp-s', 'date' => '2020-03-04', 'checkIn' => '2020-03-04 08:00:00', 'checkOut' => '2020-03-04 17:00:00', 'status' => 'Hadir', 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('user')->where('id', '!=', 'hp-u')->update(['isActive' => false]);
+        DB::table('staff')->where('id', '!=', 'hp-s')->update(['payroll_enabled' => false]);
+
+        $this->withSession($this->admin)->post('/dashboard/payroll', ['period' => '2020-03'])->assertSessionHasNoErrors();
+        $item = DB::table('payroll_items')->where('user_id', 'hp-u')->first();
+        $this->assertSame(19 * 100000, (int) $item->absent_deduction);
+        $this->assertCount(19, json_decode($item->absent_details, true));
+        $this->assertSame(5000000 - 1900000, (int) $item->net_salary);
+    }
+
+    public function test_calendar_endpoint_is_readable_but_only_managers_edit(): void
+    {
+        DB::table('holidays')->insert(['date' => '2032-08-17', 'name' => 'Kemerdekaan', 'type' => 'national', 'source' => 'auto', 'created_at' => now(), 'updated_at' => now()]);
+        $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->getJson('/dashboard/kalender-libur?year=2032')->assertOk()->assertJsonPath('holidays.0.name', 'Kemerdekaan');
+        $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->post('/dashboard/kalender-libur', ['date' => '2032-01-01', 'name' => 'X', 'type' => 'national'])->assertForbidden();
+        $this->withSession($this->admin)->post('/dashboard/kalender-libur', ['date' => '2032-01-01', 'name' => 'Tahun Baru', 'type' => 'national'])->assertSessionHas('success');
+        $this->assertSame('manual', DB::table('holidays')->where('date', '2032-01-01')->value('source'));
+    }
+}

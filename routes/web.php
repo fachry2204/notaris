@@ -148,6 +148,10 @@ Route::middleware('legacy.auth')->group(function () {
     Route::patch('/dashboard/tasks/{id}/payment', [TaskController::class, 'togglePaymentStatus'])->name('tasks.payment');
     Route::get('/dashboard/pegawai/new', [StaffController::class, 'create'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('staff.create');
     Route::post('/dashboard/pegawai/data', [StaffController::class, 'store'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('staff.store');
+    Route::get('/dashboard/kalender-libur', [\App\Http\Controllers\HolidayController::class, 'index'])->name('holidays.index');
+    Route::post('/dashboard/kalender-libur', [\App\Http\Controllers\HolidayController::class, 'store'])->name('holidays.store');
+    Route::post('/dashboard/kalender-libur/sinkron', [\App\Http\Controllers\HolidayController::class, 'sync'])->name('holidays.sync');
+    Route::post('/dashboard/kalender-libur/{id}/hapus', [\App\Http\Controllers\HolidayController::class, 'remove'])->name('holidays.remove');
     Route::get('/dashboard/pegawai/absensi', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::get('/dashboard/pegawai/absensi/overtime', [OvertimeController::class, 'index'])->name('attendance.overtime.index');
     Route::get('/dashboard/pegawai/absensi/settings', [AttendanceSettingsController::class, 'edit'])->name('attendance.settings');

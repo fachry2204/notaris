@@ -27,6 +27,7 @@ class AttendanceAlertService
     public function reportAbsentees(CarbonInterface $now): array
     {
         if (! in_array($now->dayOfWeekIso, $this->workdays(), true)) return ['notified' => false, 'absent' => 0];
+        if (app(HolidayService::class)->isHoliday($now)) return ['notified' => false, 'absent' => 0];
         if ($now->format('H:i') < $this->cutoff()) return ['notified' => false, 'absent' => 0];
 
         $day = $now->format('Y-m-d');

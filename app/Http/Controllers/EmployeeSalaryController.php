@@ -44,6 +44,7 @@ class EmployeeSalaryController extends Controller
             'is_intern' => 'sometimes|boolean',
             'meal_allowance' => 'nullable|integer|min:0|max:100000000',
             'overtime_rate' => 'nullable|integer|min:0|max:10000000',
+            'absence_deduction' => 'nullable|integer|min:0|max:100000000',
             'base_salary' => [\Illuminate\Validation\Rule::requiredIf(! $request->boolean('is_intern')), 'nullable', 'integer', 'min:0', 'max:100000000000'],
             'allowance' => 'required|integer|min:0|max:100000000000',
             'other_allowances' => 'present|array|max:50',
@@ -67,10 +68,10 @@ class EmployeeSalaryController extends Controller
             $old = DB::table('payroll_profiles')->where('user_id', $id)->first();
             $before = $old ? ['base_salary' => (int) $old->base_salary, 'allowance' => (int) $old->allowance,
                 'other_allowances' => json_decode($old->other_allowances ?: '[]', true) ?: [], 'bpjs_health' => (int) $old->bpjs_health,
-                'bpjs_employment' => (int) $old->bpjs_employment, 'is_intern' => (bool) $old->is_intern, 'meal_allowance' => (int) $old->meal_allowance, 'overtime_rate' => $old->overtime_rate === null ? null : (int) $old->overtime_rate] : null;
+                'bpjs_employment' => (int) $old->bpjs_employment, 'is_intern' => (bool) $old->is_intern, 'meal_allowance' => (int) $old->meal_allowance, 'overtime_rate' => $old->overtime_rate === null ? null : (int) $old->overtime_rate, 'absence_deduction' => $old->absence_deduction === null ? null : (int) $old->absence_deduction] : null;
             $after = ['base_salary' => (int) $data['base_salary'], 'allowance' => (int) $data['allowance'],
                 'other_allowances' => array_map(fn ($a) => ['name' => trim($a['name']), 'amount' => (int) $a['amount']], $data['other_allowances']),
-                'bpjs_health' => (int) $data['bpjs_health'], 'bpjs_employment' => (int) $data['bpjs_employment'], 'is_intern' => (bool) $data['is_intern'], 'meal_allowance' => (int) $data['meal_allowance'], 'overtime_rate' => isset($data['overtime_rate']) ? (int) $data['overtime_rate'] : null];
+                'bpjs_health' => (int) $data['bpjs_health'], 'bpjs_employment' => (int) $data['bpjs_employment'], 'is_intern' => (bool) $data['is_intern'], 'meal_allowance' => (int) $data['meal_allowance'], 'overtime_rate' => isset($data['overtime_rate']) ? (int) $data['overtime_rate'] : null, 'absence_deduction' => isset($data['absence_deduction']) ? (int) $data['absence_deduction'] : null];
             $changes = [];
             foreach ($after as $field => $value) if ($before === null || $before[$field] !== $value) $changes[] = ['field' => $field, 'before' => $before[$field] ?? null, 'after' => $value];
             if (! $changes) return;

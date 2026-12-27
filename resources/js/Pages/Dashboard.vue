@@ -26,6 +26,7 @@ import AppLayout from "@/Layouts/AppLayout.vue";
 import MobileDashboard from "@/Components/MobileDashboard.vue";
 import DesktopAttendanceCard from "@/Components/DesktopAttendanceCard.vue";
 import MobileAdminHome from "@/Components/MobileAdminHome.vue";
+import HolidayCalendar from "@/Components/HolidayCalendar.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
 
 type DashboardJob = {
@@ -156,6 +157,7 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
             :attendance-state="attendanceState"
             :today-attendance="todayAttendance"
         />
+        <div v-if="staffLanding || isManager" class="mb-2 flex justify-end md:hidden"><HolidayCalendar /></div>
         <MobileDashboard
             v-if="staffLanding"
             :user="user"
@@ -205,7 +207,7 @@ const filteredJobs = computed(() => (props.recentJobs ?? []).filter((job) => tab
                         </div>
                     </div>
                     <div class="flex w-fit shrink-0 items-center gap-3.5 rounded-2xl border border-amber-200/90 bg-white/95 px-5 py-3 shadow-xs backdrop-blur-md">
-                        <div class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600"><CalendarDays class="h-5 w-5" /></div>
+                        <HolidayCalendar />
                         <div>
                             <p class="text-xs font-semibold text-stone-600">{{ currentDateLabel }}</p>
                             <p class="text-lg font-black leading-tight tracking-tight text-stone-900">{{ currentTime }}</p>
