@@ -255,6 +255,7 @@ const cardStatusStyle = (x: any) => {
                         <div>
                             <span class="block text-[10px] uppercase opacity-60">Check Out</span>
                             <span class="font-black text-blue-700">{{ time(x.checkOut) }}</span>
+                            <button v-if="isManager && x.checkIn && !x.checkOut" type="button" class="mt-1 inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-100" title="Checkout manual pukul 17.00" @click="manualCheckout(x)"><LogOut class="h-3 w-3" />Checkout</button>
                         </div>
                         <div>
                             <span class="block text-[10px] uppercase opacity-60">Durasi</span>
@@ -268,14 +269,6 @@ const cardStatusStyle = (x: any) => {
                         >
                             <Eye class="h-3.5 w-3.5" />
                             <span>Detail</span>
-                        </button>
-                        <button
-                            v-if="isManager && x.checkIn && !x.checkOut"
-                            @click="manualCheckout(x)"
-                            class="inline-flex items-center gap-1 rounded-lg bg-white/80 hover:bg-white px-3 py-1 text-xs font-bold text-sky-700 shadow-sm border border-black/10"
-                        >
-                            <LogOut class="h-3.5 w-3.5" />
-                            <span>Checkout</span>
                         </button>
                         <button
                             v-if="isManager"
@@ -328,7 +321,6 @@ const cardStatusStyle = (x: any) => {
                                 <th>Lembur Diterima</th>
                                 <th>Terlambat</th>
                                 <th>Status</th>
-                                <th>Perangkat &amp; IP</th>
                                 <th class="pr-6 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -361,6 +353,7 @@ const cardStatusStyle = (x: any) => {
                                         class="rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 border border-sky-200"
                                         >{{ time(x.checkOut) }}</span
                                     >
+                                    <button v-if="isManager && x.checkIn && !x.checkOut" type="button" class="mt-1 flex inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-100" title="Checkout manual pukul 17.00" @click="manualCheckout(x)"><LogOut class="h-3 w-3" />Checkout</button>
                                 </td>
                                 <td class="font-bold text-slate-700 text-xs">
                                     {{ hours(x.checkIn, x.checkOut) }}
@@ -373,11 +366,11 @@ const cardStatusStyle = (x: any) => {
                                         :class="x.displayStatus === 'Hadir Terlambat' ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-700 border-slate-200'"
                                         >{{ x.displayStatus || x.status || 'Hadir' }}</span
                                     >
-                                </td>
-                                <td class="whitespace-nowrap text-[11px] leading-5 text-slate-600">
+                                    <div class="mt-1.5 max-w-[190px] text-[11px] leading-5 text-slate-600">
                                     <div v-if="x.checkInDevice || x.checkInIp"><span class="font-bold text-slate-800">Masuk:</span> {{ x.checkInDevice || '-' }} · <span class="font-mono">{{ x.checkInIp || '-' }}</span></div>
                                     <div v-if="x.checkOutDevice || x.checkOutIp"><span class="font-bold text-slate-800">Pulang:</span> {{ x.checkOutDevice || '-' }} · <span class="font-mono">{{ x.checkOutIp || '-' }}</span></div>
                                     <span v-if="!x.checkInDevice && !x.checkInIp && !x.checkOutDevice && !x.checkOutIp" class="text-slate-400">-</span>
+                                    </div>
                                 </td>
                                 <td class="pr-6">
                                     <div class="flex justify-end gap-2">
@@ -387,15 +380,6 @@ const cardStatusStyle = (x: any) => {
                                             title="Detail"
                                         >
                                             <Eye class="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            v-if="isManager && x.checkIn && !x.checkOut"
-                                            @click="manualCheckout(x)"
-                                            class="inline-flex h-8 items-center gap-1 rounded-lg bg-sky-50 px-2 text-xs font-bold text-sky-700 border border-sky-200 hover:bg-sky-100"
-                                            title="Checkout manual pukul 17.00"
-                                        >
-                                            <LogOut class="h-4 w-4" />
-                                            <span>Checkout</span>
                                         </button>
                                         <button
                                             v-if="isManager"

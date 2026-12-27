@@ -86,14 +86,14 @@ class AttendanceSettingsTest extends TestCase
         }
         $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',$this->policy())->assertSessionHasNoErrors();
         $owner=['auth_user'=>['id'=>'status-clock-user','role'=>'STAFFADMIN','source'=>'user']];
-        $this->withSession($owner)->get('/dashboard/pegawai/absensi')->assertInertia(fn($page)=>$page
+        $this->withSession($owner)->get('/dashboard/pegawai/absensi?start_date=2020-01-01&end_date=2020-01-31')->assertInertia(fn($page)=>$page
             ->where('records.data.0.displayStatus','Izin')
             ->where('records.data.1.displayStatus','Hadir Terlambat')
             ->where('records.data.2.displayStatus','Hadir')
             ->where('records.data.3.displayStatus','Hadir'));
         $this->assertDatabaseHas('attendance',['id'=>'status-clock-03','status'=>'Hadir']);
         $this->withSession($this->manager())->put('/dashboard/pegawai/absensi/settings',[...$this->policy(),'grace_minutes'=>30])->assertSessionHasNoErrors();
-        $this->withSession($owner)->get('/dashboard/pegawai/absensi')->assertInertia(fn($page)=>$page->where('records.data.1.displayStatus','Hadir'));
+        $this->withSession($owner)->get('/dashboard/pegawai/absensi?start_date=2020-01-01&end_date=2020-01-31')->assertInertia(fn($page)=>$page->where('records.data.1.displayStatus','Hadir'));
     }
 
     public function test_kpi_and_attendance_report_use_shared_start_time_and_grace(): void

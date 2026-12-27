@@ -61,8 +61,10 @@ class AttendanceController extends Controller
             }
         }
 
-        if ($range->start && $range->end) {
-            $range->apply($query, 'a.date');
+        // Tanpa rentang dan tanpa filter kartu: tampilkan 7 hari terakhir termasuk hari ini.
+        $listRange = $range->start || $attendanceFilter ? $range : new \App\Support\JobDateRange(today()->subDays(6)->startOfDay(), today()->endOfDay());
+        if ($listRange->start && $listRange->end) {
+            $listRange->apply($query, 'a.date');
         }
 
         if (in_array($user['role'], ['ADMINISTRATOR', 'PIMPINAN'], true) && $attendanceFilter) {
@@ -118,7 +120,7 @@ class AttendanceController extends Controller
                 return $row;
             }),
             'attendanceFilter' => $attendanceFilter,
-            'dateRange' => $range->filters(),
+            'dateRange' => $listRange->filters(),
             'search' => $search,
             'today' => $today,
             'hasStaff' => (bool) $staff,
