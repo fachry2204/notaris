@@ -207,6 +207,15 @@ class SettingsController extends Controller
         return response()->json(['message' => 'Permintaan pengiriman diterima. Periksa kotak masuk penerima untuk memastikan pesan telah sampai.']);
     }
 
+    public function testGemini(Request $request, \App\Services\GeminiClient $gemini)
+    {
+        $data = $request->validate(['apiKey' => 'nullable|string|max:255', 'model' => 'nullable|string|max:100']);
+        $key = ($data['apiKey'] ?? '') === self::SECRET_MASK ? null : ($data['apiKey'] ?? null);
+        $result = $gemini->check($key, $data['model'] ?? null);
+
+        return response()->json($result, $result['ok'] ? 200 : 422);
+    }
+
     private function maskSecrets(array $settings): array
     {
         foreach (self::SECRET_FIELDS as [$section, $key]) {

@@ -194,6 +194,23 @@ const sendTest = async (channel: 'email' | 'whatsapp') => {
         testResult.value[channel] = { ok: false, message: 'Tidak dapat menghubungi server. Periksa koneksi dan coba lagi.' };
     } finally { testSending.value = ''; }
 };
+const geminiCheck = ref<{ ok: boolean; message: string } | null>(null);
+const geminiChecking = ref(false);
+const checkGemini = async () => {
+    geminiCheck.value = null; geminiChecking.value = true;
+    try {
+        const token = (document.querySelector('meta[name=csrf-token]') as HTMLMetaElement)?.content;
+        const response = await fetch('/dashboard/settings/test-gemini', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
+            body: JSON.stringify({ apiKey: f.gemini.apiKey, model: f.gemini.model }),
+        });
+        const result = await response.json().catch(() => ({}));
+        geminiCheck.value = { ok: response.ok && result.ok !== false, message: result.message || 'Cek koneksi gagal. Coba lagi.' };
+    } catch {
+        geminiCheck.value = { ok: false, message: 'Tidak dapat menghubungi server. Periksa koneksi dan coba lagi.' };
+    } finally { geminiChecking.value = false; }
+};
 const uploading = ref("");
 const uploadMessage = ref("");
 const uploadError = ref("");
@@ -386,6 +403,11 @@ const save = () =>
                             <select id="gemini-model" v-model="f.gemini.model" class="field">
                                 <option v-for="(label, id) in geminiModels" :key="id" :value="id">{{ label }}</option>
                             </select>
+                        </div>
+                        <div class="space-y-2">
+                            <button type="button" class="secondary inline-flex items-center gap-2 rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60" :disabled="geminiChecking" @click="checkGemini">{{ geminiChecking ? 'Memeriksa…' : 'Cek koneksi' }}</button>
+                            <p class="text-xs text-stone-500">Memakai key dan model yang tampil di form ini (tanpa perlu disimpan) dan tidak memakai kuota.</p>
+                            <p v-if="geminiCheck" role="status" class="rounded-xl border px-3 py-2 text-sm font-semibold" :class="geminiCheck.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ geminiCheck.ok ? '✓ ' : '✗ ' }}{{ geminiCheck.message }}</p>
                         </div>
                     </section>
                     </div>

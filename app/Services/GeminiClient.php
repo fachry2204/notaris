@@ -70,6 +70,27 @@ class GeminiClient
         return ['model' => $config['model'], 'data' => $decoded];
     }
 
+    /**
+     * Cek koneksi tanpa memakai kuota: meminta data model ke Google dengan API key. Key/model kosong memakai yang tersimpan.
+     * @return array{ok: bool, message: string}
+     */
+    public function check(?string $apiKey = null, ?string $model = null): array
+    {
+        $config = $this->config();
+        $key = trim((string) $apiKey) !== '' ? trim((string) $apiKey) : $config['apiKey'];
+        $model = $model && array_key_exists($model, config('gemini.models', [])) ? $model : $config['model'];
+        if ($key === '') return ['ok' => false, 'message' => 'API key belum diisi. Isi API key lalu cek koneksi lagi.'];
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(15)->get(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$model);
+        } catch (\Throwable) {
+            return ['ok' => false, 'message' => 'Tidak dapat menjangkau server Google Gemini. Periksa koneksi internet server atau izin akses keluar ke generativelanguage.googleapis.com.'];
+        }
+        if (! $response->successful()) return ['ok' => false, 'message' => $this->failureMessage($response->status(), (string) data_get($response->json(), 'error.message', ''))];
+        $note = $config['enabled'] ? '' : ' Fitur AI Gemini masih nonaktif; aktifkan dan simpan agar bisa dipakai.';
+
+        return ['ok' => true, 'message' => 'Terhubung. API key valid dan model '.$model.' tersedia.'.$note];
+    }
+
     /** Pesan yang menjelaskan tindakan yang perlu dilakukan, bukan sekadar kode status. */
     private function failureMessage(int $status, string $apiMessage): string
     {
