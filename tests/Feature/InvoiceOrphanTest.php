@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class InvoiceOrphanTest extends TestCase
 {
-    public function test_invoice_without_source_document_returns_404_instead_of_server_error(): void
+    public function test_invoice_without_source_document_opens_detail_and_edit_returns_404_not_server_error(): void
     {
         DB::beginTransaction();
         try {
@@ -22,9 +22,9 @@ class InvoiceOrphanTest extends TestCase
                 'ppatId' => null,
             ]);
 
-            $this->withSession(['auth_user' => ['id' => 'orphan-admin', 'role' => 'ADMINISTRATOR', 'source' => 'admin', 'fullName' => 'Admin']])
-                ->get('/dashboard/invoice/'.$invoice->id)
-                ->assertNotFound();
+            $session = ['auth_user' => ['id' => 'orphan-admin', 'role' => 'ADMINISTRATOR', 'source' => 'admin', 'fullName' => 'Admin']];
+            $this->withSession($session)->get('/dashboard/invoice/'.$invoice->id)->assertOk(); // detail tetap terbuka untuk melihat pembayaran
+            $this->withSession($session)->get('/dashboard/invoice/'.$invoice->id.'/edit')->assertNotFound(); // edit butuh sumber
         } finally {
             DB::rollBack();
         }
