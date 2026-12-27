@@ -38,6 +38,11 @@ const months = computed(() => Array.from({ length: 12 }, (_, m) => {
 const isToday = (m: number, d: number) => today.getFullYear() === year.value && today.getMonth() === m && today.getDate() === d;
 const label = (iso: string) => new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
 const act = (fn: () => void) => fn();
+// Ubah libur manual: formulir muncul di baris yang sama.
+const editing = ref<any>(null);
+const beginEdit = (h: any) => (editing.value = { id: h.id, date: String(h.date).slice(0, 10), name: h.name, type: h.type });
+const saveEdit = () => router.post(`/dashboard/kalender-libur/${editing.value.id}/ubah`, editing.value, { preserveScroll: true, preserveState: true, onSuccess: () => { editing.value = null; load(); } });
+const editError = computed(() => (page.props.errors as any)?.date || (page.props.errors as any)?.name);
 const post = (url: string, data: any = {}) => router.post(url, data, { preserveScroll: true, preserveState: true, onSuccess: load });
 </script>
 
@@ -81,9 +86,21 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                 <p v-if="loading" class="mt-3 text-sm text-stone-500">Memuat…</p>
                 <p v-else-if="failed" class="mt-3 text-sm font-semibold text-rose-700">Kalender gagal dimuat.</p>
                 <ul v-else class="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
-                    <li v-for="h in holidays" :key="h.id" class="flex items-start justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2">
-                        <span><b>{{ label(h.date) }}</b><br />{{ h.name }} <em class="text-xs text-stone-500">({{ h.type === 'joint' ? 'cuti bersama' : 'libur nasional' }})</em></span>
-                        <button v-if="isManager" type="button" class="text-xs font-bold text-rose-600" @click="post(`/dashboard/kalender-libur/${h.id}/hapus`)">Hapus</button>
+                    <li v-for="h in holidays" :key="h.id" class="rounded-lg bg-stone-50 px-3 py-2">
+                        <form v-if="editing && editing.id === h.id" class="grid grid-cols-2 gap-2" @submit.prevent="saveEdit">
+                            <input v-model="editing.date" type="date" required class="rounded-lg border border-amber-200 px-2 py-1.5 text-sm" aria-label="Tanggal libur" />
+                            <select v-model="editing.type" class="rounded-lg border border-amber-200 px-2 py-1.5 text-sm" aria-label="Jenis libur"><option value="national">Libur nasional</option><option value="joint">Cuti bersama</option></select>
+                            <input v-model="editing.name" required maxlength="200" class="col-span-2 rounded-lg border border-amber-200 px-2 py-1.5 text-sm" aria-label="Nama libur" />
+                            <p v-if="editError" class="col-span-2 text-xs font-semibold text-rose-700">{{ editError }}</p>
+                            <div class="col-span-2 flex justify-end gap-2"><button type="button" class="rounded-lg border px-3 py-1 text-xs font-bold" @click="editing = null">Batal</button><button class="rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-white">Simpan</button></div>
+                        </form>
+                        <div v-else class="flex items-start justify-between gap-2">
+                            <span><b>{{ label(h.date) }}</b><br />{{ h.name }} <em class="text-xs text-stone-500">({{ h.type === 'joint' ? 'cuti bersama' : 'libur nasional' }}<template v-if="h.source === 'manual'">, manual</template>)</em></span>
+                            <span v-if="isManager && h.source === 'manual'" class="flex shrink-0 gap-3">
+                                <button type="button" class="text-xs font-bold text-amber-700" @click="beginEdit(h)">Ubah</button>
+                                <button type="button" class="text-xs font-bold text-rose-600" @click="post(`/dashboard/kalender-libur/${h.id}/hapus`)">Hapus</button>
+                            </span>
+                        </div>
                     </li>
                     <li v-if="!holidays.length" class="text-stone-500 sm:col-span-2">Belum ada data libur untuk {{ year }}. Admin dapat menekan "Perbarui sekarang" atau menambah manual.</li>
                 </ul>

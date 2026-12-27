@@ -154,6 +154,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/kalender-libur', [\App\Http\Controllers\HolidayController::class, 'index'])->name('holidays.index');
     Route::post('/dashboard/kalender-libur', [\App\Http\Controllers\HolidayController::class, 'store'])->name('holidays.store');
     Route::post('/dashboard/kalender-libur/sinkron', [\App\Http\Controllers\HolidayController::class, 'sync'])->name('holidays.sync');
+    Route::post('/dashboard/kalender-libur/{id}/ubah', [\App\Http\Controllers\HolidayController::class, 'update'])->name('holidays.update');
     Route::post('/dashboard/kalender-libur/{id}/hapus', [\App\Http\Controllers\HolidayController::class, 'remove'])->name('holidays.remove');
     Route::get('/dashboard/pegawai/absensi', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::get('/dashboard/pegawai/absensi/overtime', [OvertimeController::class, 'index'])->name('attendance.overtime.index');

@@ -104,4 +104,26 @@ class HolidayPayrollTest extends TestCase
         $this->assertSame('Hari Raya Idul Fitri', DB::table('holidays')->where('date', '2035-03-10')->value('name'));
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'calendar.google.com')); // sumber cadangan tidak dipakai bila sumber utama terisi
     }
+
+    public function test_only_manual_holidays_can_be_edited_or_deleted_by_managers(): void
+    {
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        $manual = DB::table('holidays')->insertGetId(['date' => '2036-05-01', 'name' => 'Manual', 'type' => 'national', 'source' => 'manual'] + $now);
+        $auto = DB::table('holidays')->insertGetId(['date' => '2036-08-17', 'name' => 'Otomatis', 'type' => 'national', 'source' => 'auto'] + $now);
+        $staff = ['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']];
+
+        $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$manual}/ubah", ['date' => '2036-05-02', 'name' => 'Diubah', 'type' => 'joint'])->assertSessionHasNoErrors();
+        $row = DB::table('holidays')->where('id', $manual)->first();
+        $this->assertSame(['2036-05-02', 'Diubah', 'joint', 'manual'], [substr((string) $row->date, 0, 10), $row->name, $row->type, $row->source]);
+
+        $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$manual}/ubah", ['date' => '2036-08-17', 'name' => 'Tabrakan', 'type' => 'national'])->assertSessionHasErrors('date'); // tanggal sudah dipakai
+        $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$auto}/ubah", ['date' => '2036-08-18', 'name' => 'X', 'type' => 'national'])->assertForbidden();
+        $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$auto}/hapus")->assertForbidden();
+        $this->withSession($staff)->post("/dashboard/kalender-libur/{$manual}/ubah", ['date' => '2036-05-03', 'name' => 'X', 'type' => 'national'])->assertForbidden();
+        $this->withSession($staff)->post("/dashboard/kalender-libur/{$manual}/hapus")->assertForbidden();
+
+        $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$manual}/hapus")->assertSessionHas('success');
+        $this->assertSame(0, DB::table('holidays')->where('id', $manual)->count());
+        $this->assertSame(1, DB::table('holidays')->where('id', $auto)->count());
+    }
 }
