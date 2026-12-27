@@ -82,7 +82,7 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                     </li>
                     <li v-if="!holidays.length" class="text-stone-500 sm:col-span-2">Belum ada data libur untuk {{ year }}. Admin dapat menekan "Perbarui sekarang" atau menambah manual.</li>
                 </ul>
-                <p class="mt-3 text-xs text-stone-500">Hari libur dianggap masuk untuk absensi dan payroll. Diperbarui otomatis seminggu sekali<span v-if="lastSync">, terakhir {{ lastSync }}</span>.</p>
+                <p class="mt-3 text-xs text-stone-500">Libur nasional dan cuti bersama (tanggal berwarna) dianggap masuk untuk absensi dan payroll: tidak ada potongan tidak masuk. Sabtu dan Minggu tidak termasuk, karena memang bukan hari kerja. Data diperbarui otomatis<span v-if="lastSync">, terakhir {{ lastSync }}</span>.</p>
                 <div v-if="isManager" class="mt-3 space-y-2 border-t border-amber-100 pt-3">
                     <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50" @click="post('/dashboard/kalender-libur/sinkron')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui sekarang</button>
                     <p v-if="syncError" class="text-xs font-semibold text-rose-700">{{ syncError }}</p>
