@@ -49,6 +49,7 @@ const form = useForm({
     jobId: props.jobId || "",
     jobType: props.jobType || "",
     dpAmount: 0,
+    dpDate: "",
     // Diskon dan pajak ikut dari quotation sumber (bisa diubah); invoice lama memakai nilai tersimpannya.
     discount: Number(props.invoice?.discount ?? props.sourceQuotation?.discount ?? 0),
     discountPercent: null as number | null,
@@ -477,6 +478,12 @@ const backUrl = computed(() => {
                                     <option value="Cash">Cash</option>
                                 </select>
                                 <span v-if="form.errors.paymentMethod" class="error">{{ form.errors.paymentMethod }}</span>
+                            </label>
+                            <label v-if="form.dpAmount > 0" class="mt-4 block">
+                                <span class="label">Tanggal Pembayaran DP</span>
+                                <input v-model="form.dpDate" type="date" class="field" aria-label="Tanggal pembayaran DP" />
+                                <span class="mt-1 block text-xs text-slate-500">Kosongkan untuk memakai tanggal invoice.</span>
+                                <span v-if="form.errors.dpDate" class="error">{{ form.errors.dpDate }}</span>
                             </label>
                             <div class="mt-5 border-t border-slate-200 pt-5">
                                 <p class="text-sm text-slate-500">

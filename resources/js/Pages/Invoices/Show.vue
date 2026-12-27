@@ -48,6 +48,10 @@ const form = useForm({
 });
 const proofInput = ref<HTMLInputElement | null>(null);
 const showPaymentModal = ref(false);
+const editingPayment = ref<any>(null);
+const dateForm = useForm({ date: "" });
+const beginPayDate = (item: any) => { editingPayment.value = item; dateForm.date = String(item.date).slice(0, 10); dateForm.clearErrors(); };
+const savePayDate = () => dateForm.put(`/dashboard/invoice/${props.invoice.id}/payment/${editingPayment.value.id}`, { preserveScroll: true, onSuccess: () => (editingPayment.value = null) });
 
 const showClientModal = ref(false);
 const previewProof = ref<{ url: string; name: string } | null>(null);
@@ -448,6 +452,7 @@ const remove = () =>
                             <MultilineText :value="item.description || 'Pembayaran invoice'" class="font-bold" />
                             <p class="text-xs text-slate-500">
                                 {{ paymentDate(item.date) }}
+                                <button v-if="invoice.status !== 'Dibatalkan'" type="button" class="ml-1 font-bold text-amber-700 underline" @click="beginPayDate(item)">Ubah tanggal</button>
                                 · {{ item.paymentMethod || "Cara pembayaran tidak tercatat" }}
                             </p>
                             <p class="mt-1 text-xs text-slate-500">Dicatat: {{ recordedAt(item.createdAt) }}</p>
@@ -461,6 +466,15 @@ const remove = () =>
                     </div>
                 </section>
                 <Teleport to="body">
+                <div v-if="editingPayment" role="dialog" aria-modal="true" aria-label="Ubah tanggal pembayaran" class="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="editingPayment = null">
+                    <form class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl" @submit.prevent="savePayDate">
+                        <h3 class="text-lg font-black">Ubah Tanggal Pembayaran</h3>
+                        <p class="mt-1 text-xs text-slate-500">{{ editingPayment.description || 'Pembayaran invoice' }} · {{ money(editingPayment.amount) }}. Nominal tidak berubah.</p>
+                        <input v-model="dateForm.date" type="date" required aria-label="Tanggal pembayaran" class="mt-4 w-full rounded-xl border-slate-200" />
+                        <span v-if="dateForm.errors.date" class="mt-1 block text-xs text-red-600">{{ dateForm.errors.date }}</span>
+                        <div class="mt-5 flex justify-end gap-2"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" @click="editingPayment = null">Batal</button><button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white" :disabled="dateForm.processing">Simpan</button></div>
+                    </form>
+                </div>
                 <div v-if="showPaymentModal && invoice.status !== 'Lunas'" role="dialog" aria-modal="true" aria-labelledby="payment-title" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" @click.self="!form.processing && (showPaymentModal = false)" @keydown.esc="!form.processing && (showPaymentModal = false)">
                 <form
                     @submit.prevent="

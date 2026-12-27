@@ -89,6 +89,7 @@ class InvoiceController extends Controller
             'jobId' => 'required_without:quotationId|nullable|string',
             'jobType' => 'required_without:quotationId|nullable|in:badan_hukum,non_badan_hukum,ppat',
             'dpAmount' => 'nullable|numeric|min:0',
+            'dpDate' => 'nullable|date',
             'paymentMethod' => 'nullable|in:Transfer,Cash',
             'description' => 'nullable|string',
             'date' => 'required|date',
@@ -150,8 +151,8 @@ class InvoiceController extends Controller
             $history->activity($r, 'invoice', $id, 'Invoice dibuat.', [['field' => 'invoiceNumber', 'before' => null, 'after' => $number], ['field' => 'amount', 'before' => null, 'after' => $amount]]);
             if (($d['dpAmount'] ?? 0) > 0) {
                 $paymentSource = empty($d['quotationId']) ? [$this->fk($d['jobType']) => $d['jobId']] : [];
-                DB::table('financerecord')->insert(['id' => 'FIN-'.Str::random(10), 'invoiceId' => $id, ...$paymentSource, 'type' => 'INCOME', 'amount' => $d['dpAmount'], 'paymentMethod' => $d['paymentMethod'], 'description' => 'Pembayaran DP', 'date' => $d['date'], 'createdAt' => now()]);
-                $history->activity($r, 'invoice', $id, 'Pembayaran DP dicatat.', [['field' => 'paymentAmount', 'before' => null, 'after' => $d['dpAmount']], ['field' => 'paymentMethod', 'before' => null, 'after' => $d['paymentMethod']], ['field' => 'paymentDate', 'before' => null, 'after' => $d['date']]]);
+                DB::table('financerecord')->insert(['id' => 'FIN-'.Str::random(10), 'invoiceId' => $id, ...$paymentSource, 'type' => 'INCOME', 'amount' => $d['dpAmount'], 'paymentMethod' => $d['paymentMethod'], 'description' => 'Pembayaran DP', 'date' => $d['dpDate'] ?? $d['date'], 'createdAt' => now()]);
+                $history->activity($r, 'invoice', $id, 'Pembayaran DP dicatat.', [['field' => 'paymentAmount', 'before' => null, 'after' => $d['dpAmount']], ['field' => 'paymentMethod', 'before' => null, 'after' => $d['paymentMethod']], ['field' => 'paymentDate', 'before' => null, 'after' => $d['dpDate'] ?? $d['date']]]);
             }
             if (! empty($d['quotationId'])) {
                 DB::table('quotation')->where('id', $d['quotationId'])->update(['status' => 'Invoice Terbuat', 'updatedAt' => now()]);
@@ -392,6 +393,23 @@ class InvoiceController extends Controller
         }
 
         return back()->with('success', 'Pembayaran dicatat.');
+    }
+
+    /** Ubah tanggal pembayaran (termasuk DP); nominal tidak berubah. Tanggal pengeluaran pajak yang terkait ikut berubah. */
+    public function updatePaymentDate(Request $r, string $id, string $paymentId)
+    {
+        abort_unless(in_array($r->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
+        $d = $r->validate(['date' => 'required|date']);
+        $payment = DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->first();
+        abort_unless($payment, 404);
+        $day = date('Y-m-d', strtotime($d['date']));
+        DB::transaction(function () use ($r, $id, $paymentId, $payment, $day) {
+            DB::table('financerecord')->where('id', $paymentId)->update(['date' => $day]);
+            DB::table('expense')->where('paymentId', $paymentId)->update(['expenseDate' => $day]);
+            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Tanggal pembayaran diubah.', [['field' => 'paymentDate', 'before' => substr((string) $payment->date, 0, 10), 'after' => $day]]);
+        });
+
+        return back()->with('success', 'Tanggal pembayaran diperbarui.');
     }
 
     public function paymentProof(string $id, int $proof)

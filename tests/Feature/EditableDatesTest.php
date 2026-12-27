@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class EditableDatesTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private function admin(): array
+    {
+        return ['auth_user' => ['id' => 'ed-admin', 'role' => 'ADMINISTRATOR', 'source' => 'admin', 'fullName' => 'Admin Tanggal']];
+    }
+
+    private function items(): array
+    {
+        return [['description' => 'Jasa', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 1000000]];
+    }
+
+    private function invoice(string $id = 'ed-inv'): void
+    {
+        DB::table('invoice')->insert(['id' => $id, 'invoiceNumber' => 'ED/'.$id, 'amount' => 1000000, 'subtotal' => 1000000, 'status' => 'DP Bayar', 'date' => '2026-12-01', 'dueDate' => '2026-12-10', 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('invoice_item')->insert(['id' => $id.'-i', 'invoiceId' => $id, 'description' => 'Jasa', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 1000000, 'total' => 1000000, 'sortOrder' => 1]);
+    }
+
+    public function test_invoice_date_and_due_date_can_be_edited(): void
+    {
+        $this->invoice();
+        $this->withSession($this->admin())->put('/dashboard/invoice/ed-inv', ['editReason' => 'Salah tanggal', 'status' => 'DP Bayar', 'date' => '2026-11-05', 'dueDate' => '2026-11-20', 'items' => $this->items()])->assertSessionHasNoErrors();
+        $row = DB::table('invoice')->where('id', 'ed-inv')->first();
+        $this->assertSame('2026-11-05', substr((string) $row->date, 0, 10));
+        $this->assertSame('2026-11-20', substr((string) $row->dueDate, 0, 10));
+    }
+
+    public function test_quotation_dates_can_be_edited(): void
+    {
+        DB::table('user')->insert(['id' => 'ed-pic', 'username' => 'ed-pic', 'email' => 'ed@example.invalid', 'fullName' => 'PIC', 'passwordHash' => 'x', 'role' => 'STAFFADMIN', 'isActive' => true, 'updatedAt' => now()]);
+        DB::table('quotation')->insert(['id' => 'ed-q', 'quotationNumber' => 'ED/Q', 'clientName' => 'Klien', 'picUserId' => 'ed-pic', 'subject' => 'Akta', 'quotationDate' => '2026-12-01', 'validUntil' => '2026-12-15', 'status' => 'Draft', 'subtotal' => 1000000, 'grandTotal' => 1000000, 'createdAt' => now(), 'updatedAt' => now()]);
+        DB::table('quotation_item')->insert(['id' => 'ed-qi', 'quotationId' => 'ed-q', 'description' => 'Jasa', 'quantity' => 1, 'unit' => 'item', 'unitPrice' => 1000000, 'total' => 1000000, 'sortOrder' => 1]);
+        $this->withSession($this->admin())->put('/dashboard/quotation/ed-q', ['editReason' => 'Ubah tanggal', 'clientMode' => 'new', 'clientName' => 'Klien', 'picUserId' => 'ed-pic', 'subject' => 'Akta', 'quotationDate' => '2026-11-03', 'validUntil' => '2026-11-30', 'status' => 'Draft', 'items' => $this->items()])->assertSessionHasNoErrors();
+        $row = DB::table('quotation')->where('id', 'ed-q')->first();
+        $this->assertSame('2026-11-03', substr((string) $row->quotationDate, 0, 10));
+        $this->assertSame('2026-11-30', substr((string) $row->validUntil, 0, 10));
+    }
+
+    public function test_job_entry_date_can_be_edited_and_keeps_the_time(): void
+    {
+        DB::table('client')->insert(['id' => 'ed-client', 'name' => 'Klien', 'type' => 'individual', 'updatedAt' => now()]);
+        DB::table('badan_hukum')->insert(['id' => 'ed-job', 'trackingCode' => 'ED/001', 'clientId' => 'ed-client', 'title' => 'Judul', 'type' => 'PT', 'pengurusanUntuk' => 'Pendirian', 'status' => 'PENDING', 'priority' => 'MEDIUM', 'createdAt' => '2026-12-01 09:30:00', 'updatedAt' => '2026-12-01 09:30:00']);
+        $this->withSession($this->admin())->put('/dashboard/jobs/badan_hukum/ed-job', ['clientId' => 'ed-client', 'title' => 'Judul', 'type' => 'PT', 'pengurusanUntuk' => 'Pendirian', 'status' => 'PENDING', 'priority' => 'MEDIUM', 'tanggalMasuk' => '2026-11-10', 'employeeTasks' => [], 'founders' => [], 'description' => 'Ubah tanggal', 'loadedAt' => (string) DB::table('badan_hukum')->where('id', 'ed-job')->value('updatedAt')])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-10 09:30:00', substr((string) DB::table('badan_hukum')->where('id', 'ed-job')->value('createdAt'), 0, 19));
+    }
+
+    public function test_payment_and_dp_date_can_be_edited_with_its_tax_expense(): void
+    {
+        $this->invoice('ed-pay');
+        DB::table('financerecord')->insert(['id' => 'ed-fin', 'invoiceId' => 'ed-pay', 'type' => 'INCOME', 'amount' => 300000, 'paymentMethod' => 'Transfer', 'description' => 'Pembayaran DP', 'date' => '2026-12-01', 'createdAt' => now()]);
+        DB::table('expense')->insert(['id' => 'ed-exp', 'category' => 'Pajak', 'amount' => 3000, 'description' => 'Pajak', 'expenseDate' => '2026-12-01', 'createdAt' => now(), 'paymentId' => 'ed-fin']);
+
+        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-28'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-28', substr((string) DB::table('financerecord')->where('id', 'ed-fin')->value('date'), 0, 10));
+        $this->assertSame('2026-11-28', substr((string) DB::table('expense')->where('id', 'ed-exp')->value('expenseDate'), 0, 10));
+        $this->assertSame(300000, (int) DB::table('financerecord')->where('id', 'ed-fin')->value('amount')); // nominal tidak berubah
+
+        $this->withSession($this->admin())->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => 'bukan-tanggal'])->assertSessionHasErrors('date');
+        $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'SUPPORT_OFFICER', 'fullName' => 'S']])->put('/dashboard/invoice/ed-pay/payment/ed-fin', ['date' => '2026-11-01'])->assertForbidden();
+    }
+
+    public function test_dp_date_can_differ_from_invoice_date_at_creation(): void
+    {
+        DB::table('client')->insert(['id' => 'ed-client2', 'name' => 'Klien', 'type' => 'individual', 'updatedAt' => now()]);
+        DB::table('badan_hukum')->insert(['id' => 'ed-job2', 'trackingCode' => 'ED/002', 'clientId' => 'ed-client2', 'title' => 'Judul', 'type' => 'PT', 'pengurusanUntuk' => 'Pendirian', 'status' => 'PENDING', 'priority' => 'MEDIUM', 'createdAt' => now(), 'updatedAt' => now()]);
+        $this->withSession($this->admin())->post('/dashboard/invoice', ['jobId' => 'ed-job2', 'jobType' => 'badan_hukum', 'date' => '2026-12-05', 'dpAmount' => 200000, 'dpDate' => '2026-12-03', 'paymentMethod' => 'Cash', 'items' => $this->items()])->assertSessionHasNoErrors();
+        $invoice = DB::table('invoice')->where('badanHukumId', 'ed-job2')->first();
+        $this->assertSame('2026-12-03', substr((string) DB::table('financerecord')->where('invoiceId', $invoice->id)->value('date'), 0, 10));
+    }
+}

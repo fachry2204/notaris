@@ -610,9 +610,12 @@ class JobController extends Controller
         $attachmentDescriptions = $data['attachmentDescriptions'] ?? [];
         $attachmentDeposits = $data['attachmentDeposits'] ?? [];
         $savedAttachmentDeposits = $data['savedAttachmentDeposits'] ?? [];
+        $entryDate = $data['tanggalMasuk'] ?? null;
         unset($data['jobType'],$data['sourceInvoiceId'],$data['invoiceAction'],$data['founders'],$data['employeeTasks'],$data['attachments'],$data['attachmentDescriptions'],$data['attachmentDeposits'],$data['savedAttachmentDeposits'],$data['tanggalMasuk']);
         $old = DB::table($type)->where('id', $id)->first();
         abort_unless((bool) $old, 404);
+        // Tanggal berkas masuk bisa diubah; jam aslinya dipertahankan.
+        if ($entryDate && substr((string) $old->createdAt, 0, 10) !== $entryDate) $data['createdAt'] = $entryDate.' '.(substr((string) $old->createdAt, 11, 8) ?: '00:00:00');
         $actorUserId = $this->attachmentUserId($request, $data['staffId'] ?? $old->staffId);
         $fk = $this->foreignKey($type);
         DB::transaction(function () use ($staleMessage, $data, $founders, $employeeTasks, $attachments, $attachmentDescriptions, $attachmentDeposits, $savedAttachmentDeposits, $actorUserId, $request, $type, $id, $old, $fk, $invoiceAction, $sourceInvoiceId) {
