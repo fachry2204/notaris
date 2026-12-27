@@ -325,6 +325,8 @@ class ApplicationTest extends TestCase
         if (! Schema::hasTable('attendance')) {
             $this->markTestSkipped('Skema absensi belum tersedia.');
         }
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 10:00:00')); // Rabu: hari kerja biasa, "belum absen" tidak berlaku di akhir pekan/libur
+        DB::table('holidays')->where('date', '2026-12-23')->delete();
         config(['app.url' => 'http://localhost']);
         url()->forceRootUrl('http://localhost');
         $suffix = strtolower(\Illuminate\Support\Str::random(8));
