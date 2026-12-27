@@ -71,7 +71,7 @@ class GeminiClient
     }
 
     /**
-     * Cek koneksi tanpa memakai kuota: meminta data model ke Google dengan API key. Key/model kosong memakai yang tersimpan.
+     * Cek koneksi dengan permintaan generateContent kecil, jalur yang sama dengan fitur AI (memakai beberapa token saja). Key/model kosong memakai yang tersimpan.
      * @return array{ok: bool, message: string}
      */
     public function check(?string $apiKey = null, ?string $model = null): array
@@ -81,7 +81,7 @@ class GeminiClient
         $model = $model && array_key_exists($model, config('gemini.models', [])) ? $model : $config['model'];
         if ($key === '') return ['ok' => false, 'message' => 'API key belum diisi. Isi API key lalu cek koneksi lagi.'];
         try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(15)->get(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$model);
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->timeout(30)->post(rtrim((string) config('gemini.base_url'), '/').'/v1beta/models/'.$model.':generateContent', ['contents' => [['parts' => [['text' => 'Balas: ok']]]], 'generationConfig' => ['maxOutputTokens' => 8]]);
         } catch (\Throwable) {
             return ['ok' => false, 'message' => 'Tidak dapat menjangkau server Google Gemini. Periksa koneksi internet server atau izin akses keluar ke generativelanguage.googleapis.com.'];
         }
@@ -96,7 +96,7 @@ class GeminiClient
     {
         return match (true) {
             in_array($status, [401, 403], true), $status === 400 && stripos($apiMessage, 'API key') !== false => 'API key Gemini tidak valid atau tidak punya izin. Periksa di Pengaturan → API Gemini.',
-            $status === 404 => 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini.',
+            $status === 404 => 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini.'.($apiMessage !== '' ? ' (Pesan Google: '.mb_substr($apiMessage, 0, 200).')' : ''),
             $status === 429 => 'Kuota Gemini habis atau terlalu banyak permintaan. Coba lagi beberapa saat atau periksa kuota API key.',
             default => 'Gemini belum dapat memberi penilaian (status '.$status.'). Coba lagi beberapa saat.',
         };

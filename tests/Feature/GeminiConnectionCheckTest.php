@@ -26,7 +26,7 @@ class GeminiConnectionCheckTest extends TestCase
 
         $this->check(['apiKey' => 'AIzaTes', 'model' => 'gemini-2.5-flash'])->assertOk()->assertJsonPath('ok', true);
         $this->check(['apiKey' => 'salah'])->assertStatus(422)->assertJsonPath('ok', false)->assertJsonFragment(['message' => 'API key Gemini tidak valid atau tidak punya izin. Periksa di Pengaturan → API Gemini.']);
-        $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonPath('message', 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini.');
+        $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonFragment(['message' => 'Model Gemini yang dipilih tidak tersedia. Pilih model lain di Pengaturan → API Gemini. (Pesan Google: not found)']);
         $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonPath('ok', false);
         $this->check(['apiKey' => 'AIzaTes'])->assertStatus(422)->assertJsonPath('ok', false); // server tidak terjangkau
     }

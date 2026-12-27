@@ -406,7 +406,7 @@ const save = () =>
                         </div>
                         <div class="space-y-2">
                             <button type="button" class="secondary inline-flex items-center gap-2 rounded-xl border border-amber-300 px-4 py-2 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60" :disabled="geminiChecking" @click="checkGemini">{{ geminiChecking ? 'Memeriksa…' : 'Cek koneksi' }}</button>
-                            <p class="text-xs text-stone-500">Memakai key dan model yang tampil di form ini (tanpa perlu disimpan) dan tidak memakai kuota.</p>
+                            <p class="text-xs text-stone-500">Memakai key dan model yang tampil di form ini (tanpa perlu disimpan), dengan permintaan kecil yang sama seperti fitur AI.</p>
                             <p v-if="geminiCheck" role="status" class="rounded-xl border px-3 py-2 text-sm font-semibold" :class="geminiCheck.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-700'">{{ geminiCheck.ok ? '✓ ' : '✗ ' }}{{ geminiCheck.message }}</p>
                         </div>
                     </section>
