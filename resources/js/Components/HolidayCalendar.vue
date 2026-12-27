@@ -8,7 +8,6 @@ const isManager = computed(() => ["ADMINISTRATOR", "PIMPINAN"].includes(page.pro
 const open = ref(false);
 const today = new Date();
 const year = ref(today.getFullYear());
-const month = ref(today.getMonth());
 const holidays = ref<any[]>([]);
 const lastSync = ref<string | null>(null);
 const loading = ref(false);
@@ -28,20 +27,15 @@ const load = async () => {
 watch(open, (v) => v && load());
 watch(year, load);
 
-const monthName = computed(() => new Date(year.value, month.value, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" }));
 const byDate = computed(() => Object.fromEntries(holidays.value.map((h) => [String(h.date).slice(0, 10), h])));
-const key = (d: number) => `${year.value}-${String(month.value + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-const cells = computed(() => {
-    const lead = (new Date(year.value, month.value, 1).getDay() + 6) % 7; // Senin = kolom pertama
-    const days = new Date(year.value, month.value + 1, 0).getDate();
-    return [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
-});
-const monthList = computed(() => holidays.value.filter((h) => String(h.date).startsWith(`${year.value}-${String(month.value + 1).padStart(2, "0")}`)));
-const move = (step: number) => {
-    const d = new Date(year.value, month.value + step, 1);
-    year.value = d.getFullYear(); month.value = d.getMonth();
-};
-const isToday = (d: number) => today.getFullYear() === year.value && today.getMonth() === month.value && today.getDate() === d;
+const key = (m: number, d: number) => `${year.value}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+// 12 bulan sekaligus; Senin = kolom pertama.
+const months = computed(() => Array.from({ length: 12 }, (_, m) => {
+    const lead = (new Date(year.value, m, 1).getDay() + 6) % 7;
+    const days = new Date(year.value, m + 1, 0).getDate();
+    return { m, name: new Date(year.value, m, 1).toLocaleDateString("id-ID", { month: "long" }), cells: [...Array(lead).fill(null), ...Array.from({ length: days }, (_, k) => k + 1)] };
+}));
+const isToday = (m: number, d: number) => today.getFullYear() === year.value && today.getMonth() === m && today.getDate() === d;
 const label = (iso: string) => new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" });
 const act = (fn: () => void) => fn();
 const post = (url: string, data: any = {}) => router.post(url, data, { preserveScroll: true, preserveState: true, onSuccess: load });
@@ -53,24 +47,27 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
     </button>
     <Teleport to="body">
         <div v-if="open" class="fixed inset-0 z-[120] grid place-items-center bg-stone-950/60 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="open = false">
-            <div role="dialog" aria-modal="true" aria-label="Kalender libur nasional" class="w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 text-stone-900 shadow-2xl" style="max-height: calc(100dvh - 32px)">
+            <div role="dialog" aria-modal="true" aria-label="Kalender libur nasional" class="w-full max-w-4xl overflow-y-auto rounded-3xl bg-white p-5 text-stone-900 shadow-2xl" style="max-height: calc(100dvh - 32px)">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="font-serif text-xl font-bold">Kalender Libur</h2>
                     <button type="button" class="grid h-9 w-9 place-items-center rounded-lg hover:bg-stone-100" aria-label="Tutup" @click="open = false"><X class="h-5 w-5" /></button>
                 </div>
                 <div class="mt-3 flex items-center justify-between">
-                    <button type="button" class="grid h-9 w-9 place-items-center rounded-lg border border-amber-200 hover:bg-amber-50" aria-label="Bulan sebelumnya" @click="move(-1)"><ChevronLeft class="h-4 w-4" /></button>
-                    <p class="font-bold capitalize">{{ monthName }}</p>
-                    <button type="button" class="grid h-9 w-9 place-items-center rounded-lg border border-amber-200 hover:bg-amber-50" aria-label="Bulan berikutnya" @click="move(1)"><ChevronRight class="h-4 w-4" /></button>
+                    <button type="button" class="inline-flex h-9 items-center gap-1 rounded-lg border border-amber-200 px-3 text-sm font-bold hover:bg-amber-50" aria-label="Tahun sebelumnya" @click="year--"><ChevronLeft class="h-4 w-4" />{{ year - 1 }}</button>
+                    <p class="font-serif text-xl font-bold">{{ year }}</p>
+                    <button type="button" class="inline-flex h-9 items-center gap-1 rounded-lg border border-amber-200 px-3 text-sm font-bold hover:bg-amber-50" aria-label="Tahun berikutnya" @click="year++">{{ year + 1 }}<ChevronRight class="h-4 w-4" /></button>
                 </div>
-                <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-bold text-stone-500">
-                    <span v-for="d in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']" :key="d">{{ d }}</span>
-                </div>
-                <div class="mt-1 grid grid-cols-7 gap-1 text-center text-sm">
-                    <template v-for="(d, i) in cells" :key="i">
-                        <span v-if="d === null" />
-                        <span v-else class="grid aspect-square place-items-center rounded-lg font-semibold" :class="[byDate[key(d)] ? (byDate[key(d)].type === 'joint' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(d) ? 'ring-2 ring-amber-500' : '']" :title="byDate[key(d)]?.name">{{ d }}</span>
-                    </template>
+                <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                    <section v-for="mo in months" :key="mo.m" class="rounded-xl border border-amber-100 p-2" :aria-label="`${mo.name} ${year}`">
+                        <h3 class="mb-1 text-center text-sm font-bold capitalize">{{ mo.name }}</h3>
+                        <div class="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold text-stone-400"><span v-for="(d, i) in ['S', 'S', 'R', 'K', 'J', 'S', 'M']" :key="`h${i}`">{{ d }}</span></div>
+                        <div class="mt-0.5 grid grid-cols-7 gap-0.5 text-center text-[11px]">
+                            <template v-for="(d, i) in mo.cells" :key="i">
+                                <span v-if="d === null" />
+                                <span v-else class="grid aspect-square place-items-center rounded font-semibold" :class="[byDate[key(mo.m, d)] ? (byDate[key(mo.m, d)].type === 'joint' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(mo.m, d) ? 'ring-2 ring-amber-500' : '']" :title="byDate[key(mo.m, d)]?.name">{{ d }}</span>
+                            </template>
+                        </div>
+                    </section>
                 </div>
                 <div class="mt-3 flex flex-wrap gap-3 text-xs text-stone-600">
                     <span class="flex items-center gap-1"><i class="h-3 w-3 rounded bg-rose-200" /> Libur nasional</span>
@@ -78,12 +75,12 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                 </div>
                 <p v-if="loading" class="mt-3 text-sm text-stone-500">Memuat…</p>
                 <p v-else-if="failed" class="mt-3 text-sm font-semibold text-rose-700">Kalender gagal dimuat.</p>
-                <ul v-else class="mt-3 space-y-1.5 text-sm">
-                    <li v-for="h in monthList" :key="h.id" class="flex items-start justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2">
+                <ul v-else class="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                    <li v-for="h in holidays" :key="h.id" class="flex items-start justify-between gap-2 rounded-lg bg-stone-50 px-3 py-2">
                         <span><b>{{ label(h.date) }}</b><br />{{ h.name }} <em class="text-xs text-stone-500">({{ h.type === 'joint' ? 'cuti bersama' : 'libur nasional' }})</em></span>
                         <button v-if="isManager" type="button" class="text-xs font-bold text-rose-600" @click="post(`/dashboard/kalender-libur/${h.id}/hapus`)">Hapus</button>
                     </li>
-                    <li v-if="!monthList.length" class="text-stone-500">Tidak ada libur di bulan ini.</li>
+                    <li v-if="!holidays.length" class="text-stone-500 sm:col-span-2">Belum ada data libur untuk {{ year }}. Admin dapat menekan "Perbarui sekarang" atau menambah manual.</li>
                 </ul>
                 <p class="mt-3 text-xs text-stone-500">Hari libur dianggap masuk untuk absensi dan payroll. Diperbarui otomatis seminggu sekali<span v-if="lastSync">, terakhir {{ lastSync }}</span>.</p>
                 <div v-if="isManager" class="mt-3 space-y-2 border-t border-amber-100 pt-3">
