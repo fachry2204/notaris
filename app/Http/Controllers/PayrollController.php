@@ -103,7 +103,23 @@ class PayrollController extends Controller
     {
         $this->authorizePayroll($request);
         $data = $request->validate(['period' => 'required|date_format:Y-m|unique:payroll_periods,period', 'payment_date' => 'nullable|date']);
-        $start = Carbon::createFromFormat('!Y-m', $data['period'])->startOfMonth();
+        $items = $this->buildItems($data['period']);
+        DB::transaction(function () use ($request, $data, $items) {
+            $id = DB::table('payroll_periods')->insertGetId(['period' => $data['period'], 'payment_date' => $data['payment_date'] ?? null,
+                'status' => 'DRAFT', 'created_by' => $request->session()->get('auth_user.id'), 'created_at' => now(), 'updated_at' => now()]);
+            foreach ($items as $item) {
+                $itemId = DB::table('payroll_items')->insertGetId(['payroll_period_id' => $id, ...$item]);
+                $taskIds = array_column(json_decode($item['fee_details'], true), 'task_id');
+                if ($taskIds) DB::table('job_employee_task')->whereIn('id', $taskIds)->update(['payroll_item_id' => $itemId]);
+            }
+        });
+        return redirect()->route('payroll.index', ['period' => $data['period']])->with('success', 'Draf payroll berhasil dibuat.');
+    }
+
+    /** Hitung seluruh baris gaji pegawai untuk satu periode (YYYY-MM). Dipakai saat membuat dan memperbarui draf. */
+    private function buildItems(string $period): array
+    {
+        $start = Carbon::createFromFormat('!Y-m', $period)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         $employees = DB::table('user as u')->join('staff as s', 's.userId', '=', 'u.id')
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')->where('u.isActive', true)->where('s.payroll_enabled', true)
@@ -186,16 +202,31 @@ class PayrollController extends Controller
                 'fee_total' => $feeTotal, 'overtime_pay' => $overtimePay, 'fee_details' => json_encode($employeeFees->map(fn ($f) => ['task_id' => $f->id, 'task' => $f->customTask ?: $f->taskType, 'job' => $f->jobTitle, 'tracking_code' => $f->trackingCode, 'fee' => (int) round($f->fee)])->values()),
                 'net_salary' => $gross - $deduction - $absentDeduction - $bpjs, 'late_details' => json_encode($details), 'created_at' => now(), 'updated_at' => now()];
         }
-        DB::transaction(function () use ($request, $data, $items) {
-            $id = DB::table('payroll_periods')->insertGetId(['period' => $data['period'], 'payment_date' => $data['payment_date'] ?? null,
-                'status' => 'DRAFT', 'created_by' => $request->session()->get('auth_user.id'), 'created_at' => now(), 'updated_at' => now()]);
+        return $items;
+    }
+
+    /** Hitung ulang draf dengan data terbaru (revisi gaji, absensi, lembur, fee) tanpa menghapus draf. */
+    public function refreshDraft(Request $request, int $id)
+    {
+        $this->authorizePayroll($request);
+        $draft = DB::table('payroll_periods')->where('id', $id)->first();
+        abort_unless($draft, 404);
+        if ($draft->status !== 'DRAFT') throw ValidationException::withMessages(['status' => 'Hanya payroll berstatus draf yang dapat diperbarui.']);
+        $items = $this->buildItems($draft->period);
+        DB::transaction(function () use ($id, $items) {
+            $locked = DB::table('payroll_periods')->where('id', $id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'DRAFT') throw ValidationException::withMessages(['status' => 'Hanya payroll berstatus draf yang dapat diperbarui.']);
+            $oldIds = DB::table('payroll_items')->where('payroll_period_id', $id)->pluck('id');
+            DB::table('job_employee_task')->whereIn('payroll_item_id', $oldIds)->update(['payroll_item_id' => null]);
+            DB::table('payroll_items')->whereIn('id', $oldIds)->delete();
             foreach ($items as $item) {
                 $itemId = DB::table('payroll_items')->insertGetId(['payroll_period_id' => $id, ...$item]);
                 $taskIds = array_column(json_decode($item['fee_details'], true), 'task_id');
                 if ($taskIds) DB::table('job_employee_task')->whereIn('id', $taskIds)->update(['payroll_item_id' => $itemId]);
             }
+            DB::table('payroll_periods')->where('id', $id)->update(['updated_at' => now()]);
         });
-        return redirect()->route('payroll.index', ['period' => $data['period']])->with('success', 'Draf payroll berhasil dibuat.');
+        return redirect()->route('payroll.index', ['period' => $draft->period])->with('success', 'Draf payroll diperbarui dengan data terbaru.');
     }
 
     public function deleteDraft(Request $request, int $id)

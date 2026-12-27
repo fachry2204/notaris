@@ -173,6 +173,8 @@ class DashboardController extends Controller
                 ->select('staffId', 'checkIn', 'notes')
                 ->orderBy('checkIn')->get()->groupBy('staffId');
             $attendanceNotifications = ['missing' => [], 'wfh' => [], 'wfc' => [], 'dinas' => []];
+            // Hari libur nasional, cuti bersama, dan akhir pekan: tidak ada yang dianggap belum absen.
+            $offDay = ! in_array(today()->dayOfWeekIso, app(\App\Services\AttendanceAlertService::class)->workdays(), true) || app(\App\Services\HolidayService::class)->isHoliday(today());
             foreach ($employees as $employee) {
                 $name = $employee->fullName ?: $employee->username;
                 if (! $employee->staffId) {
@@ -180,7 +182,7 @@ class DashboardController extends Controller
                 }
                 $record = $records->get($employee->staffId, collect())->first(fn ($row) => ! empty($row->checkIn));
                 if (! $record) {
-                    $attendanceNotifications['missing'][] = $name;
+                    if (! $offDay) $attendanceNotifications['missing'][] = $name;
                     continue;
                 }
                 $notes = json_decode($record->notes ?: '{}', true);

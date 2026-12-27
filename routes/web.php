@@ -141,6 +141,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
     Route::put('/dashboard/payroll/settings', [PayrollController::class, 'saveSettings'])->name('payroll.settings.save');
     Route::post('/dashboard/payroll', [PayrollController::class, 'create'])->name('payroll.create');
+    Route::post('/dashboard/payroll/{id}/refresh', [PayrollController::class, 'refreshDraft'])->name('payroll.refresh');
     Route::delete('/dashboard/payroll/{id}', [PayrollController::class, 'deleteDraft'])->name('payroll.delete');
     Route::patch('/dashboard/payroll/{id}/status', [PayrollController::class, 'transition'])->name('payroll.status');
     Route::get('/dashboard/pegawai/data', [StaffController::class, 'index'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('staff.index');

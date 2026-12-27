@@ -16,6 +16,7 @@ class HolidayController extends Controller
     public function index(Request $request, HolidayService $holidays)
     {
         $year = (int) $request->validate(['year' => 'required|integer|between:2000,2100'])['year'];
+        $holidays->ensureFresh($year);
         return response()->json([
             'year' => $year,
             'holidays' => DB::table('holidays')->whereYear('date', $year)->orderBy('date')->get(['id', 'date', 'name', 'type', 'source']),

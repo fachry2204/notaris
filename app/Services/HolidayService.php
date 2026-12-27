@@ -24,6 +24,16 @@ class HolidayService
         return DB::table('holidays')->where('date', Carbon::parse($day)->toDateString())->exists();
     }
 
+    /** Isi kalender otomatis tanpa menunggu jadwal: dipanggil saat kalender dibuka. Tahun kosong atau data lebih dari 7 hari dicoba lagi, paling sering sekali per 30 menit. */
+    public function ensureFresh(int $year): void
+    {
+        $empty = ! DB::table('holidays')->whereYear('date', $year)->where('source', 'auto')->exists();
+        $last = $this->lastSync();
+        $stale = ! $last || Carbon::parse($last)->lt(now()->subDays(7));
+        if (! ($empty || $stale) || ! \Illuminate\Support\Facades\Cache::add('holiday-auto-sync-'.$year, 1, now()->addMinutes(30))) return;
+        $this->sync(array_values(array_unique([$year, now()->year, now()->year + 1])));
+    }
+
     public function lastSync(): ?string
     {
         return DB::table('app_settings')->where('settings_key', self::SYNC_KEY)->value('settings_value');

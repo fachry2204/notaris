@@ -53,10 +53,33 @@ class HolidayPayrollTest extends TestCase
 
     public function test_calendar_endpoint_is_readable_but_only_managers_edit(): void
     {
+        Http::fake(['*' => Http::response([], 200)]); // buka kalender memicu sinkron otomatis; jangan menembak API asli
         DB::table('holidays')->insert(['date' => '2032-08-17', 'name' => 'Kemerdekaan', 'type' => 'national', 'source' => 'auto', 'created_at' => now(), 'updated_at' => now()]);
         $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->getJson('/dashboard/kalender-libur?year=2032')->assertOk()->assertJsonPath('holidays.0.name', 'Kemerdekaan');
         $this->withSession(['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']])->post('/dashboard/kalender-libur', ['date' => '2032-01-01', 'name' => 'X', 'type' => 'national'])->assertForbidden();
         $this->withSession($this->admin)->post('/dashboard/kalender-libur', ['date' => '2032-01-01', 'name' => 'Tahun Baru', 'type' => 'national'])->assertSessionHas('success');
         $this->assertSame('manual', DB::table('holidays')->where('date', '2032-01-01')->value('source'));
+    }
+
+    public function test_opening_an_empty_year_syncs_automatically_once(): void
+    {
+        Http::fake(['*' => Http::response([['holiday_date' => '2033-01-01', 'holiday_name' => 'Tahun Baru 2033 Masehi', 'is_national_holiday' => true]], 200)]);
+        $session = ['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']];
+        $this->withSession($session)->getJson('/dashboard/kalender-libur?year=2033')->assertOk()->assertJsonPath('holidays.0.name', 'Tahun Baru 2033 Masehi');
+        $this->withSession($session)->getJson('/dashboard/kalender-libur?year=2033')->assertOk();
+        Http::assertSentCount(3); // satu kali sinkron (tahun yang dibuka, tahun ini, tahun depan); pembukaan kedua tidak mengulang
+    }
+
+    public function test_dashboard_lists_nobody_as_absent_on_a_holiday(): void
+    {
+        DB::table('user')->insert(['id' => 'hd-user', 'username' => 'hd-user', 'email' => 'hd@example.invalid', 'fullName' => 'Pegawai Libur', 'passwordHash' => 'x', 'role' => 'STAFFADMIN', 'isActive' => true, 'updatedAt' => now()]);
+        DB::table('staff')->insert(['id' => 'hd-staff', 'userId' => 'hd-user', 'attendance_enabled' => true, 'createdAt' => now(), 'updatedAt' => now()]);
+        $names = fn () => $this->withSession($this->admin)->get('/dashboard')->viewData('page')['props']['attendanceNotifications']['missing'] ?? [];
+        DB::table('holidays')->where('date', today()->toDateString())->delete();
+        if (in_array(today()->dayOfWeekIso, app(\App\Services\AttendanceAlertService::class)->workdays(), true)) {
+            $this->assertContains('Pegawai Libur', $names());
+        }
+        DB::table('holidays')->insert(['date' => today()->toDateString(), 'name' => 'Libur Uji', 'type' => 'national', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertNotContains('Pegawai Libur', $names());
     }
 }
