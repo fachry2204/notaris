@@ -412,6 +412,59 @@ class InvoiceController extends Controller
         return back()->with('success', 'Tanggal pembayaran diperbarui.');
     }
 
+    /** Koreksi bukti bayar yang salah upload: tambah gambar baru dan/atau hapus yang salah. Alasan wajib; menghapus wajib PIN Pimpinan/Admin. */
+    public function updatePaymentProofs(Request $r, string $id, string $paymentId)
+    {
+        abort_unless(in_array($r->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
+        $d = $r->validate([
+            'reason' => ['required', 'string', 'max:1000', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan perubahan wajib diisi.') : null],
+            'proofs' => 'nullable|array|max:10', 'proofs.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'remove' => 'nullable|array', 'remove.*' => 'integer',
+        ]);
+        $invoice = DB::table('invoice')->where('id', $id)->first();
+        abort_unless($invoice, 404);
+        abort_if($invoice->status === 'Dibatalkan', 422, 'Invoice yang sudah dibatalkan terkunci. Bukti bayar tidak dapat diubah.');
+        abort_unless(DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->exists(), 404);
+
+        $current = DB::table('payment_proofs')->where('payment_id', $paymentId)->get()->keyBy('id');
+        $removed = collect($d['remove'] ?? [])->unique()->map(fn ($proofId) => $current[$proofId] ?? null);
+        abort_if($removed->contains(null), 422, 'Bukti yang akan dihapus tidak ditemukan pada pembayaran ini.');
+        $files = $d['proofs'] ?? [];
+        if (! $files && $removed->isEmpty()) {
+            throw ValidationException::withMessages(['proofs' => 'Pilih gambar baru atau tandai bukti yang akan dihapus.']);
+        }
+        if ($removed->isNotEmpty()) {
+            app(\App\Services\DeletePin::class)->authorize($r); // hapus bukti: staf admin wajib PIN Pimpinan/Admin
+        }
+        if ($current->count() - $removed->count() + count($files) > 10) {
+            throw ValidationException::withMessages(['proofs' => 'Maksimal 10 gambar bukti per pembayaran.']);
+        }
+
+        $stored = [];
+        try {
+            DB::transaction(function () use ($r, $id, $paymentId, $d, $files, $removed, $current, &$stored) {
+                $added = [];
+                foreach ($files as $file) {
+                    $path = $file->store('payment-proofs', 'local');
+                    if (! $path) { throw new \RuntimeException('Gagal menyimpan bukti pembayaran.'); }
+                    $stored[] = $path;
+                    $name = Str::limit($file->getClientOriginalName(), 240, '');
+                    $added[] = $name;
+                    DB::table('payment_proofs')->insert(['payment_id' => $paymentId, 'path' => $path, 'original_name' => $name, 'created_at' => now()]);
+                }
+                DB::table('payment_proofs')->whereIn('id', $removed->pluck('id'))->delete();
+                $summary = trim(($added ? 'Tambah: '.implode(', ', $added).'. ' : '').($removed->isNotEmpty() ? 'Hapus: '.$removed->pluck('original_name')->implode(', ').'.' : ''));
+                app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Bukti bayar diubah. '.$summary.' Alasan: '.trim($d['reason']), [['field' => 'proofCount', 'before' => $current->count(), 'after' => $current->count() - $removed->count() + count($files)]]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($stored);
+            throw $exception;
+        }
+        Storage::disk('local')->delete($removed->pluck('path')->all()); // berkas lama baru dibuang setelah perubahan tersimpan
+
+        return back()->with('success', 'Bukti bayar diperbarui.');
+    }
+
     public function paymentProof(string $id, int $proof)
     {
         $file = DB::table('payment_proofs as p')->join('financerecord as f', 'f.id', '=', 'p.payment_id')->where('f.invoiceId', $id)->where('p.id', $proof)->select('p.path')->first();

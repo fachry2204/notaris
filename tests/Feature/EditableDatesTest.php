@@ -125,4 +125,39 @@ class EditableDatesTest extends TestCase
         $this->withSession($this->admin())->get('/dashboard/invoice/ed-orphan')->assertOk()
             ->assertInertia(fn ($page) => $page->where('sourceMissing', true)->where('job', null)->has('payments', 1));
     }
+
+    public function test_payment_proofs_can_be_added_with_reason_and_removed_only_with_pin(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->invoice('ed-prf');
+        DB::table('financerecord')->insert(['id' => 'ed-prf-pay', 'invoiceId' => 'ed-prf', 'type' => 'INCOME', 'amount' => 100000, 'paymentMethod' => 'Transfer', 'description' => 'DP', 'date' => '2026-12-01', 'createdAt' => now()]);
+        \Illuminate\Support\Facades\Storage::disk('local')->put('payment-proofs/salah.png', 'x');
+        $wrong = DB::table('payment_proofs')->insertGetId(['payment_id' => 'ed-prf-pay', 'path' => 'payment-proofs/salah.png', 'original_name' => 'salah.png', 'created_at' => now()]);
+        DB::table('user')->insert(['id' => 'ed-pimp2', 'username' => 'ed-pimp2', 'email' => 'pimp2@example.invalid', 'fullName' => 'Pimpinan', 'passwordHash' => 'x', 'role' => 'PIMPINAN', 'isActive' => true, 'deletePinHash' => \Illuminate\Support\Facades\Hash::make('123456'), 'createdAt' => now(), 'updatedAt' => now()]);
+        $staff = ['auth_user' => ['id' => 'ed-staff2', 'source' => 'user', 'role' => 'STAFFADMIN', 'fullName' => 'Staf']];
+        $url = '/dashboard/invoice/ed-prf/payment/ed-prf-pay/proofs';
+        $img = fn ($n) => \Illuminate\Http\UploadedFile::fake()->image($n, 40, 40);
+
+        $this->withSession($staff)->post($url, ['proofs' => [$img('benar.png')]])->assertSessionHasErrors('reason'); // alasan wajib
+        $this->withSession($staff)->post($url, ['reason' => 'x'])->assertSessionHasErrors('proofs'); // tanpa perubahan
+
+        // Tambah gambar: cukup alasan, tanpa PIN.
+        $this->withSession($staff)->post($url, ['reason' => 'Lupa upload', 'proofs' => [$img('benar.png')]])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('payment_proofs')->where('payment_id', 'ed-prf-pay')->count());
+
+        // Hapus: staf wajib PIN; PIN salah ditolak, berkas tetap ada.
+        $this->withSession($staff)->post($url, ['reason' => 'Salah upload', 'remove' => [$wrong]])->assertSessionHasErrors('delete_pin');
+        $this->withSession($staff)->withHeaders(['X-Delete-Pin' => '000000'])->post($url, ['reason' => 'Salah upload', 'remove' => [$wrong]])->assertSessionHasErrors('delete_pin');
+        $this->assertTrue(DB::table('payment_proofs')->where('id', $wrong)->exists());
+
+        $this->withSession($staff)->withHeaders(['X-Delete-Pin' => '123456'])->post($url, ['reason' => 'Salah upload', 'remove' => [$wrong]])->assertSessionHasNoErrors();
+        $this->assertFalse(DB::table('payment_proofs')->where('id', $wrong)->exists());
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing('payment-proofs/salah.png');
+        $this->assertSame(1, DB::table('payment_proofs')->where('payment_id', 'ed-prf-pay')->count());
+        $this->assertStringContainsString('Salah upload', (string) DB::table('document_edit_history')->where('document_id', 'ed-prf')->orderByDesc('id')->value('reason'));
+
+        // Bukti milik pembayaran lain tidak bisa dihapus lewat pembayaran ini.
+        $other = DB::table('payment_proofs')->insertGetId(['payment_id' => 'tidak-ada', 'path' => 'payment-proofs/lain.png', 'original_name' => 'lain.png', 'created_at' => now()]);
+        $this->withSession($this->admin())->post($url, ['reason' => 'Coba', 'remove' => [$other]])->assertStatus(422);
+    }
 }
