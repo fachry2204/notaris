@@ -174,7 +174,7 @@ class DashboardController extends Controller
                 ->orderBy('checkIn')->get()->groupBy('staffId');
             $attendanceNotifications = ['missing' => [], 'wfh' => [], 'wfc' => [], 'dinas' => []];
             // Hari libur nasional, cuti bersama, dan akhir pekan: tidak ada yang dianggap belum absen.
-            $offDay = ! in_array(today()->dayOfWeekIso, app(\App\Services\AttendanceAlertService::class)->workdays(), true) || app(\App\Services\HolidayService::class)->isHoliday(today());
+            $offDay = ! app(\App\Services\HolidayService::class)->isWorkingDay(today(), app(\App\Services\AttendanceAlertService::class)->workdays());
             foreach ($employees as $employee) {
                 $name = $employee->fullName ?: $employee->username;
                 if (! $employee->staffId) {

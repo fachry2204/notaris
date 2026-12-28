@@ -43,6 +43,14 @@ const editing = ref<any>(null);
 const beginEdit = (h: any) => (editing.value = { id: h.id, date: String(h.date).slice(0, 10), name: h.name, type: h.type });
 const saveEdit = () => router.post(`/dashboard/kalender-libur/${editing.value.id}/ubah`, editing.value, { preserveScroll: true, preserveState: true, onSuccess: () => { editing.value = null; load(); } });
 const editError = computed(() => (page.props.errors as any)?.date || (page.props.errors as any)?.name);
+// Klik tanggal (admin/pimpinan): pilih Masuk atau Libur, wajib beri alasan.
+const picked = ref<{ date: string; status: "" | "work" | "off"; reason: string } | null>(null);
+const pick = (date: string) => { if (isManager.value) picked.value = { date, status: "", reason: "" }; };
+const typeLabel = (t: string) => ({ joint: "Cuti bersama", work: "Masuk kerja", office: "Libur kantor" } as Record<string, string>)[t] ?? "Libur nasional";
+const typeColor = (t: string) => ({ joint: "bg-amber-100 text-amber-800", work: "bg-emerald-100 text-emerald-800", office: "bg-violet-100 text-violet-700" } as Record<string, string>)[t] ?? "bg-rose-100 text-rose-700";
+const pickedRow = computed(() => (picked.value ? byDate.value[picked.value.date] : undefined));
+const saveDay = () => picked.value && router.post("/dashboard/kalender-libur/atur", picked.value, { preserveScroll: true, preserveState: true, onSuccess: () => { picked.value = null; load(); } });
+const dayError = computed(() => (page.props.errors as any)?.reason || (page.props.errors as any)?.date);
 const post = (url: string, data: any = {}) => router.post(url, data, { preserveScroll: true, preserveState: true, onSuccess: load });
 </script>
 
@@ -69,10 +77,10 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                         <div class="mt-0.5 grid grid-cols-7 gap-0.5 text-center text-[11px]">
                             <template v-for="(d, i) in mo.cells" :key="i">
                                 <span v-if="d === null" />
-                                <span v-else class="group relative grid aspect-square place-items-center rounded font-semibold" :class="[byDate[key(mo.m, d)] ? (byDate[key(mo.m, d)].type === 'joint' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700') : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(mo.m, d) ? 'ring-2 ring-amber-500' : '', byDate[key(mo.m, d)] ? 'cursor-help' : '']" :tabindex="byDate[key(mo.m, d)] ? 0 : undefined">
+                                <span v-else class="group relative grid aspect-square place-items-center rounded font-semibold" :class="[byDate[key(mo.m, d)] ? typeColor(byDate[key(mo.m, d)].type) : (i % 7 >= 5 ? 'text-rose-400' : ''), isToday(mo.m, d) ? 'ring-2 ring-amber-500' : '', isManager ? 'cursor-pointer hover:ring-2 hover:ring-amber-300' : byDate[key(mo.m, d)] ? 'cursor-help' : '', picked?.date === key(mo.m, d) ? 'ring-2 ring-stone-900' : '']" :tabindex="isManager || byDate[key(mo.m, d)] ? 0 : undefined" :role="isManager ? 'button' : undefined" :aria-label="isManager ? `Atur tanggal ${d} ${mo.name}` : undefined" @click="pick(key(mo.m, d))" @keydown.enter="pick(key(mo.m, d))">
                                     {{ d }}
                                     <span v-if="byDate[key(mo.m, d)]" role="tooltip" class="pointer-events-none absolute top-full z-10 mt-1 hidden w-max max-w-[170px] rounded-lg bg-stone-900 px-2.5 py-1.5 text-left text-xs font-semibold leading-snug text-white shadow-lg group-hover:block group-focus:block" :class="i % 7 < 2 ? 'left-0' : i % 7 > 4 ? 'right-0' : 'left-1/2 -translate-x-1/2'">
-                                        {{ byDate[key(mo.m, d)].name }}<br /><span class="font-normal text-amber-200">{{ byDate[key(mo.m, d)].type === 'joint' ? 'Cuti bersama' : 'Libur nasional' }}</span>
+                                        {{ byDate[key(mo.m, d)].name }}<br /><span class="font-normal text-amber-200">{{ typeLabel(byDate[key(mo.m, d)].type) }}</span>
                                     </span>
                                 </span>
                             </template>
@@ -82,7 +90,21 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                 <div class="mt-3 flex flex-wrap gap-3 text-xs text-stone-600">
                     <span class="flex items-center gap-1"><i class="h-3 w-3 rounded bg-rose-200" /> Libur nasional</span>
                     <span class="flex items-center gap-1"><i class="h-3 w-3 rounded bg-amber-200" /> Cuti bersama</span>
+                    <span class="flex items-center gap-1"><i class="h-3 w-3 rounded bg-violet-200" /> Libur kantor</span>
+                    <span class="flex items-center gap-1"><i class="h-3 w-3 rounded bg-emerald-200" /> Masuk (walau tanggal merah)</span>
                 </div>
+                <form v-if="picked" class="mt-3 rounded-xl border border-amber-300 bg-amber-50/60 p-3" aria-label="Atur tanggal" @submit.prevent="saveDay">
+                    <p class="text-sm font-bold">{{ label(picked.date) }}<span v-if="pickedRow" class="font-normal text-stone-600"> · sekarang: {{ pickedRow.name }} ({{ typeLabel(pickedRow.type) }})</span></p>
+                    <p v-if="pickedRow?.reason" class="text-xs text-stone-500">Alasan sebelumnya: {{ pickedRow.reason }}</p>
+                    <div class="mt-2 flex gap-2">
+                        <button type="button" class="rounded-lg border px-4 py-1.5 text-sm font-bold" :class="picked.status === 'work' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-300 text-emerald-800'" :disabled="pickedRow?.type === 'work'" @click="picked.status = 'work'">Masuk</button>
+                        <button type="button" class="rounded-lg border px-4 py-1.5 text-sm font-bold" :class="picked.status === 'off' ? 'border-rose-600 bg-rose-600 text-white' : 'border-rose-300 text-rose-700'" :disabled="!!pickedRow && pickedRow.type !== 'work'" @click="picked.status = 'off'">Libur</button>
+                    </div>
+                    <textarea v-model="picked.reason" required maxlength="500" rows="2" aria-label="Alasan" placeholder="Alasan (wajib)" class="mt-2 w-full rounded-lg border border-amber-200 px-2 py-1.5 text-sm" />
+                    <p v-if="dayError" class="text-xs font-semibold text-rose-700">{{ dayError }}</p>
+                    <div class="mt-2 flex justify-end gap-2"><button type="button" class="rounded-lg border px-3 py-1 text-xs font-bold" @click="picked = null">Batal</button><button class="rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-white disabled:opacity-50" :disabled="!picked.status">Simpan</button></div>
+                </form>
+                <p v-else-if="isManager" class="mt-2 text-xs text-stone-500">Klik tanggal untuk menetapkan Masuk atau Libur.</p>
                 <p v-if="loading" class="mt-3 text-sm text-stone-500">Memuat…</p>
                 <p v-else-if="failed" class="mt-3 text-sm font-semibold text-rose-700">Kalender gagal dimuat.</p>
                 <ul v-else class="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
@@ -95,16 +117,16 @@ const post = (url: string, data: any = {}) => router.post(url, data, { preserveS
                             <div class="col-span-2 flex justify-end gap-2"><button type="button" class="rounded-lg border px-3 py-1 text-xs font-bold" @click="editing = null">Batal</button><button class="rounded-lg bg-amber-500 px-3 py-1 text-xs font-bold text-white">Simpan</button></div>
                         </form>
                         <div v-else class="flex items-start justify-between gap-2">
-                            <span><b>{{ label(h.date) }}</b><br />{{ h.name }} <em class="text-xs text-stone-500">({{ h.type === 'joint' ? 'cuti bersama' : 'libur nasional' }}<template v-if="h.source === 'manual'">, manual</template>)</em></span>
+                            <span><b>{{ label(h.date) }}</b><br />{{ h.name }} <em class="text-xs text-stone-500">({{ typeLabel(h.type).toLowerCase() }}<template v-if="h.source === 'manual'">, manual</template>)</em><template v-if="h.reason"><br /><span class="text-xs text-stone-500">Alasan: {{ h.reason }}</span></template></span>
                             <span v-if="isManager && h.source === 'manual'" class="flex shrink-0 gap-3">
-                                <button type="button" class="text-xs font-bold text-amber-700" @click="beginEdit(h)">Ubah</button>
+                                <button v-if="h.type !== 'work' && h.type !== 'office'" type="button" class="text-xs font-bold text-amber-700" @click="beginEdit(h)">Ubah</button>
                                 <button type="button" class="text-xs font-bold text-rose-600" @click="post(`/dashboard/kalender-libur/${h.id}/hapus`)">Hapus</button>
                             </span>
                         </div>
                     </li>
                     <li v-if="!holidays.length" class="text-stone-500 sm:col-span-2">Belum ada data libur untuk {{ year }}. Admin dapat menekan "Perbarui sekarang" atau menambah manual.</li>
                 </ul>
-                <p class="mt-3 text-xs text-stone-500">Libur nasional dan cuti bersama (tanggal berwarna) dianggap masuk untuk absensi dan payroll: tidak ada potongan tidak masuk. Sabtu dan Minggu tidak termasuk, karena memang bukan hari kerja. Data diperbarui otomatis<span v-if="lastSync">, terakhir {{ lastSync }}</span>.</p>
+                <p class="mt-3 text-xs text-stone-500">Libur nasional, cuti bersama, dan libur kantor dianggap masuk untuk absensi dan payroll: tidak ada potongan tidak masuk. Tanggal yang ditetapkan Masuk tetap hari kerja (ada potongan bila tidak hadir). Sabtu dan Minggu bukan hari kerja kecuali ditetapkan Masuk. Data diperbarui otomatis<span v-if="lastSync">, terakhir {{ lastSync }}</span>.</p>
                 <div v-if="isManager" class="mt-3 space-y-2 border-t border-amber-100 pt-3">
                     <button type="button" class="inline-flex items-center gap-2 rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-50" @click="post('/dashboard/kalender-libur/sinkron')"><RefreshCw class="h-3.5 w-3.5" /> Perbarui sekarang</button>
                     <p v-if="syncError" class="text-xs font-semibold text-rose-700">{{ syncError }}</p>

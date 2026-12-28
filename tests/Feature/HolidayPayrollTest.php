@@ -49,6 +49,12 @@ class HolidayPayrollTest extends TestCase
         $this->assertSame(19 * 100000, (int) $item->absent_deduction);
         $this->assertCount(19, json_decode($item->absent_details, true));
         $this->assertSame(5000000 - 1900000, (int) $item->net_salary);
+
+        // Admin menetapkan: 2 Mar (tanggal merah) Masuk, Minggu 1 Mar Masuk, Kamis 5 Mar Libur -> 19 + 1 + 1 - 1 = 20 hari tidak masuk.
+        $set = fn ($date, $status) => $this->withSession($this->admin)->post('/dashboard/kalender-libur/atur', ['date' => $date, 'status' => $status, 'reason' => 'Uji'])->assertSessionHasNoErrors();
+        $set('2020-03-02', 'work'); $set('2020-03-01', 'work'); $set('2020-03-05', 'off');
+        $this->withSession($this->admin)->post('/dashboard/payroll/'.DB::table('payroll_items')->where('user_id', 'hp-u')->value('payroll_period_id').'/refresh')->assertSessionHasNoErrors();
+        $this->assertSame(20 * 100000, (int) DB::table('payroll_items')->where('user_id', 'hp-u')->value('absent_deduction'));
     }
 
     public function test_calendar_endpoint_is_readable_but_only_managers_edit(): void
@@ -125,5 +131,35 @@ class HolidayPayrollTest extends TestCase
         $this->withSession($this->admin)->post("/dashboard/kalender-libur/{$manual}/hapus")->assertSessionHas('success');
         $this->assertSame(0, DB::table('holidays')->where('id', $manual)->count());
         $this->assertSame(1, DB::table('holidays')->where('id', $auto)->count());
+    }
+
+    public function test_managers_set_a_day_to_work_or_off_with_a_reason_and_sync_keeps_it(): void
+    {
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        DB::table('holidays')->insert(['date' => '2037-08-17', 'name' => 'Kemerdekaan', 'type' => 'joint', 'source' => 'auto'] + $now);
+        $set = fn ($session, $date, $status, $reason = 'Ada pekerjaan') => $this->withSession($session)->post('/dashboard/kalender-libur/atur', ['date' => $date, 'status' => $status, 'reason' => $reason]);
+        $staff = ['auth_user' => ['id' => 'x', 'role' => 'STAFFADMIN', 'fullName' => 'S']];
+
+        $set($staff, '2037-08-17', 'work')->assertForbidden();
+        $set($this->admin, '2037-08-17', 'work', '  ')->assertSessionHasErrors('reason');
+        $set($this->admin, '2037-08-17', 'off')->assertSessionHasErrors('reason'); // sudah libur
+
+        $set($this->admin, '2037-08-17', 'work')->assertSessionHasNoErrors();
+        $row = DB::table('holidays')->where('date', '2037-08-17')->first();
+        $this->assertSame(['work', 'manual', 'Kemerdekaan', 'Ada pekerjaan', 'joint'], [$row->type, $row->source, $row->name, $row->reason, $row->original_type]);
+        $this->assertFalse(app(\App\Services\HolidayService::class)->isHoliday('2037-08-17')); // masuk, bukan libur
+        $set($this->admin, '2037-08-17', 'work')->assertSessionHasErrors('reason'); // sudah Masuk
+
+        // Sinkron tidak menimpa penetapan admin.
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['data' => [['holiday_date' => '2037-08-17', 'description' => 'Dari API', 'holiday_type' => 'libur_nasional']]])]);
+        app(\App\Services\HolidayService::class)->sync([2037]);
+        $this->assertSame('work', DB::table('holidays')->where('date', '2037-08-17')->value('type'));
+
+        // Kembali ke Libur memulihkan jenis semula; hari biasa jadi Libur kantor.
+        $set($this->admin, '2037-08-17', 'off', 'Dikembalikan')->assertSessionHasNoErrors();
+        $this->assertSame('joint', DB::table('holidays')->where('date', '2037-08-17')->value('type'));
+        $set($this->admin, '2037-08-18', 'off', 'Rapat luar')->assertSessionHasNoErrors();
+        $this->assertSame(['office', 'Libur kantor'], [DB::table('holidays')->where('date', '2037-08-18')->value('type'), DB::table('holidays')->where('date', '2037-08-18')->value('name')]);
+        $this->assertTrue(app(\App\Services\HolidayService::class)->isHoliday('2037-08-18'));
     }
 }

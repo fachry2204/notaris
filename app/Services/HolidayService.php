@@ -17,12 +17,26 @@ class HolidayService
     /** @return array<string, string> tanggal (Y-m-d) => nama libur */
     public function between(CarbonInterface $start, CarbonInterface $end): array
     {
-        return DB::table('holidays')->whereBetween('date', [$start->toDateString(), $end->toDateString()])->orderBy('date')->pluck('name', 'date')->all();
+        return DB::table('holidays')->where('type', '!=', 'work')->whereBetween('date', [$start->toDateString(), $end->toDateString()])->orderBy('date')->pluck('name', 'date')->all();
+    }
+
+    /** Tanggal yang ditetapkan admin sebagai hari Masuk walau tanggal merah atau akhir pekan. @return array<string, true> */
+    public function forcedWork(CarbonInterface $start, CarbonInterface $end): array
+    {
+        return DB::table('holidays')->where('type', 'work')->whereBetween('date', [$start->toDateString(), $end->toDateString()])->pluck('date')->mapWithKeys(fn ($d) => [substr((string) $d, 0, 10) => true])->all();
+    }
+
+    /** Hari kerja: tanggal yang ditetapkan Masuk selalu kerja; selain itu hari kerja biasa yang bukan libur. */
+    public function isWorkingDay(CarbonInterface $day, array $workdays): bool
+    {
+        if (DB::table('holidays')->where('type', 'work')->where('date', $day->toDateString())->exists()) return true;
+
+        return in_array($day->dayOfWeekIso, $workdays, true) && ! $this->isHoliday($day);
     }
 
     public function isHoliday(CarbonInterface|string $day): bool
     {
-        return DB::table('holidays')->where('date', Carbon::parse($day)->toDateString())->exists();
+        return DB::table('holidays')->where('type', '!=', 'work')->where('date', Carbon::parse($day)->toDateString())->exists();
     }
 
     /** Isi kalender otomatis tanpa menunggu jadwal: dipanggil saat kalender dibuka. Tahun kosong atau data lebih dari 7 hari dicoba lagi, paling sering sekali per 30 menit. */

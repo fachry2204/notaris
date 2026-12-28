@@ -19,7 +19,7 @@ class HolidayController extends Controller
         $holidays->ensureFresh($year);
         return response()->json([
             'year' => $year,
-            'holidays' => DB::table('holidays')->whereYear('date', $year)->orderBy('date')->get(['id', 'date', 'name', 'type', 'source']),
+            'holidays' => DB::table('holidays')->whereYear('date', $year)->orderBy('date')->get(['id', 'date', 'name', 'type', 'source', 'reason']),
             'last_sync' => $holidays->lastSync(),
         ]);
     }
@@ -49,7 +49,7 @@ class HolidayController extends Controller
         $this->authorizeManager($request);
         $row = DB::table('holidays')->where('id', $id)->first();
         abort_unless($row, 404);
-        abort_if($row->source !== 'manual', 403, 'Hanya libur yang diinput manual yang bisa diubah.');
+        abort_if($row->source !== 'manual' || in_array($row->type, ['work', 'office'], true), 403, 'Libur ini diatur lewat klik tanggal di kalender.');
         $data = $request->validate(['date' => 'required|date', 'name' => 'required|string|max:200', 'type' => 'required|in:national,joint']);
         $date = date('Y-m-d', strtotime($data['date']));
         if (DB::table('holidays')->where('date', $date)->where('id', '!=', $id)->exists()) {
@@ -58,6 +58,28 @@ class HolidayController extends Controller
         DB::table('holidays')->where('id', $id)->update(['date' => $date, 'name' => trim($data['name']), 'type' => $data['type'], 'updated_at' => now()]);
 
         return back()->with('success', 'Hari libur diperbarui.');
+    }
+
+    /** Klik tanggal: tetapkan Masuk (walau tanggal merah/cuti) atau Libur, dengan alasan. Disimpan sebagai data manual sehingga sinkron tidak menimpanya. */
+    public function setDay(Request $request)
+    {
+        $this->authorizeManager($request);
+        $data = $request->validate([
+            'date' => 'required|date', 'status' => 'required|in:work,off',
+            'reason' => ['required', 'string', 'max:500', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan wajib diisi.') : null],
+        ]);
+        $date = date('Y-m-d', strtotime($data['date']));
+        $row = DB::table('holidays')->where('date', $date)->first();
+        $isOff = $row && $row->type !== 'work';
+        if ($data['status'] === 'work' && $row && $row->type === 'work') return back()->withErrors(['reason' => 'Tanggal ini sudah ditetapkan Masuk.']);
+        if ($data['status'] === 'off' && $isOff) return back()->withErrors(['reason' => 'Tanggal ini sudah libur.']);
+
+        $values = $data['status'] === 'work'
+            ? ['name' => $row && in_array($row->type, ['national', 'joint'], true) ? $row->name : 'Hari kerja', 'type' => 'work', 'original_type' => $row && in_array($row->type, ['national', 'joint'], true) ? $row->type : null]
+            : ['name' => $row && $row->original_type ? $row->name : 'Libur kantor', 'type' => $row->original_type ?? 'office', 'original_type' => null];
+        DB::table('holidays')->updateOrInsert(['date' => $date], $values + ['source' => 'manual', 'reason' => trim($data['reason']), 'updated_at' => now(), 'created_at' => $row->created_at ?? now()]);
+
+        return back()->with('success', $data['status'] === 'work' ? 'Tanggal ditetapkan Masuk.' : 'Tanggal ditetapkan Libur.');
     }
 
     public function sync(Request $request, HolidayService $holidays)

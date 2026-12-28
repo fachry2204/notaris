@@ -164,13 +164,14 @@ class AttendanceController extends Controller
         $last = $range->end->copy()->min(today()->endOfDay());
         $joined = DB::table('staff')->whereIn('id', $staffIds)->pluck('createdAt', 'id');
         $holidays = app(\App\Services\HolidayService::class)->between($range->start->copy()->startOfDay(), $last);
+        $forced = app(\App\Services\HolidayService::class)->forcedWork($range->start->copy()->startOfDay(), $last);
         $absent = 0;
         foreach ($staffIds as $id) {
             $from = $range->start->copy()->startOfDay();
             $created = ! empty($joined[$id]) ? \Illuminate\Support\Carbon::parse($joined[$id])->startOfDay() : null;
             if ($created && $created->gt($from)) $from = $created;
             for ($day = $from->copy(); $day->lte($last); $day->addDay()) {
-                if (in_array($day->dayOfWeekIso, $workdays, true) && ! isset($holidays[$day->toDateString()]) && ! isset($known[$id][$day->toDateString()])) $absent++;
+                if ((in_array($day->dayOfWeekIso, $workdays, true) || isset($forced[$day->toDateString()])) && ! isset($holidays[$day->toDateString()]) && ! isset($known[$id][$day->toDateString()])) $absent++;
             }
         }
 

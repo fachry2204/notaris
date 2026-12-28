@@ -134,6 +134,7 @@ class PayrollController extends Controller
             ->orderBy('checkIn')->get(['staffId', 'date', 'checkIn', 'checkOut'])->groupBy('staffId');
         // Hari libur nasional dan cuti bersama dianggap masuk; tidak masuk = hari kerja tanpa catatan absensi (hari ini belum dihitung).
         $holidays = app(\App\Services\HolidayService::class)->between($start, $end);
+        $forced = app(\App\Services\HolidayService::class)->forcedWork($start, $end);
         $workdays = app(\App\Services\AttendanceAlertService::class)->workdays();
         $lastCounted = $end->copy()->min(today()->subDay());
         $presentDays = DB::table('attendance')->whereIn('staffId', $employees->pluck('staff_id'))
@@ -184,7 +185,7 @@ class PayrollController extends Controller
                 $had = $presentDays->get($employee->staff_id) ?? collect();
                 for ($day = $from->copy(); $day->lte($lastCounted); $day->addDay()) {
                     $key = $day->toDateString();
-                    if (in_array($day->dayOfWeekIso, $workdays, true) && ! isset($holidays[$key]) && ! $had->has($key)) $absentDetails[] = ['date' => $key, 'amount' => $absentRate];
+                    if ((in_array($day->dayOfWeekIso, $workdays, true) || isset($forced[$key])) && ! isset($holidays[$key]) && ! $had->has($key)) $absentDetails[] = ['date' => $key, 'amount' => $absentRate];
                 }
             }
             $absentDeduction = array_sum(array_column($absentDetails, 'amount'));
