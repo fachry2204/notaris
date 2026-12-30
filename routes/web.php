@@ -158,6 +158,8 @@ Route::middleware('legacy.auth')->group(function () {
     Route::post('/dashboard/kalender-libur/{id}/ubah', [\App\Http\Controllers\HolidayController::class, 'update'])->name('holidays.update');
     Route::post('/dashboard/kalender-libur/{id}/hapus', [\App\Http\Controllers\HolidayController::class, 'remove'])->name('holidays.remove');
     Route::get('/dashboard/pegawai/absensi', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::get('/dashboard/pegawai/absensi/pegawai', [\App\Http\Controllers\AttendanceEmployeeController::class, 'index'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('attendance.employees');
+    Route::get('/dashboard/pegawai/absensi/pegawai/{id}', [\App\Http\Controllers\AttendanceEmployeeController::class, 'show'])->middleware('role:ADMINISTRATOR,PIMPINAN')->name('attendance.employee');
     Route::get('/dashboard/pegawai/absensi/overtime', [OvertimeController::class, 'index'])->name('attendance.overtime.index');
     Route::get('/dashboard/pegawai/absensi/settings', [AttendanceSettingsController::class, 'edit'])->name('attendance.settings');
     Route::put('/dashboard/pegawai/absensi/settings', [AttendanceSettingsController::class, 'update'])->name('attendance.settings.update');

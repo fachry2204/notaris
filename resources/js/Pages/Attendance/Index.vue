@@ -162,7 +162,7 @@ const cardStatusStyle = (x: any) => {
     <Head title="Rekap Absensi" />
     <AppLayout>
         <main class="mx-auto max-w-7xl space-y-6 p-3 sm:p-5">
-            <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Absensi</Link><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
+            <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Absensi</Link><template v-if="isManager"><Link href="/dashboard/pegawai/absensi/pegawai" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Absensi Perpegawai</Link></template><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
             <!-- Header section -->
             <PageHeader hide-mobile-icon title="Rekap Absensi" section="Pegawai / Absensi" :description="isManager ? 'Pantau kehadiran dan jam kerja seluruh pegawai.' : 'Pantau riwayat kehadiran dan jam kerja Anda.'"><template #icon><Clock3 class="h-6 w-6" /></template><template #actions><Link v-if="isManager" href="/dashboard/pegawai/absensi/settings" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-800 bg-white px-4 py-2 text-sm font-bold text-amber-950"><Settings class="h-4 w-4" />Pengaturan Absensi</Link></template></PageHeader>
 

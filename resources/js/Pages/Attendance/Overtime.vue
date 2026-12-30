@@ -28,7 +28,7 @@ const decide = (status:string) => {review.status=status; review.patch(`/dashboar
 <template>
 <Head title="Data Lembur"/>
 <AppLayout><main class="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
-  <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Absensi</Link><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
+  <nav aria-label="Tab absensi" class="flex gap-2"><Link href="/dashboard/pegawai/absensi" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Absensi</Link><template v-if="isManager"><Link href="/dashboard/pegawai/absensi/pegawai" class="rounded-xl border border-amber-200 bg-white px-4 py-3 font-bold text-amber-950">Absensi Perpegawai</Link></template><Link href="/dashboard/pegawai/absensi/overtime" class="rounded-xl bg-amber-100 px-4 py-3 font-bold text-amber-950">Lembur</Link></nav>
   <div><h1 class="font-serif text-3xl font-bold text-stone-900">Data Lembur</h1><p class="mt-2 text-sm text-stone-600">Pantau absensi mulai dan selesai lembur. Hanya lembur diterima yang dihitung dalam total lembur.</p></div>
   <DataPagination :data="records" summary-only />
             <article v-for="row in records.data" :key="row.id" class="rounded-2xl border border-[#e5d8c1] bg-[#fffcf6] p-5">

@@ -2,7 +2,7 @@
 import DataPagination from "@/Components/DataPagination.vue";
 import { computed, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, Eye, Mail, Plus, Search, Shield, Trash2, User, XCircle, ChevronRight } from '@lucide/vue';
+import { CheckCircle2, Eye, Plus, Search, Shield, Trash2, User, XCircle, ChevronRight } from '@lucide/vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageHeader from "@/Components/DesignSystem/PageHeader.vue";
 import StatCard from "@/Components/DesignSystem/StatCard.vue";
@@ -65,7 +65,7 @@ const roleName = (x: string) =>
                 <input
                     v-model="q"
                     class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm font-medium focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
-                    placeholder="Cari nama, username, atau email pegawai..."
+                    placeholder="Cari nama atau username pegawai..."
                 />
             </form>
 
@@ -84,7 +84,6 @@ const roleName = (x: string) =>
                         <thead class="bg-slate-50/80 border-b border-slate-200">
                             <tr class="text-[11px] font-black uppercase tracking-wider text-slate-500">
                                 <th class="px-5 py-3.5">Pegawai</th>
-                                <th class="px-5 py-3.5">Email</th>
                                 <th class="px-5 py-3.5">Jabatan / Role</th>
                                 <th class="px-3 py-3.5">Tgl Masuk</th>
                                 <th class="px-3 py-3.5">Tgl Keluar</th>
@@ -104,12 +103,6 @@ const roleName = (x: string) =>
                                             <p class="font-bold text-slate-900 text-sm">{{ x.fullName }}</p>
                                             <p class="text-xs font-semibold text-slate-400">@{{ x.username }}</p>
                                         </div>
-                                    </div>
-                                </td>
-                                <td data-label="Email" class="max-w-[190px] break-all px-4 py-3.5 text-slate-600 font-medium text-xs">
-                                    <div class="flex items-center gap-1.5">
-                                        <Mail class="h-3.5 w-3.5 text-slate-400" />
-                                        <span>{{ x.email || '-' }}</span>
                                     </div>
                                 </td>
                                 <td data-label="Jabatan / Role" class="px-5 py-3.5">
