@@ -146,6 +146,8 @@ const reset = () =>
                                     l: 'Tanggal Lahir',
                                     v: dt(staff.birthday),
                                 },
+                                { i: CalendarDays, l: 'Tanggal Masuk', v: dt(staff.join_date) },
+                                { i: CalendarDays, l: 'Tanggal Keluar', v: staff.leave_date ? dt(staff.leave_date) : '-' },
                             ]"
                             class="flex min-w-0 gap-3"
                             :class="x.l === 'Email' ? 'col-span-2 md:col-span-1' : ''"

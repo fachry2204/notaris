@@ -29,6 +29,7 @@ const remove = (id: string) =>
     confirm('Hapus pegawai ini ke Trash selama 30 hari?') &&
     router.delete(`/dashboard/pegawai/data/${id}`);
 
+const dateText = (x: any) => (x ? new Date(String(x).slice(0, 10) + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-');
 const roleName = (x: string) =>
     ({ ADMINISTRATOR: 'Administrator', PIMPINAN: 'Pimpinan', STAFFADMIN: 'Staff Admin', SUPPORT_OFFICER: 'Support Officer' }[x] || x);
 </script>
@@ -85,6 +86,8 @@ const roleName = (x: string) =>
                                 <th class="px-5 py-3.5">Pegawai</th>
                                 <th class="px-5 py-3.5">Email</th>
                                 <th class="px-5 py-3.5">Jabatan / Role</th>
+                                <th class="px-3 py-3.5">Tgl Masuk</th>
+                                <th class="px-3 py-3.5">Tgl Keluar</th>
                                 <th class="px-5 py-3.5 text-center">Status</th>
                                 <th class="px-5 py-3.5 text-center">Aksi</th>
                             </tr>
@@ -103,7 +106,7 @@ const roleName = (x: string) =>
                                         </div>
                                     </div>
                                 </td>
-                                <td data-label="Email" class="px-5 py-3.5 text-slate-600 font-medium text-xs">
+                                <td data-label="Email" class="max-w-[190px] break-all px-4 py-3.5 text-slate-600 font-medium text-xs">
                                     <div class="flex items-center gap-1.5">
                                         <Mail class="h-3.5 w-3.5 text-slate-400" />
                                         <span>{{ x.email || '-' }}</span>
@@ -117,6 +120,8 @@ const roleName = (x: string) =>
                                         </span>
                                     </div>
                                 </td>
+                                <td data-label="Tgl Masuk" class="whitespace-nowrap px-3 py-3.5 text-xs font-medium text-slate-600">{{ dateText(x.join_date) }}</td>
+                                <td data-label="Tgl Keluar" class="whitespace-nowrap px-3 py-3.5 text-xs font-medium text-slate-600">{{ dateText(x.leave_date) }}</td>
                                 <td data-label="Status" class="px-5 py-3.5 text-center">
                                     <span
                                         class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold"

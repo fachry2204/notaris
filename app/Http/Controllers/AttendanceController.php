@@ -86,8 +86,8 @@ class AttendanceController extends Controller
         $personalStats = null;
         if (! $isManager && $staff) {
             $start = now()->startOfMonth()->startOfDay();
-            if (! empty($staff->createdAt)) {
-                $created = \Illuminate\Support\Carbon::parse($staff->createdAt)->startOfDay();
+            if (! empty($staff->join_date ?? $staff->createdAt)) {
+                $created = \Illuminate\Support\Carbon::parse($staff->join_date ?? $staff->createdAt)->startOfDay();
                 if ($created->gt($start)) $start = $created;
             }
             $records = DB::table('attendance')->where('staffId', $staff->id)->whereDate('date', '>=', $start->toDateString())->whereDate('date', '<=', today()->toDateString())->get(['date', 'status', 'checkIn']);
@@ -162,15 +162,16 @@ class AttendanceController extends Controller
         }
         $workdays = app(\App\Services\AttendanceAlertService::class)->workdays();
         $last = $range->end->copy()->min(today()->endOfDay());
-        $joined = DB::table('staff')->whereIn('id', $staffIds)->pluck('createdAt', 'id');
+        $joined = DB::table('staff')->whereIn('id', $staffIds)->selectRaw('id, COALESCE(join_date, DATE(createdAt)) as joined, leave_date')->get()->keyBy('id');
         $holidays = app(\App\Services\HolidayService::class)->between($range->start->copy()->startOfDay(), $last);
         $forced = app(\App\Services\HolidayService::class)->forcedWork($range->start->copy()->startOfDay(), $last);
         $absent = 0;
         foreach ($staffIds as $id) {
             $from = $range->start->copy()->startOfDay();
-            $created = ! empty($joined[$id]) ? \Illuminate\Support\Carbon::parse($joined[$id])->startOfDay() : null;
+            $created = ! empty($joined[$id]->joined) ? \Illuminate\Support\Carbon::parse($joined[$id]->joined)->startOfDay() : null;
             if ($created && $created->gt($from)) $from = $created;
-            for ($day = $from->copy(); $day->lte($last); $day->addDay()) {
+            $until = ! empty($joined[$id]->leave_date) ? $last->copy()->min(\Illuminate\Support\Carbon::parse($joined[$id]->leave_date)->endOfDay()) : $last; // setelah tanggal keluar tidak dihitung tidak masuk
+            for ($day = $from->copy(); $day->lte($until); $day->addDay()) {
                 if ((in_array($day->dayOfWeekIso, $workdays, true) || isset($forced[$day->toDateString()])) && ! isset($holidays[$day->toDateString()]) && ! isset($known[$id][$day->toDateString()])) $absent++;
             }
         }

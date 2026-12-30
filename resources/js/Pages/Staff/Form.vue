@@ -12,6 +12,8 @@ const f = useForm({
     role: p.staff?.role || "STAFFADMIN",
     birthday: p.staff?.birthday?.slice(0, 10) || "",
     division: p.staff?.division || "",
+    join_date: p.staff ? p.staff.join_date?.slice(0, 10) || "" : new Date().toISOString().slice(0, 10),
+    leave_date: p.staff?.leave_date?.slice(0, 10) || "",
     isActive: Boolean(p.staff?.isActive ?? true),
     canApproveDelete: Boolean(p.staff?.canApproveDelete ?? false),
     photo: null as File | null,
@@ -140,6 +142,12 @@ const input =
                                 v-model="f.birthday"
                                 type="date"
                                 :class="input" /></label
+                        ><label class="flex min-w-0 flex-col gap-2"
+                            ><span class="label">Tanggal Masuk</span
+                            ><input v-model="f.join_date" type="date" :class="input" /></label
+                        ><label class="flex min-w-0 flex-col gap-2"
+                            ><span class="label">Tanggal Keluar (kosongkan bila masih bekerja)</span
+                            ><input v-model="f.leave_date" type="date" :min="f.join_date || undefined" :class="input" /></label
                         ><label class="flex min-w-0 flex-col gap-2" v-if="staff"
                             ><span class="label">Status Akun</span
                             ><select v-model="f.isActive" :class="input">

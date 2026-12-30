@@ -123,7 +123,7 @@ class PayrollController extends Controller
         $end = $start->copy()->endOfMonth();
         $employees = DB::table('user as u')->join('staff as s', 's.userId', '=', 'u.id')
             ->leftJoin('payroll_profiles as p', 'p.user_id', '=', 'u.id')->where('u.isActive', true)->where('s.payroll_enabled', true)
-            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance', 'p.overtime_rate', 'p.absence_deduction', 's.createdAt as joined_at')->get();
+            ->select('u.id', 'u.fullName', 's.id as staff_id', 's.attendance_enabled', 'p.base_salary', 'p.allowance', 'p.other_allowances', 'p.bpjs_health', 'p.bpjs_employment', 'p.is_intern', 'p.meal_allowance', 'p.overtime_rate', 'p.absence_deduction', DB::raw('COALESCE(s.join_date, DATE(s.createdAt)) as joined_at'), 's.leave_date')->get();
         if ($employees->isEmpty()) throw ValidationException::withMessages(['period' => 'Tidak ada pegawai aktif yang memiliki data pegawai.']);
         if ($employees->contains(fn ($employee) => $employee->base_salary === null)) {
             throw ValidationException::withMessages(['period' => 'Lengkapi gaji pokok seluruh pegawai aktif di Data Gaji Karyawan terlebih dahulu.']);
@@ -183,7 +183,8 @@ class PayrollController extends Controller
             if ($employee->attendance_enabled && ! $intern && $absentRate > 0) {
                 $from = $employee->joined_at ? Carbon::parse($employee->joined_at)->startOfDay()->max($start) : $start->copy();
                 $had = $presentDays->get($employee->staff_id) ?? collect();
-                for ($day = $from->copy(); $day->lte($lastCounted); $day->addDay()) {
+                $until = $employee->leave_date ? $lastCounted->copy()->min(Carbon::parse($employee->leave_date)->endOfDay()) : $lastCounted; // setelah tanggal keluar tidak dihitung tidak masuk
+                for ($day = $from->copy(); $day->lte($until); $day->addDay()) {
                     $key = $day->toDateString();
                     if ((in_array($day->dayOfWeekIso, $workdays, true) || isset($forced[$key])) && ! isset($holidays[$key]) && ! $had->has($key)) $absentDetails[] = ['date' => $key, 'amount' => $absentRate];
                 }
