@@ -394,55 +394,64 @@ class InvoiceController extends Controller
         return back()->with('success', 'Pembayaran dicatat.');
     }
 
-    /** Ubah tanggal pembayaran (termasuk DP); nominal tidak berubah. Tanggal pengeluaran pajak yang terkait ikut berubah. */
-    public function updatePaymentDate(Request $r, string $id, string $paymentId)
-    {
-        abort_unless(in_array($r->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
-        $d = $r->validate(['date' => 'required|date', 'reason' => ['required', 'string', 'max:1000', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan perubahan wajib diisi.') : null]]);
-        app(\App\Services\DeletePin::class)->authorize($r); // staf admin wajib PIN Pimpinan/Admin; pemegang PIN langsung lolos
-        $payment = DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->first();
-        abort_unless($payment, 404);
-        $day = date('Y-m-d', strtotime($d['date']));
-        DB::transaction(function () use ($r, $id, $paymentId, $payment, $day, $d) {
-            DB::table('financerecord')->where('id', $paymentId)->update(['date' => $day]);
-            DB::table('expense')->where('paymentId', $paymentId)->update(['expenseDate' => $day]);
-            app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Tanggal pembayaran diubah. Alasan: '.trim($d['reason']), [['field' => 'paymentDate', 'before' => substr((string) $payment->date, 0, 10), 'after' => $day]]);
-        });
-
-        return back()->with('success', 'Tanggal pembayaran diperbarui.');
-    }
-
-    /** Koreksi bukti bayar yang salah upload: tambah gambar baru dan/atau hapus yang salah. Alasan wajib; menghapus wajib PIN Pimpinan/Admin. */
-    public function updatePaymentProofs(Request $r, string $id, string $paymentId)
+    /**
+     * Edit pembayaran dalam satu form: tanggal, nominal, dan bukti bayar (tambah/hapus gambar).
+     * Alasan wajib. Staf admin wajib PIN Pimpinan/Admin bila mengubah tanggal, nominal, atau menghapus bukti; hanya menambah gambar cukup dengan alasan.
+     */
+    public function updatePayment(Request $r, string $id, string $paymentId)
     {
         abort_unless(in_array($r->session()->get('auth_user.role'), ['ADMINISTRATOR', 'PIMPINAN', 'STAFFADMIN'], true), 403);
         $d = $r->validate([
             'reason' => ['required', 'string', 'max:1000', fn ($a, $v, $fail) => trim((string) $v) === '' ? $fail('Alasan perubahan wajib diisi.') : null],
+            'date' => 'sometimes|required|date', 'amount' => 'sometimes|required|numeric|min:1',
             'proofs' => 'nullable|array|max:10', 'proofs.*' => 'required|image|mimes:jpg,jpeg,png,webp|max:5120',
             'remove' => 'nullable|array', 'remove.*' => 'integer',
         ]);
         $invoice = DB::table('invoice')->where('id', $id)->first();
         abort_unless($invoice, 404);
-        abort_if($invoice->status === 'Dibatalkan', 422, 'Invoice yang sudah dibatalkan terkunci. Bukti bayar tidak dapat diubah.');
-        abort_unless(DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->exists(), 404);
+        abort_if($invoice->status === 'Dibatalkan', 422, 'Invoice yang sudah dibatalkan terkunci. Pembayaran tidak dapat diubah.');
+        $payment = DB::table('financerecord')->where('id', $paymentId)->where('invoiceId', $id)->where('type', 'INCOME')->first();
+        abort_unless($payment, 404);
 
+        $day = isset($d['date']) ? date('Y-m-d', strtotime($d['date'])) : substr((string) $payment->date, 0, 10);
+        $amount = isset($d['amount']) ? round((float) $d['amount'], 2) : (float) $payment->amount;
+        $dateChanged = $day !== substr((string) $payment->date, 0, 10);
+        $amountChanged = abs($amount - (float) $payment->amount) > 0.001;
         $current = DB::table('payment_proofs')->where('payment_id', $paymentId)->get()->keyBy('id');
         $removed = collect($d['remove'] ?? [])->unique()->map(fn ($proofId) => $current[$proofId] ?? null);
         abort_if($removed->contains(null), 422, 'Bukti yang akan dihapus tidak ditemukan pada pembayaran ini.');
         $files = $d['proofs'] ?? [];
-        if (! $files && $removed->isEmpty()) {
-            throw ValidationException::withMessages(['proofs' => 'Pilih gambar baru atau tandai bukti yang akan dihapus.']);
+        if (! $dateChanged && ! $amountChanged && ! $files && $removed->isEmpty()) {
+            throw ValidationException::withMessages(['reason' => 'Tidak ada yang diubah.']);
         }
-        if ($removed->isNotEmpty()) {
-            app(\App\Services\DeletePin::class)->authorize($r); // hapus bukti: staf admin wajib PIN Pimpinan/Admin
+        if ($dateChanged || $amountChanged || $removed->isNotEmpty()) {
+            app(\App\Services\DeletePin::class)->authorize($r); // staf admin wajib PIN Pimpinan/Admin; pemegang PIN langsung lolos
         }
         if ($current->count() - $removed->count() + count($files) > 10) {
             throw ValidationException::withMessages(['proofs' => 'Maksimal 10 gambar bukti per pembayaran.']);
         }
+        $paidOthers = (float) DB::table('financerecord')->where('invoiceId', $id)->where('type', 'INCOME')->where('id', '!=', $paymentId)->sum('amount');
+        if ($paidOthers + $amount > (float) $invoice->amount) {
+            throw ValidationException::withMessages(['amount' => 'Nominal melebihi sisa tagihan (maksimal Rp '.number_format((float) $invoice->amount - $paidOthers, 0, ',', '.').').']);
+        }
 
         $stored = [];
         try {
-            DB::transaction(function () use ($r, $id, $paymentId, $d, $files, $removed, $current, &$stored) {
+            DB::transaction(function () use ($r, $id, $paymentId, $d, $invoice, $payment, $day, $amount, $dateChanged, $amountChanged, $files, $removed, $current, $paidOthers, &$stored) {
+                $changes = [];
+                $update = [];
+                if ($dateChanged) { $update['date'] = $day; $changes[] = ['field' => 'paymentDate', 'before' => substr((string) $payment->date, 0, 10), 'after' => $day]; }
+                if ($amountChanged) {
+                    $update['amount'] = $amount;
+                    $changes[] = ['field' => 'paymentAmount', 'before' => $payment->amount, 'after' => $amount];
+                    // Pajak yang tercatat dari pembayaran ini ikut proporsional dengan nominal baru.
+                    foreach (DB::table('expense')->where('paymentId', $paymentId)->get(['id', 'amount']) as $tax) {
+                        DB::table('expense')->where('id', $tax->id)->update(['amount' => round((float) $tax->amount * $amount / max((float) $payment->amount, 1), 2)]);
+                    }
+                }
+                if ($update) { DB::table('financerecord')->where('id', $paymentId)->update($update); }
+                if ($dateChanged) { DB::table('expense')->where('paymentId', $paymentId)->update(['expenseDate' => $day]); }
+
                 $added = [];
                 foreach ($files as $file) {
                     $path = $file->store('payment-proofs', 'local');
@@ -453,8 +462,18 @@ class InvoiceController extends Controller
                     DB::table('payment_proofs')->insert(['payment_id' => $paymentId, 'path' => $path, 'original_name' => $name, 'created_at' => now()]);
                 }
                 DB::table('payment_proofs')->whereIn('id', $removed->pluck('id'))->delete();
-                $summary = trim(($added ? 'Tambah: '.implode(', ', $added).'. ' : '').($removed->isNotEmpty() ? 'Hapus: '.$removed->pluck('original_name')->implode(', ').'.' : ''));
-                app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Bukti bayar diubah. '.$summary.' Alasan: '.trim($d['reason']), [['field' => 'proofCount', 'before' => $current->count(), 'after' => $current->count() - $removed->count() + count($files)]]);
+                $proofSummary = trim(($added ? ' Bukti tambah: '.implode(', ', $added).'.' : '').($removed->isNotEmpty() ? ' Bukti hapus: '.$removed->pluck('original_name')->implode(', ').'.' : ''));
+                if ($added || $removed->isNotEmpty()) {
+                    $changes[] = ['field' => 'proofCount', 'before' => $current->count(), 'after' => $current->count() - $removed->count() + count($added)];
+                }
+
+                $status = $paidOthers + $amount >= (float) $invoice->amount ? 'Lunas' : 'DP Bayar';
+                if ($status !== $invoice->status) {
+                    $changes[] = ['field' => 'status', 'before' => $invoice->status, 'after' => $status];
+                    DB::table('invoice')->where('id', $id)->update(['status' => $status, 'updatedAt' => now()]);
+                    $this->syncLinkedJobInvoiceStatus($invoice, $status);
+                }
+                app(\App\Services\DocumentEditHistory::class)->activity($r, 'invoice', $id, 'Pembayaran diedit.'.$proofSummary.' Alasan: '.trim($d['reason']), $changes);
             });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($stored);
@@ -462,7 +481,7 @@ class InvoiceController extends Controller
         }
         Storage::disk('local')->delete($removed->pluck('path')->all()); // berkas lama baru dibuang setelah perubahan tersimpan
 
-        return back()->with('success', 'Bukti bayar diperbarui.');
+        return back()->with('success', 'Pembayaran diperbarui.');
     }
 
     public function paymentProof(string $id, int $proof)

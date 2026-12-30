@@ -110,8 +110,7 @@ Route::middleware('legacy.auth')->group(function () {
     Route::get('/dashboard/invoice/{id}/edit', [InvoiceController::class, 'edit'])->name('invoices.edit');
     Route::put('/dashboard/invoice/{id}', [InvoiceController::class, 'update'])->name('invoices.update');
     Route::post('/dashboard/invoice/{id}/payment', [InvoiceController::class, 'payment'])->name('invoices.payment');
-    Route::put('/dashboard/invoice/{id}/payment/{paymentId}', [InvoiceController::class, 'updatePaymentDate'])->name('invoices.payment.date');
-    Route::post('/dashboard/invoice/{id}/payment/{paymentId}/proofs', [InvoiceController::class, 'updatePaymentProofs'])->name('invoices.payment.proofs');
+    Route::post('/dashboard/invoice/{id}/payment/{paymentId}', [InvoiceController::class, 'updatePayment'])->name('invoices.payment.update');
     Route::post('/dashboard/invoice/{id}/work-status', [InvoiceController::class, 'changeWorkStatus'])->name('invoices.work-status');
     Route::post('/dashboard/invoice/{id}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
     Route::get('/dashboard/invoice/{id}/payment-proof/{proof}', [InvoiceController::class, 'paymentProof'])->name('invoices.payment-proof');

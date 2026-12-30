@@ -50,27 +50,22 @@ const form = useForm({
 });
 const proofInput = ref<HTMLInputElement | null>(null);
 const showPaymentModal = ref(false);
-const editingPayment = ref<any>(null);
-const dateForm = useForm({ date: "", reason: "" });
-const beginPayDate = (item: any) => { editingPayment.value = item; dateForm.date = String(item.date).slice(0, 10); dateForm.reason = ""; dateForm.clearErrors(); };
-const savePayDate = () => withApprovalPin(function send(pin: string | null, retry: (error: string) => void) {
-    dateForm.put(`/dashboard/invoice/${props.invoice.id}/payment/${editingPayment.value.id}`, { preserveScroll: true, headers: pin ? { "X-Delete-Pin": pin } : {}, onSuccess: () => (editingPayment.value = null), onError: (e: any) => { if (e.delete_pin) retry(e.delete_pin); } });
-});
 
-// Edit bukti bayar: tambah gambar baru dan/atau tandai yang salah untuk dihapus (hapus perlu PIN).
+// Edit pembayaran: tanggal, nominal, dan bukti bayar (tambah/hapus gambar). Ubah tanggal/nominal atau hapus bukti perlu PIN bagi staf.
 const proofPayment = ref<any>(null);
-const proofForm = useForm({ reason: "", proofs: [] as File[], remove: [] as number[] });
+const proofForm = useForm({ date: "", amount: "" as string | number, reason: "", proofs: [] as File[], remove: [] as number[] });
 const proofFileInput = ref<HTMLInputElement | null>(null);
-const beginProofEdit = (item: any) => { proofPayment.value = item; proofForm.reset(); proofForm.clearErrors(); };
+const beginProofEdit = (item: any) => { proofPayment.value = item; proofForm.reset(); proofForm.date = String(item.date).slice(0, 10); proofForm.amount = Math.round(Number(item.amount)); proofForm.clearErrors(); };
+const payChanged = () => !!proofPayment.value && (proofForm.date !== String(proofPayment.value.date).slice(0, 10) || Number(proofForm.amount) !== Math.round(Number(proofPayment.value.amount)) || proofForm.remove.length > 0);
 const pickProofFiles = (event: Event) => { proofForm.proofs.push(...Array.from((event.target as HTMLInputElement).files || [])); (event.target as HTMLInputElement).value = ""; };
 const toggleRemoveProof = (id: number) => { proofForm.remove = proofForm.remove.includes(id) ? proofForm.remove.filter((x) => x !== id) : [...proofForm.remove, id]; };
 const saveProofs = () => {
-    const send = (pin: string | null, retry: (error: string) => void) => proofForm.post(`/dashboard/invoice/${props.invoice.id}/payment/${proofPayment.value.id}/proofs`, {
+    const send = (pin: string | null, retry: (error: string) => void) => proofForm.post(`/dashboard/invoice/${props.invoice.id}/payment/${proofPayment.value.id}`, {
         preserveScroll: true, forceFormData: true, headers: pin ? { "X-Delete-Pin": pin } : {},
         onSuccess: () => (proofPayment.value = null),
         onError: (e: any) => { if (e.delete_pin) retry(e.delete_pin); },
     });
-    if (proofForm.remove.length) withApprovalPin(send); else send(null, () => {});
+    if (payChanged()) withApprovalPin(send); else send(null, () => {});
 };
 
 const showClientModal = ref(false);
@@ -474,9 +469,8 @@ const remove = () =>
                             <MultilineText :value="item.description || 'Pembayaran invoice'" class="font-bold" />
                             <p class="text-xs text-slate-500">
                                 {{ paymentDate(item.date) }}
-                                <button v-if="invoice.status !== 'Dibatalkan'" type="button" class="ml-1 font-bold text-amber-700 underline" @click="beginPayDate(item)">Ubah tanggal</button>
                                 · {{ item.paymentMethod || "Cara pembayaran tidak tercatat" }}
-                                <button v-if="invoice.status !== 'Dibatalkan'" type="button" class="ml-1 font-bold text-amber-700 underline" @click="beginProofEdit(item)">Edit bukti bayar</button>
+                                <button v-if="invoice.status !== 'Dibatalkan'" type="button" class="ml-1 font-bold text-amber-700 underline" @click="beginProofEdit(item)">Edit</button>
                             </p>
                             <p class="mt-1 text-xs text-slate-500">Dicatat: {{ recordedAt(item.createdAt) }}</p>
                             <div v-if="item.proofs?.length" class="mt-3 flex flex-wrap gap-2">
@@ -489,10 +483,17 @@ const remove = () =>
                     </div>
                 </section>
                 <Teleport to="body">
-                <div v-if="proofPayment" role="dialog" aria-modal="true" aria-label="Edit bukti bayar" class="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="proofPayment = null">
+                <div v-if="proofPayment" role="dialog" aria-modal="true" aria-label="Edit pembayaran" class="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="proofPayment = null">
                     <form class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl" @submit.prevent="saveProofs">
-                        <h3 class="text-lg font-black">Edit Bukti Bayar</h3>
-                        <p class="mt-1 text-xs text-slate-500">{{ proofPayment.description || 'Pembayaran invoice' }} · {{ money(proofPayment.amount) }}. Tambah gambar yang benar, tandai gambar yang salah untuk dihapus.</p>
+                        <h3 class="text-lg font-black">Edit Pembayaran</h3>
+                        <p class="mt-1 text-xs text-slate-500">{{ proofPayment.description || 'Pembayaran invoice' }} · {{ money(proofPayment.amount) }}. Ubah tanggal, nominal, atau bukti bayar.</p>
+                        <div class="mt-3 grid grid-cols-2 gap-2">
+                            <label class="block text-xs font-bold text-slate-600">Tanggal<input v-model="proofForm.date" type="date" required aria-label="Tanggal pembayaran" class="mt-1 w-full rounded-xl border-slate-200" /></label>
+                            <label class="block text-xs font-bold text-slate-600">Nominal (Rp)<input v-model="proofForm.amount" type="number" min="1" step="1" required aria-label="Nominal pembayaran" class="mt-1 w-full rounded-xl border-slate-200" /></label>
+                            <span v-if="proofForm.errors.date" class="col-span-2 text-xs text-red-600">{{ proofForm.errors.date }}</span>
+                            <span v-if="proofForm.errors.amount" class="col-span-2 text-xs text-red-600">{{ proofForm.errors.amount }}</span>
+                        </div>
+                        <p class="mt-3 text-xs font-bold text-slate-600">Bukti bayar</p>
                         <p v-if="!proofPayment.proofs?.length" class="mt-3 text-sm text-slate-400">Belum ada bukti bayar.</p>
                         <ul v-else class="mt-3 grid grid-cols-3 gap-2">
                             <li v-for="proof in proofPayment.proofs" :key="proof.id" class="overflow-hidden rounded-lg border" :class="proofForm.remove.includes(proof.id) ? 'border-rose-400 bg-rose-50' : 'border-slate-200'">
@@ -507,22 +508,10 @@ const remove = () =>
                         </ul>
                         <span v-if="proofForm.errors.proofs" class="mt-1 block text-xs text-red-600">{{ proofForm.errors.proofs }}</span>
                         <span v-for="(message, field) in proofForm.errors" :key="field" class="block text-xs text-red-600">{{ String(field).startsWith('proofs.') ? message : '' }}</span>
-                        <textarea v-model="proofForm.reason" required maxlength="1000" rows="2" aria-label="Alasan perubahan" placeholder="Alasan perubahan bukti bayar (wajib)" class="mt-3 w-full rounded-xl border-slate-200" />
+                        <textarea v-model="proofForm.reason" required maxlength="1000" rows="2" aria-label="Alasan perubahan" placeholder="Alasan perubahan (wajib)" class="mt-3 w-full rounded-xl border-slate-200" />
                         <span v-if="proofForm.errors.reason" class="block text-xs text-red-600">{{ proofForm.errors.reason }}</span>
-                        <p v-if="proofForm.remove.length && page.props.auth?.needsDeletePin" class="mt-2 text-xs font-semibold text-amber-700">Menghapus bukti perlu PIN Pimpinan saat menyimpan.</p>
+                        <p v-if="payChanged() && page.props.auth?.needsDeletePin" class="mt-2 text-xs font-semibold text-amber-700">Perlu PIN Pimpinan saat menyimpan.</p>
                         <div class="mt-5 flex justify-end gap-2"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" @click="proofPayment = null">Batal</button><button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white" :disabled="proofForm.processing">Simpan</button></div>
-                    </form>
-                </div>
-                <div v-if="editingPayment" role="dialog" aria-modal="true" aria-label="Ubah tanggal pembayaran" class="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-4" style="grid-template-columns: minmax(0, 1fr)" @click.self="editingPayment = null">
-                    <form class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl" @submit.prevent="savePayDate">
-                        <h3 class="text-lg font-black">Ubah Tanggal Pembayaran</h3>
-                        <p class="mt-1 text-xs text-slate-500">{{ editingPayment.description || 'Pembayaran invoice' }} · {{ money(editingPayment.amount) }}. Nominal tidak berubah.</p>
-                        <input v-model="dateForm.date" type="date" required aria-label="Tanggal pembayaran" class="mt-4 w-full rounded-xl border-slate-200" />
-                        <span v-if="dateForm.errors.date" class="mt-1 block text-xs text-red-600">{{ dateForm.errors.date }}</span>
-                        <textarea v-model="dateForm.reason" required maxlength="1000" rows="2" aria-label="Alasan perubahan" placeholder="Alasan perubahan tanggal (wajib)" class="mt-3 w-full rounded-xl border-slate-200" />
-                        <span v-if="dateForm.errors.reason" class="block text-xs text-red-600">{{ dateForm.errors.reason }}</span>
-                        <p v-if="page.props.auth?.needsDeletePin" class="mt-2 text-xs font-semibold text-amber-700">Perlu PIN Pimpinan saat menyimpan.</p>
-                        <div class="mt-5 flex justify-end gap-2"><button type="button" class="rounded-xl border px-4 py-2 text-sm font-bold" @click="editingPayment = null">Batal</button><button class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white" :disabled="dateForm.processing">Simpan</button></div>
                     </form>
                 </div>
                 <div v-if="showPaymentModal && invoice.status !== 'Lunas'" role="dialog" aria-modal="true" aria-labelledby="payment-title" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" @click.self="!form.processing && (showPaymentModal = false)" @keydown.esc="!form.processing && (showPaymentModal = false)">
